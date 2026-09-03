@@ -1,0 +1,771 @@
+export const en = {
+  meta: {
+    appName: 'Hakede',
+    appDescription:
+      'Hakede admin panel. Built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript.',
+    overviewImageAlt: 'Hakede overview page',
+    authSignInTitle: 'Authentication | Sign In',
+    authSignInDescription: 'Sign in page for authentication.',
+    authSignUpTitle: 'Authentication | Sign Up',
+    authSignUpDescription: 'Sign up page for authentication.',
+    dashboardTitle: 'Hakede',
+    dashboardDescription: 'Hakede dashboard',
+    profileTitle: 'Dashboard: Profile',
+    skipToContent: 'Skip to content'
+  },
+  common: {
+    search: 'Search...',
+    browse: 'Browse',
+    save: 'Save',
+    cancel: 'Cancel',
+    create: 'Create',
+    update: 'Update',
+    delete: 'Delete',
+    actions: 'Actions',
+    profile: 'Profile',
+    billing: 'Billing',
+    notifications: 'Notifications',
+    settings: 'Settings',
+    signOut: 'Sign out',
+    signIn: 'Sign in',
+    signUp: 'Sign up',
+    all: 'All',
+    unread: 'Unread',
+    read: 'Read',
+    noContent: 'No content available',
+    learnMore: 'Learn more',
+    language: 'Language',
+    contactSupport: 'Contact support',
+    needHelp: 'Need help?',
+    openMenu: 'Open menu',
+    markAsRead: 'Mark as read',
+    continue: 'Continue',
+    toggleTheme: 'Toggle theme',
+    account: 'Account'
+  },
+  auth: {
+    signInTitle: 'Sign in to Hakede',
+    signInDescription: 'Sign in to Hakede.',
+    noAccount: "Don't have an account?",
+    signUpTitle: 'Create your Hakede account',
+    signUpDescription: 'Create your Hakede account.',
+    hasAccount: 'Already have an account?',
+    termsPrefix: 'By signing in, you agree to our',
+    termsPrefixContinue: 'By continuing, you agree to our',
+    terms: 'Terms & Conditions',
+    and: 'and',
+    privacy: 'Privacy Policy'
+  },
+  locales: {
+    en: 'English',
+    tr: 'Turkish'
+  },
+  nav: {
+    groups: {
+      overview: 'Overview',
+      elements: 'Elements',
+      pro: 'Pro',
+      account: 'Account'
+    },
+    items: {
+      dashboard: 'Dashboard',
+      workspaces: 'Workspaces',
+      verification: 'Verification',
+      teams: 'Teams',
+      product: 'Product',
+      users: 'Users',
+      forms: 'Forms',
+      basicForm: 'Basic Form',
+      multiStepForm: 'Multi-Step Form',
+      sheetDialog: 'Sheet & Dialog',
+      advancedPatterns: 'Advanced Patterns',
+      reactQuery: 'React Query',
+      icons: 'Icons',
+      exclusive: 'Exclusive',
+      profile: 'Profile',
+      notifications: 'Notifications',
+      billing: 'Billing',
+      login: 'Login'
+    }
+  },
+  breadcrumbs: {
+    dashboard: 'Dashboard',
+    employee: 'Employee',
+    product: 'Product',
+    overview: 'Overview',
+    verification: 'Verification',
+    workspaces: 'Workspaces',
+    team: 'Team',
+    users: 'Users',
+    profile: 'Profile',
+    notifications: 'Notifications',
+    billing: 'Billing',
+    forms: 'Forms',
+    basic: 'Basic Form',
+    multiStep: 'Multi-Step Form',
+    advanced: 'Advanced Form Patterns',
+    sheetForm: 'Sheet & Dialog',
+    reactQuery: 'React Query',
+    icons: 'Icons',
+    exclusive: 'Exclusive',
+    elements: 'Elements'
+  },
+  userMenu: {
+    profile: 'Profile',
+    billing: 'Billing',
+    notifications: 'Notifications',
+    signOut: 'Sign out'
+  },
+  kbar: {
+    goTo: 'Go to {{title}}',
+    sectionNavigation: 'Navigation',
+    navigate: 'navigate',
+    open: 'open',
+    close: 'close'
+  },
+  pages: {
+    products: {
+      metadataTitle: 'Dashboard: Products',
+      title: 'Products',
+      description: 'Manage products (React Query + nuqs table pattern.)',
+      addNew: 'Add New',
+      createTitle: 'Create New Product',
+      editTitle: 'Edit Product'
+    },
+    users: {
+      metadataTitle: 'Dashboard: Users',
+      title: 'Users',
+      description: 'Manage users (React Query + nuqs table pattern.)',
+      addUser: 'Add User'
+    },
+    workspaces: {
+      title: 'Workspaces',
+      description: 'Manage your workspaces and switch between them'
+    },
+    verification: {
+      metadataTitle: 'Dashboard: Verification',
+      title: 'Verification',
+      description: 'Complete your account verification steps and manage your verification type.'
+    },
+    team: {
+      title: 'Team Management',
+      description: 'Manage your workspace team, members, roles, security and more.'
+    },
+    billing: {
+      metadataTitle: 'Dashboard: Billing',
+      title: 'Billing & Plans',
+      description: 'Manage your subscription and usage limits for {{name}}',
+      noOrganizationTitle: 'No Organization Selected',
+      noOrganizationDescription:
+        'Please select or create an organization to view billing information.',
+      info: 'Plans and subscriptions are managed through Clerk Billing. Subscribe to a plan to unlock features and higher limits.',
+      availablePlans: 'Available Plans',
+      availablePlansDescription: "Choose a plan that fits your organization's needs"
+    },
+    notifications: {
+      metadataTitle: 'Dashboard: Notifications',
+      title: 'Notifications',
+      description: 'View and manage all your notifications.',
+      markAllAsRead: 'Mark all as read',
+      empty: 'No notifications',
+      emptyYet: 'No notifications yet',
+      newCount: '{{count}} new'
+    },
+    icons: {
+      metadataTitle: 'Dashboard: Icons',
+      title: 'Icons',
+      browseTabler: 'Tabler Icons',
+      searchPlaceholder: 'Search icons...',
+      noResults: 'No icons found matching "{{query}}"'
+    },
+    forms: {
+      basicMetadataTitle: 'Dashboard: Basic Form',
+      basicTitle: 'Basic Form',
+      basicDescription: 'A comprehensive form demo with all field types.',
+      multiStepMetadataTitle: 'Dashboard: Multi-Step Form',
+      multiStepTitle: 'Multi-Step Form',
+      multiStepDescription: 'Multi-step wizard form pattern.',
+      advancedMetadataTitle: 'Dashboard: Advanced Form Patterns',
+      advancedTitle: 'Advanced Form Patterns',
+      advancedDescription:
+        'Linked fields, async validation, dynamic rows, nested objects, cross-field validation, and form-level errors.',
+      sheetMetadataTitle: 'Dashboard: Sheet Form',
+      sheetTitle: 'Sheet & Dialog Forms',
+      sheetDescription: 'Form patterns inside sheets and dialogs with external submit buttons.'
+    },
+    reactQuery: {
+      metadataTitle: 'Dashboard: React Query',
+      title: 'React Query',
+      description: 'Server prefetch + client hydration + suspense query pattern.'
+    }
+  },
+  infoSidebar: {
+    title: 'Documentation',
+    gettingStarted: 'Getting Started',
+    gettingStartedDescription: 'Learn how to get started with this application.',
+    installationGuide: 'Installation Guide'
+  },
+  notifications: {
+    justNow: 'Just now',
+    items: {
+      teamJoined: {
+        title: 'New team member joined',
+        body: 'Sarah Connor has joined the Engineering workspace.',
+        action: 'View workspace'
+      },
+      productAdded: {
+        title: 'New product added',
+        body: 'A new product "Dashboard Pro" has been added to the catalog.',
+        action: 'View products'
+      },
+      billingUpdated: {
+        title: 'Billing cycle updated',
+        body: 'Your Pro plan has been renewed. Next invoice on April 24, 2026.',
+        action: 'View billing'
+      },
+      taskAssigned: {
+        title: 'Task assigned to you',
+        body: 'You have been assigned "Update dashboard analytics" on the overview board.',
+        action: 'Open overview'
+      },
+      messageAlex: {
+        title: 'New message from Alex',
+        body: 'Alex sent you a message: "Hey, can we sync on the overview dashboard?"',
+        action: 'Open overview'
+      }
+    }
+  },
+  languageSwitcher: {
+    currentLocale: 'Current language'
+  },
+  orgSwitcher: {
+    loading: 'Loading...',
+    organizations: 'Organizations',
+    createOrganization: 'Create organization',
+    getStarted: 'Get started',
+    organization: 'Organization',
+    addOrganization: 'Add organization'
+  },
+  onboarding: {
+    details: {
+      title: 'Nice to meet you.',
+      description:
+        'Complete the required details to set up your Hakede account and create your first business.'
+    },
+    fields: {
+      firstName: 'First name',
+      lastName: 'Last name',
+      businessName: 'Business name',
+      websiteUrl: 'Website URL',
+      productCategory: 'Product category',
+      country: 'Where are you located?',
+      referralSource: 'Where did you hear about us?'
+    },
+    placeholders: {
+      firstName: 'John',
+      lastName: 'Doe',
+      businessName: 'Acme',
+      websiteUrl: 'https://www.yoursite.com',
+      productCategory: 'Select a product category',
+      country: 'Select a country',
+      referralSource: 'Select a source'
+    },
+    productCategories: {
+      'saas-ai-digital-products': 'SaaS/AI or digital products',
+      'education-technology': 'Education technology',
+      services: 'Services',
+      'financial-services': 'Financial services',
+      'physical-products': 'Physical products',
+      gaming: 'Gaming',
+      marketplace: 'Marketplace',
+      other: 'Other'
+    },
+    referralSources: {
+      'twitter-x': 'Twitter/X',
+      linkedin: 'LinkedIn',
+      reddit: 'Reddit',
+      'google-search': 'Google Search',
+      chatgpt: 'ChatGPT',
+      perplexity: 'Perplexity',
+      youtube: 'YouTube',
+      instagram: 'Instagram',
+      tiktok: 'TikTok',
+      rednote: 'RedNote',
+      'friend-referral': 'Someone recommended it'
+    },
+    legal: {
+      title: 'Legal notice',
+      supportedTitle: 'Supported use cases',
+      supportedDescription:
+        'SaaS and AI products, digital products, courses and learning materials, templates, plugins, and similar offerings.',
+      restrictedTitle: 'Unsupported use cases',
+      restrictedDescription:
+        'Physical goods, services, gaming, or anything listed in our restricted business categories.',
+      regionsTitle: 'Unsupported regions',
+      regionsDescription:
+        'We do not support merchants from restricted countries or regions listed in our policy.',
+      acceptance:
+        'I have read and understood the restrictions above and I agree to Hakede seller policies, terms of service, and privacy policy.'
+    },
+    actions: {
+      back: 'Go back',
+      continue: 'Continue',
+      createAccount: 'Create account',
+      creating: 'Creating...'
+    },
+    validation: {
+      firstNameRequired: 'Please enter your first name.',
+      lastNameRequired: 'Please enter your last name.',
+      businessNameRequired: 'Please enter your business name.',
+      websiteUrlRequired: 'Please enter your website URL.',
+      websiteUrlInvalid: 'Please enter a valid website URL.',
+      productCategoryRequired: 'Please select your product category.',
+      countryRequired: 'Please select your country.',
+      referralSourceRequired: 'Please select where you heard about us.',
+      legalConsentRequired: 'You must confirm the legal notice before continuing.',
+      submitFailed: 'We could not complete onboarding right now. Please try again.'
+    }
+  },
+  verification: {
+    banner:
+      'Complete verification to enable live payments and payouts. Most reviews are completed within 72 hours.',
+    businessTypeLocked:
+      'You are continuing your application as a registered business. Contact support if you would like to change this.',
+    status: {
+      unverified: 'Your account is currently unverified.'
+    },
+    caseStatuses: {
+      statusLabel: 'Application status',
+      reason: 'Reason',
+      pending: 'Under review',
+      pendingTitle: 'Your submission is under review',
+      pendingHint:
+        'Your submission is in the review queue. Most reviews are completed within 72 hours.',
+      changes_requested: 'Changes requested',
+      changes_requestedTitle: 'Your submission needs changes',
+      changes_requestedHint:
+        'Following our review, we need you to update some information and submit your application again.',
+      approved: 'Approved',
+      approvedTitle: 'This verification was approved',
+      approvedHint:
+        'You have completed this step successfully. No further action is needed for this verification.',
+      rejected: 'Rejected',
+      rejectedTitle: 'This verification was not approved',
+      rejectedHint:
+        'This submission was closed because it did not meet the verification requirements. You cannot submit this step again. For an appeal, contact compliance@hakede.com.',
+      withdrawn: 'Withdrawn',
+      superseded: 'Superseded'
+    },
+    selector: {
+      title: 'Let us start with the basics',
+      description:
+        'To tailor verification to your setup, tell us how you operate today and choose the option that matches your business.',
+      question: 'Are you an individual or a registered business?'
+    },
+    businessTypes: {
+      individual: {
+        title: 'Individual',
+        selected: 'You are being verified as an individual.',
+        points: {
+          1: 'You are a creator or a sole operator.',
+          2: 'Payments and payouts are tied to you personally.',
+          3: 'You do not have a registered company or business tax number.'
+        }
+      },
+      'registered-business': {
+        title: 'Registered business',
+        selected: 'You are being verified as a registered business.',
+        points: {
+          1: 'Your business is formally registered.',
+          2: 'You have a business tax or company registration number.',
+          3: 'You invoice customers under your company name.'
+        }
+      }
+    },
+    steps: {
+      title: 'Complete your verification',
+      description: 'Finish these steps before you start receiving payments on Hakede.',
+      completedTitle: 'Live payments are active',
+      completedDescription: 'You can now receive and pay out. Verification is complete.'
+    },
+    stepItems: {
+      productInformation: {
+        title: 'Product Information',
+        description:
+          'Tell us about the product you sell so we can review your payment use case. This usually takes around 2 minutes.'
+      },
+      identityVerification: {
+        title: 'Identity Verification',
+        description:
+          'Verify your identity with an ID document and a selfie so we can confirm the account belongs to you.'
+      },
+      businessVerification: {
+        title: 'Business Verification',
+        description:
+          'Share your registered company details and documents so we can verify your business entity.'
+      },
+      bankVerification: {
+        title: 'Bank Verification',
+        description:
+          'Add the bank account where you want to receive payouts and make sure it matches your verified identity or business.'
+      }
+    },
+    requirements: {
+      ariaLabel: 'Show requirements',
+      title: 'What you will need',
+      subtitle: 'Please have these ready before opening the form',
+      items: {
+        productInformation: {
+          1: 'The website or app URL where customers buy your product',
+          2: 'A short description of what you sell',
+          3: 'How you deliver it (instant download, email, subscription, etc.)',
+          4: 'How you want to accept payments (payment links, API, or hosted checkout)',
+          5: 'Your current payment provider, if you have one'
+        },
+        identityVerification: {
+          1: 'A government-issued photo ID document (passport, driver license, etc.)',
+          2: 'A camera-enabled device for a quick selfie',
+          3: 'Your legal name exactly as it appears on your ID'
+        },
+        businessVerification: {
+          1: 'Your registered company name and registration number',
+          2: 'Your certificate of incorporation or similar registration document',
+          3: 'Your tax number and a supporting tax document',
+          4: 'Identity documents for directors and ultimate beneficial owners'
+        },
+        bankVerification: {
+          1: 'An account holder name that matches your verified identity or business',
+          2: 'Your account number, IBAN, or local equivalent',
+          3: 'Your bank code, SWIFT/BIC, or IFSC depending on your country',
+          4: 'Your payout currency and business address',
+          5: 'A phone number we can use to verify the account'
+        }
+      }
+    },
+    actions: {
+      edit: 'Edit',
+      continue: 'Continue',
+      saving: 'Saving...',
+      review: 'Review',
+      submit: 'Submit'
+    },
+    productForm: {
+      title: 'Product Information',
+      description:
+        'Tell us about your product so we can review your payment use case. This usually takes around 2 minutes.',
+      fields: {
+        websiteUrls: 'Tell us the website(s) where customers buy or access your product.',
+        productDescription: 'Briefly describe what your product does',
+        productCategory: 'Which category best describes your product?',
+        fulfilment: 'How do customers receive the product after payment? (Select all that apply.)',
+        fulfilmentDetails: 'Briefly describe the delivery flow',
+        deliveryModel: 'Which option best describes how your product or service is delivered?',
+        riskFlags: 'Does your product include any of the following? (Select all that apply.)',
+        integrations: 'How do you plan to integrate with Hakede?',
+        acquisition: 'How do you acquire customers?',
+        acquisitionDetails: 'Describe your acquisition strategy',
+        socialUrls: 'Social media links (product and founder)',
+        productStage: 'What stage is your product at?',
+        paymentProvider:
+          'Which payment platform do you currently use? Enter NONE if you do not use one.'
+      },
+      placeholders: {
+        productDescription:
+          'For example, Hakede provides payment infrastructure for digital products.',
+        selectCategory: 'Select a category',
+        fulfilmentDetails: 'Briefly describe the delivery flow',
+        selectDeliveryModel: 'Select a model',
+        acquisitionOther: 'Describe your acquisition strategy',
+        selectProductStage: 'Select a product stage',
+        paymentProvider: 'For example, NONE, Stripe, PayPal'
+      },
+      categories: {
+        saas: 'SaaS / AI or digital products',
+        education: 'Education technology',
+        services: 'Services',
+        financial: 'Financial services',
+        physical: 'Physical products',
+        gaming: 'Gaming',
+        marketplace: 'Marketplace',
+        other: 'Other'
+      },
+      fulfilment: {
+        instant: 'Instant access (login, download, etc.)',
+        email: 'Delivery by email (attachments, license keys, etc.)',
+        manual: 'Manual delivery',
+        subscription: 'Ongoing subscription access'
+      },
+      deliveryModels: {
+        digital: 'Digital product or software',
+        service: 'Service or consulting',
+        physical: 'Physical product',
+        hybrid: 'Hybrid model'
+      },
+      riskFlags: {
+        crypto: 'Crypto or blockchain-related products',
+        health: 'Health, medical, or wellness claims',
+        regulatedServices: 'Legal consulting or regulated professional services',
+        adult: 'Adult / sexual / 18+ content',
+        gambling: 'Gambling, betting, or games of chance with money or prizes',
+        prohibited: 'Selling illegal products or services, or facilitating them',
+        none: 'None of the above'
+      },
+      integrations: {
+        paymentLinks: 'Payment links',
+        embeddedCheckout: 'Embedded / overlay checkout',
+        api: 'API / SDK / adapters',
+        undecided: 'I am not sure / have not decided yet'
+      },
+      acquisition: {
+        seo: 'Website and SEO',
+        social: 'Social media',
+        ads: 'Advertising',
+        email: 'Email marketing',
+        other: 'Other (please specify)'
+      },
+      productStages: {
+        idea: 'Exploring ideas',
+        mvp: 'Building an MVP',
+        beta: 'Beta testing',
+        live: 'Live with customers',
+        scaling: 'Scaling'
+      },
+      policy: {
+        prefix:
+          'I confirm that the information provided above accurately describes my product. I understand that if the product is later found to violate the',
+        link: 'Acceptance Policy',
+        suffix: ', Hakede may suspend payments or terminate platform access.'
+      },
+      actions: {
+        back: 'Go back',
+        addWebsite: 'Add website',
+        addSocial: 'Add social media link',
+        saveDraft: 'Save as draft',
+        submitAndContinue: 'Submit and continue'
+      },
+      draft: {
+        restored: 'Draft restored',
+        clear: 'Clear draft',
+        clearing: 'Clearing...'
+      },
+      toast: {
+        draftCleared: 'Draft cleared.',
+        not_found: 'There is no draft to clear.',
+        draftSaved: 'Product information draft saved.',
+        formValid: 'All required fields are complete.',
+        submitted: 'Your product information was submitted for review.',
+        unauthorized: 'Sign in to save this draft.',
+        invalid: 'The draft data is invalid. Check the URL fields.',
+        locked: 'This verification is under review and the draft cannot be changed.',
+        failed: 'The draft could not be saved. Please try again.'
+      },
+      validation: {
+        required: 'This field is required.',
+        url: 'Enter at least one valid HTTPS URL.',
+        policyRequired: 'You must confirm this before submitting.'
+      }
+    },
+    identityForm: {
+      title: 'Identity verification',
+      description:
+        'Provide your legal identity details and a residence certificate so we can verify your account.',
+      fields: {
+        firstName: 'First name',
+        lastName: 'Last name',
+        nationalId: 'Turkish national identity number',
+        birthDate: 'Date of birth',
+        residenceDocument: 'e-Government residence certificate'
+      },
+      upload: {
+        chooseFile: 'Choose PDF document',
+        hint: 'PDF only, up to 10 MB. The document must be an e-Government residence certificate.'
+      },
+      preview: {
+        title: 'Document preview'
+      },
+      actions: {
+        back: 'Go back',
+        preview: 'Preview',
+        remove: 'Remove',
+        submitting: 'Submitting...',
+        submitAndContinue: 'Submit and continue'
+      },
+      validation: {
+        required: 'This field is required.',
+        nationalId: 'Enter a valid 11-digit Turkish national identity number.',
+        birthDate: 'Enter a valid birth date. You must be at least 18 years old.',
+        pdfOnly: 'Upload a valid PDF document only.',
+        fileTooLarge: 'The PDF must be 10 MB or smaller.'
+      },
+      toast: {
+        submitted: 'Your identity verification document was submitted for review.',
+        failed: 'The identity verification document could not be submitted. Please try again.'
+      }
+    },
+    bankForm: {
+      title: 'Bank Verification',
+      description:
+        'Provide the payout bank account and contact information for the account holder.',
+      securityNotice: 'All information you provide is encrypted and securely stored in our system.',
+      sections: { requiredInformation: 'Required information', accountDetails: 'Account details' },
+      fields: {
+        phone: 'Phone number',
+        registeredAddress: 'Enter your business’s complete registered address',
+        bankAccountCountry: 'Bank account country',
+        currency: 'Currency',
+        transferMethod: 'Transfer method',
+        iban: 'IBAN',
+        accountHolderName: 'Account holder name',
+        bankRegisteredAddress: 'Bank account registered address'
+      },
+      help: {
+        phone: 'Contact number for payout-related updates',
+        address: 'Enter the address exactly as it appears on your registration documents.',
+        bankAccountCountry: 'Country where your bank account is registered',
+        transferMethod: 'How your payouts are transferred to this account',
+        legalFirstName: 'Your legal first name',
+        legalLastName: 'Your legal last name',
+        iban: 'International Bank Account Number',
+        accountHolderName: 'Full name exactly as it appears on the bank account',
+        bankRegisteredAddress: 'Enter the address where your bank account is registered.'
+      },
+      countries: { turkey: 'Turkey' },
+      countryPicker: { search: 'Search country or code...', empty: 'No country found.' },
+      placeholders: {
+        currency: 'Select a currency',
+        state: 'Select a province',
+        addressLine: 'Address line',
+        city: 'City',
+        postalCode: 'ZIP / Postal code'
+      },
+      transferMethods: {
+        local: 'Local',
+        localDescription: 'Sent through the domestic banking network in Turkey.',
+        swift: 'SWIFT',
+        swiftDescription: 'Coming soon.'
+      },
+      actions: {
+        back: 'Go back',
+        submitting: 'Submitting...',
+        submitAndContinue: 'Submit and continue'
+      },
+      validation: {
+        required: 'This field is required.',
+        phone: 'Enter a valid phone number.',
+        iban: 'Enter a valid IBAN.',
+        swiftBic: 'Enter a valid SWIFT / BIC code.'
+      },
+      toast: {
+        submitted: 'Your bank details were submitted for review.',
+        failed: 'The bank verification application could not be submitted. Please try again.',
+        prerequisite: 'Your identity verification must be approved before adding a bank account.'
+      }
+    },
+    businessForm: {
+      title: 'Business Verification',
+      description:
+        'Share your company details so we can verify your business. Keep your registration documents ready.',
+      securityNotice: 'All information you provide is encrypted and securely stored in our system.',
+      sections: {
+        incorporation: 'Incorporation details',
+        tax: 'Tax registration details',
+        directors: 'Director/UBO information'
+      },
+      fields: {
+        registeredName: 'Company registered name *',
+        registrationNumber: 'Company registration number (CRN) *',
+        incorporationDocument: 'Company incorporation document *',
+        taxCountry: 'Country of tax registration *',
+        taxNumber: 'Tax registration number *',
+        taxDocument: 'Tax registration certificate *',
+        fullName: 'Full name *',
+        identityNumber: 'ID number *',
+        identityDocument: 'ID document *'
+      },
+      hints: {
+        registeredName:
+          'Enter the full registered name of your business as shown on its documents.',
+        registrationNumber:
+          'Enter the registration or incorporation number issued by the registration authority.',
+        incorporationDocument:
+          'Upload your incorporation certificate or an equivalent document issued by the registration authority.',
+        taxNumber: 'Enter the official business tax ID issued by the tax authority.',
+        taxDocument: 'Upload the official document that confirms your tax registration.',
+        identityNumber: 'Enter a valid government-issued ID number for each director or UBO.',
+        identityDocument: 'Upload a valid government-issued identity document.'
+      },
+      countries: { turkey: 'Turkey' },
+      directors: {
+        description:
+          'Add registered directors and ultimate beneficial owners (UBOs). A UBO owns more than 10% of the business.',
+        rolePrompt:
+          'Select whether this person is a Director or an Ultimate Beneficial Owner (UBO). *',
+        roles: { director: 'Director', directorAndUbo: 'Director and UBO' }
+      },
+      declaration:
+        'I declare that the information provided in this form is accurate and complete, and agree to provide additional information if requested by an administrator.',
+      upload: {
+        uploadedDocument: 'Uploaded document',
+        documentAttached: 'Document attached',
+        chooseFile: 'Choose document',
+        fileHint: 'PDF, JPG, PNG, DOC or DOCX, up to 5 MB.'
+      },
+      actions: {
+        back: 'Go back',
+        cancel: 'Cancel',
+        remove: 'Remove',
+        addDirector: 'Add Director/UBO',
+        submitting: 'Submitting...',
+        submitAndContinue: 'Submit and continue'
+      },
+      errors: {
+        invalidFile: 'Documents must be PDF, JPG, PNG, DOC or DOCX files and no larger than 5 MB.',
+        incomplete: 'Complete all required fields and documents.',
+        failed: 'The application could not be submitted. Please try again.'
+      },
+      toast: { submitted: 'Business verification was submitted for review.' }
+    },
+    toast: {
+      businessTypeUpdated: 'Business type updated successfully'
+    },
+    validation: {
+      businessTypeRequired: 'Please choose whether you are an individual or a registered business.',
+      saveFailed: 'We could not save your verification type right now. Please try again.'
+    }
+  },
+  forms: {
+    userSheet: {
+      status: {
+        active: 'Active',
+        inactive: 'Inactive',
+        invited: 'Invited'
+      },
+      editTitle: 'Edit User',
+      createTitle: 'New User',
+      editDescription: 'Update the user details below.',
+      createDescription: 'Fill in the details to create a new user.',
+      firstName: 'First Name',
+      lastName: 'Last Name',
+      email: 'Email',
+      phone: 'Phone',
+      role: 'Role',
+      statusLabel: 'Status',
+      selectRole: 'Select role',
+      selectStatus: 'Select status',
+      createSuccess: 'User created',
+      createError: "Couldn't create user. Try again.",
+      updateSuccess: 'User updated',
+      updateError: "Couldn't update user. Try again.",
+      createButton: 'Create User',
+      updateButton: 'Update User'
+    },
+    tableActions: {
+      update: 'Update',
+      delete: 'Delete',
+      deleteProductSuccess: 'Product deleted successfully',
+      deleteProductError: 'Failed to delete product',
+      deleteUserSuccess: 'User deleted successfully',
+      deleteUserError: 'Failed to delete user'
+    }
+  }
+} as const;
