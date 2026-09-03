@@ -1,0 +1,1 @@
+ALTER TYPE "public"."verification_event" ADD VALUE 'draft_cleared' BEFORE 'submitted';

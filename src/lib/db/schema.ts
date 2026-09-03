@@ -1,0 +1,551 @@
+import {
+  boolean,
+  index,
+  integer,
+  date,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+
+export const verificationTypeEnum = pgEnum('verification_type', [
+  'product_information',
+  'identity',
+  'business',
+  'bank'
+]);
+
+export const verificationStatusEnum = pgEnum('verification_status', [
+  'draft',
+  'pending',
+  'changes_requested',
+  'approved',
+  'rejected',
+  'withdrawn',
+  'superseded',
+  'disabled'
+]);
+
+export const productInformationUrlTypeEnum = pgEnum('product_information_url_type', [
+  'website',
+  'social_profile'
+]);
+
+export const productInformationOptionGroupEnum = pgEnum('product_information_option_group', [
+  'fulfilment',
+  'risk_flag',
+  'integration',
+  'acquisition'
+]);
+
+export const bankPayoutCurrencyEnum = pgEnum('bank_payout_currency', ['try', 'eur', 'usd']);
+
+export const bankTransferMethodEnum = pgEnum('bank_transfer_method', ['local', 'swift']);
+
+export const businessVerificationDirectorRoleEnum = pgEnum('business_verification_director_role', [
+  'director',
+  'ubo',
+  'director_and_ubo'
+]);
+
+export const businessVerificationDocumentTypeEnum = pgEnum('business_verification_document_type', [
+  'incorporation_certificate',
+  'tax_registration_certificate',
+  'director_identity_document'
+]);
+
+export const verificationEventEnum = pgEnum('verification_event', [
+  'draft_saved',
+  'draft_cleared',
+  'submitted',
+  'changes_requested',
+  'approved',
+  'rejected',
+  'withdrawn'
+]);
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clerkId: varchar('clerk_id', { length: 255 }).notNull(),
+    verifiedPhase: integer('verified_phase').notNull().default(0),
+    referralSource: varchar('referral_source', { length: 255 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [uniqueIndex('users_clerk_id_idx').on(table.clerkId)]
+);
+
+/** User-scoped system messages. Email delivery is tracked separately from in-app read state. */
+export const userNotifications = pgTable(
+  'user_notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    body: text('body').notNull(),
+    href: varchar('href', { length: 500 }),
+    isRead: boolean('is_read').notNull().default(false),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    sendMail: boolean('send_mail').notNull().default(false),
+    sentMail: boolean('sent_mail').notNull().default(false),
+    mailSentAt: timestamp('mail_sent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index('user_notifications_user_created_at_idx').on(table.userId, table.createdAt),
+    index('user_notifications_user_unread_idx').on(table.userId, table.isRead)
+  ]
+);
+
+export const businesses = pgTable(
+  'businesses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clerkId: varchar('clerk_id', { length: 255 }).notNull(),
+    businessType: varchar('business_type', { length: 32 }),
+    websiteUrl: text('website_url'),
+    productCategory: varchar('product_category', { length: 255 }),
+    countryCode: varchar('country_code', { length: 2 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [uniqueIndex('businesses_clerk_id_idx').on(table.clerkId)]
+);
+
+export const businessMembers = pgTable(
+  'business_members',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clerkMembershipId: varchar('clerk_membership_id', { length: 255 }),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role').notNull().default('member'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('business_members_clerk_membership_id_idx').on(table.clerkMembershipId),
+    uniqueIndex('business_members_business_user_idx').on(table.businessId, table.userId)
+  ]
+);
+
+/**
+ * One row per verification requirement on a business. This is the fast read
+ * model for the merchant dashboard and the admin review queue.
+ */
+export const verificationCases = pgTable(
+  'verification_cases',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    type: verificationTypeEnum('type').notNull(),
+    status: verificationStatusEnum('status').notNull().default('draft'),
+    // Kept as a denormalized pointer so list views never need a MAX(version) subquery.
+    currentSubmissionId: uuid('current_submission_id'),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('verification_cases_business_type_idx').on(table.businessId, table.type),
+    index('verification_cases_status_submitted_at_idx').on(table.status, table.submittedAt),
+    index('verification_cases_business_id_idx').on(table.businessId)
+  ]
+);
+
+/**
+ * Immutable versions of the product-information form. Editing after a review
+ * creates a new version instead of overwriting evidence previously reviewed.
+ */
+export const productInformationSubmissions = pgTable(
+  'product_information_submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationCaseId: uuid('verification_case_id')
+      .notNull()
+      .references(() => verificationCases.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    status: verificationStatusEnum('status').notNull().default('draft'),
+    submittedByUserId: uuid('submitted_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    productDescription: text('product_description'),
+    productCategory: varchar('product_category', { length: 64 }),
+    fulfilmentDetails: text('fulfilment_details'),
+    deliveryModel: varchar('delivery_model', { length: 64 }),
+    productStage: varchar('product_stage', { length: 64 }),
+    currentPaymentProvider: varchar('current_payment_provider', { length: 255 }),
+    acquisitionDetails: text('acquisition_details'),
+    acceptanceDocumentId: uuid('acceptance_document_id').references(() => legalDocuments.id, {
+      onDelete: 'restrict'
+    }),
+    acceptanceConfirmedAt: timestamp('acceptance_confirmed_at', { withTimezone: true }),
+    acceptanceConfirmedByUserId: uuid('acceptance_confirmed_by_user_id').references(
+      () => users.id,
+      {
+        onDelete: 'set null'
+      }
+    ),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('product_information_submissions_case_version_idx').on(
+      table.verificationCaseId,
+      table.version
+    ),
+    uniqueIndex('product_information_submissions_active_case_idx')
+      .on(table.verificationCaseId)
+      .where(sql`${table.status} in ('draft', 'pending')`),
+    index('product_information_submissions_status_submitted_at_idx').on(
+      table.status,
+      table.submittedAt
+    )
+  ]
+);
+
+/**
+ * Versioned identity-verification submissions. The national identity number is
+ * encrypted before persistence; only a keyed blind index is usable for exact
+ * duplicate checks.
+ */
+export const identityVerificationSubmissions = pgTable(
+  'identity_verification_submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationCaseId: uuid('verification_case_id')
+      .notNull()
+      .references(() => verificationCases.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    status: verificationStatusEnum('status').notNull().default('draft'),
+    submittedByUserId: uuid('submitted_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    firstName: varchar('first_name', { length: 100 }),
+    lastName: varchar('last_name', { length: 100 }),
+    nationalIdCiphertext: text('national_id_ciphertext'),
+    nationalIdBlindIndex: varchar('national_id_blind_index', { length: 64 }),
+    nationalIdLastFour: varchar('national_id_last_four', { length: 4 }),
+    birthDate: date('birth_date'),
+    residenceDocumentObjectKey: text('residence_document_object_key'),
+    residenceDocumentContentType: varchar('residence_document_content_type', { length: 100 }),
+    residenceDocumentSizeBytes: integer('residence_document_size_bytes'),
+    residenceDocumentSha256: varchar('residence_document_sha256', { length: 64 }),
+    residenceDocumentEncryptionKeyVersion: varchar('residence_document_encryption_key_version', {
+      length: 32
+    }),
+    residenceDocumentEncryptionIv: varchar('residence_document_encryption_iv', { length: 32 }),
+    residenceDocumentEncryptionTag: varchar('residence_document_encryption_tag', { length: 32 }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('identity_verification_submissions_case_version_idx').on(
+      table.verificationCaseId,
+      table.version
+    ),
+    uniqueIndex('identity_verification_submissions_active_case_idx')
+      .on(table.verificationCaseId)
+      .where(sql`${table.status} in ('draft', 'pending')`),
+    index('identity_verification_submissions_status_submitted_at_idx').on(
+      table.status,
+      table.submittedAt
+    ),
+    index('identity_verification_submissions_national_id_blind_index_idx').on(
+      table.nationalIdBlindIndex
+    )
+  ]
+);
+
+/**
+ * Versioned payout-account applications. Account and contact data is kept out
+ * of the business record so previously reviewed details stay auditable.
+ */
+export const bankVerificationSubmissions = pgTable(
+  'bank_verification_submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationCaseId: uuid('verification_case_id')
+      .notNull()
+      .references(() => verificationCases.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    status: verificationStatusEnum('status').notNull().default('draft'),
+    submittedByUserId: uuid('submitted_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    phoneCountryCode: varchar('phone_country_code', { length: 2 }).notNull(),
+    phoneE164: varchar('phone_e164', { length: 16 }).notNull(),
+    registeredAddressCountry: varchar('registered_address_country', { length: 2 })
+      .notNull()
+      .default('TR'),
+    registeredAddressLine1: varchar('registered_address_line_1', { length: 255 }).notNull(),
+    registeredAddressCity: varchar('registered_address_city', { length: 100 }).notNull(),
+    registeredAddressState: varchar('registered_address_state', { length: 100 }).notNull(),
+    registeredAddressPostalCode: varchar('registered_address_postal_code', {
+      length: 20
+    }).notNull(),
+    bankAccountCountry: varchar('bank_account_country', { length: 2 }).notNull().default('TR'),
+    payoutCurrency: bankPayoutCurrencyEnum('payout_currency').notNull(),
+    transferMethod: bankTransferMethodEnum('transfer_method').notNull().default('local'),
+    accountHolderName: varchar('account_holder_name', { length: 200 }).notNull(),
+    ibanCiphertext: text('iban_ciphertext').notNull(),
+    ibanBlindIndex: varchar('iban_blind_index', { length: 64 }).notNull(),
+    ibanLastFour: varchar('iban_last_four', { length: 4 }).notNull(),
+    swiftBicCiphertext: text('swift_bic_ciphertext'),
+    bankAddressCountry: varchar('bank_address_country', { length: 2 }).notNull().default('TR'),
+    bankAddressLine1: varchar('bank_address_line_1', { length: 255 }).notNull(),
+    bankCity: varchar('bank_city', { length: 100 }).notNull(),
+    bankState: varchar('bank_state', { length: 100 }).notNull(),
+    bankPostalCode: varchar('bank_postal_code', { length: 20 }).notNull(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('bank_verification_submissions_case_version_idx').on(
+      table.verificationCaseId,
+      table.version
+    ),
+    uniqueIndex('bank_verification_submissions_active_case_idx')
+      .on(table.verificationCaseId)
+      .where(sql`${table.status} in ('draft', 'pending')`),
+    index('bank_verification_submissions_status_submitted_at_idx').on(
+      table.status,
+      table.submittedAt
+    ),
+    index('bank_verification_submissions_iban_blind_index_idx').on(table.ibanBlindIndex)
+  ]
+);
+
+/** Immutable, versioned evidence submitted by registered businesses. */
+export const businessVerificationSubmissions = pgTable(
+  'business_verification_submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationCaseId: uuid('verification_case_id')
+      .notNull()
+      .references(() => verificationCases.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    status: verificationStatusEnum('status').notNull().default('draft'),
+    submittedByUserId: uuid('submitted_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    registeredName: varchar('registered_name', { length: 255 }).notNull(),
+    registrationNumberCiphertext: text('registration_number_ciphertext').notNull(),
+    registrationNumberLastFour: varchar('registration_number_last_four', { length: 4 }).notNull(),
+    taxCountryCode: varchar('tax_country_code', { length: 2 }).notNull(),
+    taxRegistrationNumberCiphertext: text('tax_registration_number_ciphertext').notNull(),
+    taxRegistrationNumberLastFour: varchar('tax_registration_number_last_four', {
+      length: 4
+    }).notNull(),
+    declarationConfirmedAt: timestamp('declaration_confirmed_at', { withTimezone: true }).notNull(),
+    declarationConfirmedByUserId: uuid('declaration_confirmed_by_user_id').references(
+      () => users.id,
+      { onDelete: 'set null' }
+    ),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, {
+      onDelete: 'set null'
+    }),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('business_verification_submissions_case_version_idx').on(
+      table.verificationCaseId,
+      table.version
+    ),
+    uniqueIndex('business_verification_submissions_active_case_idx')
+      .on(table.verificationCaseId)
+      .where(sql`${table.status} in ('draft', 'pending')`),
+    index('business_verification_submissions_status_submitted_at_idx').on(
+      table.status,
+      table.submittedAt
+    )
+  ]
+);
+
+export const businessVerificationDirectors = pgTable(
+  'business_verification_directors',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    submissionId: uuid('submission_id')
+      .notNull()
+      .references(() => businessVerificationSubmissions.id, { onDelete: 'cascade' }),
+    fullName: varchar('full_name', { length: 200 }).notNull(),
+    identityNumberCiphertext: text('identity_number_ciphertext').notNull(),
+    identityNumberLastFour: varchar('identity_number_last_four', { length: 4 }).notNull(),
+    role: businessVerificationDirectorRoleEnum('role').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [index('business_verification_directors_submission_id_idx').on(table.submissionId)]
+);
+
+export const businessVerificationDocuments = pgTable(
+  'business_verification_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    submissionId: uuid('submission_id')
+      .notNull()
+      .references(() => businessVerificationSubmissions.id, { onDelete: 'cascade' }),
+    directorId: uuid('director_id').references(() => businessVerificationDirectors.id, {
+      onDelete: 'cascade'
+    }),
+    type: businessVerificationDocumentTypeEnum('type').notNull(),
+    objectKey: text('object_key').notNull(),
+    contentType: varchar('content_type', { length: 100 }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    encryptionKeyVersion: varchar('encryption_key_version', { length: 32 }).notNull(),
+    encryptionIv: varchar('encryption_iv', { length: 32 }).notNull(),
+    encryptionTag: varchar('encryption_tag', { length: 32 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index('business_verification_documents_submission_id_idx').on(table.submissionId),
+    index('business_verification_documents_director_id_idx').on(table.directorId)
+  ]
+);
+
+/** Versioned legal documents make each submitted confirmation auditable. */
+export const legalDocuments = pgTable(
+  'legal_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    key: varchar('key', { length: 128 }).notNull(),
+    version: varchar('version', { length: 64 }).notNull(),
+    url: text('url').notNull(),
+    contentHash: varchar('content_hash', { length: 128 }).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [uniqueIndex('legal_documents_key_version_idx').on(table.key, table.version)]
+);
+
+/** Multiple product sites and social profiles are queryable independently. */
+export const productInformationUrls = pgTable(
+  'product_information_urls',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    submissionId: uuid('submission_id')
+      .notNull()
+      .references(() => productInformationSubmissions.id, { onDelete: 'cascade' }),
+    type: productInformationUrlTypeEnum('type').notNull(),
+    url: text('url').notNull(),
+    normalizedHost: varchar('normalized_host', { length: 255 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('product_information_urls_submission_type_url_idx').on(
+      table.submissionId,
+      table.type,
+      table.url
+    ),
+    index('product_information_urls_submission_id_idx').on(table.submissionId),
+    index('product_information_urls_normalized_host_idx').on(table.normalizedHost)
+  ]
+);
+
+/**
+ * Stores multi-select answers as indexed rows. The option code is stable and
+ * localized in the UI, so language changes never alter persisted data.
+ */
+export const productInformationOptions = pgTable(
+  'product_information_options',
+  {
+    submissionId: uuid('submission_id')
+      .notNull()
+      .references(() => productInformationSubmissions.id, { onDelete: 'cascade' }),
+    group: productInformationOptionGroupEnum('group').notNull(),
+    code: varchar('code', { length: 64 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('product_information_options_submission_group_code_idx').on(
+      table.submissionId,
+      table.group,
+      table.code
+    ),
+    index('product_information_options_group_code_submission_idx').on(
+      table.group,
+      table.code,
+      table.submissionId
+    )
+  ]
+);
+
+/** Append-only trail for merchant and future admin actions. */
+export const verificationCaseEvents = pgTable(
+  'verification_case_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationCaseId: uuid('verification_case_id')
+      .notNull()
+      .references(() => verificationCases.id, { onDelete: 'cascade' }),
+    submissionId: uuid('submission_id').references(() => productInformationSubmissions.id, {
+      onDelete: 'set null'
+    }),
+    identitySubmissionId: uuid('identity_submission_id').references(
+      () => identityVerificationSubmissions.id,
+      {
+        onDelete: 'set null'
+      }
+    ),
+    bankSubmissionId: uuid('bank_submission_id').references(() => bankVerificationSubmissions.id, {
+      onDelete: 'set null'
+    }),
+    businessSubmissionId: uuid('business_submission_id').references(
+      () => businessVerificationSubmissions.id,
+      { onDelete: 'set null' }
+    ),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    event: verificationEventEnum('event').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index('verification_case_events_case_created_at_idx').on(
+      table.verificationCaseId,
+      table.createdAt
+    ),
+    index('verification_case_events_submission_id_idx').on(table.submissionId),
+    index('verification_case_events_identity_submission_id_idx').on(table.identitySubmissionId),
+    index('verification_case_events_bank_submission_id_idx').on(table.bankSubmissionId),
+    index('verification_case_events_business_submission_id_idx').on(table.businessSubmissionId)
+  ]
+);

@@ -1,0 +1,1 @@
+ALTER TABLE "product_information_submissions" ADD COLUMN "acquisition_details" text;
