@@ -1,0 +1,21 @@
+import { auth } from '@clerk/nextjs/server';
+import { redirect } from 'next/navigation';
+
+export default async function Page() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    if (process.env.NODE_ENV === 'development') {
+      console.info('[AuthDebug] root redirect', { destination: '/auth/sign-in', hasUser: false });
+    }
+    return redirect('/auth/sign-in');
+  }
+
+  if (process.env.NODE_ENV === 'development') {
+    console.info('[AuthDebug] root redirect', {
+      destination: '/dashboard/overview',
+      hasUser: true
+    });
+  }
+  redirect('/dashboard/overview');
+}
