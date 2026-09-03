@@ -74,6 +74,7 @@ export const users = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     clerkId: varchar('clerk_id', { length: 255 }).notNull(),
+    phNumber: varchar('ph_number', { length: 16 }),
     verifiedPhase: integer('verified_phase').notNull().default(0),
     referralSource: varchar('referral_source', { length: 255 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

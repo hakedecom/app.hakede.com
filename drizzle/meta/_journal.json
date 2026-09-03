@@ -134,6 +134,13 @@
       "when": 1788558000000,
       "tag": "0018_disabled_verification_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1788558600000,
+      "tag": "0019_add_user_phone_number",
+      "breakpoints": true
     }
   ]
 }

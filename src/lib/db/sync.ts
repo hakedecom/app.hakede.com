@@ -13,6 +13,7 @@ interface SyncActorParams {
 interface UpsertUserParams {
   clerkId: string;
   referralSource?: string | null;
+  phoneNumber?: string | null;
 }
 
 interface UpsertBusinessParams {
@@ -40,7 +41,8 @@ export async function upsertUserRecord(params: string | UpsertUserParams) {
 
   const set = {
     updatedAt: new Date(),
-    ...(values.referralSource !== undefined ? { referralSource: values.referralSource } : {})
+    ...(values.referralSource !== undefined ? { referralSource: values.referralSource } : {}),
+    ...(values.phoneNumber !== undefined ? { phNumber: values.phoneNumber } : {})
   };
 
   const [user] = await db
@@ -48,6 +50,7 @@ export async function upsertUserRecord(params: string | UpsertUserParams) {
     .values({
       clerkId: values.clerkId,
       referralSource: values.referralSource ?? null,
+      phNumber: values.phoneNumber ?? null,
       updatedAt: new Date()
     })
     .onConflictDoUpdate({

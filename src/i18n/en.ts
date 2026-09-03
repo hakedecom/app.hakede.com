@@ -116,6 +116,74 @@ export const en = {
     notifications: 'Notifications',
     signOut: 'Sign out'
   },
+  settings: {
+    title: 'Settings',
+    description: 'Manage your account, security, and workspace preferences.',
+    tabs: {
+      business: 'Business',
+      account: 'Account',
+      subscriptions: 'Subscriptions',
+      paymentMethods: 'Payment Methods',
+      team: 'Team',
+      communication: 'Communication',
+      recovery: 'Recovery',
+      design: 'Design',
+      promotions: 'Promotions',
+      byop: 'BYOP'
+    },
+    account: {
+      title: 'Account settings',
+      description: 'Update your profile details and strengthen account security.'
+    },
+    personal: {
+      title: 'Personal details',
+      description: 'Manage your profile information and contact details.',
+      edit: 'Edit personal details',
+      unnamed: 'Unnamed account',
+      accountHolder: 'Account holder',
+      email: 'Email',
+      phone: 'Phone',
+      firstName: 'First name',
+      lastName: 'Last name',
+      editTitle: 'Edit personal details',
+      profileImage: 'Profile image',
+      currentImage: 'Current image',
+      save: 'Save changes',
+      saving: 'Saving changes...',
+      updated: 'Personal details updated.',
+      invalidPhone: 'Enter a valid international phone number.',
+      invalidImage: 'Use a JPEG, PNG, or WebP image up to 2 MB.',
+      errors: {
+        UNAUTHORIZED: 'Your session has expired. Sign in again.',
+        INVALID_DETAILS: 'Check your first name and last name.',
+        INVALID_PHONE: 'Enter a valid international phone number.',
+        INVALID_IMAGE: 'Use a JPEG, PNG, or WebP image up to 2 MB.',
+        UNKNOWN: 'Unable to update your personal details.'
+      }
+    },
+    security: {
+      title: 'Security',
+      description: 'Manage your password and account authentication.',
+      password: 'Password',
+      passwordDescription: 'Keep your account secure with a strong, unique password.',
+      twoFactor: 'Two-factor authentication',
+      twoFactorDescription: 'Add an extra layer of protection to your account.',
+      active: 'Active',
+      inactive: 'Inactive',
+      manage: 'Manage'
+    },
+    emailChange: {
+      title: 'Change email',
+      description:
+        'Changing your login email updates account access. Verification of your current and new email is required.',
+      action: 'Change email'
+    },
+    noPhone: 'No phone number added',
+    copied: 'Copied to clipboard.',
+    copyFailed: 'Unable to copy this value.',
+    copyValue: 'Copy {{label}}',
+    comingSoon: 'This setting will be available soon.'
+  },
   kbar: {
     goTo: 'Go to {{title}}',
     sectionNavigation: 'Navigation',

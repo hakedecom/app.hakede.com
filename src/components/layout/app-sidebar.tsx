@@ -165,6 +165,10 @@ export default function AppSidebar({
                     <Icons.notification className='mr-2 h-4 w-4' />
                     {t('userMenu.notifications')}
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push('/settings')}>
+                    <Icons.settings className='mr-2 h-4 w-4' />
+                    {t('common.settings')}
+                  </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>

@@ -116,6 +116,74 @@ export const tr = {
     notifications: 'Bildirimler',
     signOut: 'Çıkış yap'
   },
+  settings: {
+    title: 'Ayarlar',
+    description: 'Hesap, güvenlik ve çalışma alanı tercihlerinizi yönetin.',
+    tabs: {
+      business: 'İşletme',
+      account: 'Hesap',
+      subscriptions: 'Abonelikler',
+      paymentMethods: 'Ödeme Yöntemleri',
+      team: 'Ekip',
+      communication: 'İletişim',
+      recovery: 'Kurtarma',
+      design: 'Tasarım',
+      promotions: 'Promosyonlar',
+      byop: 'BYOP'
+    },
+    account: {
+      title: 'Hesap ayarları',
+      description: 'Profil bilgilerinizi güncelleyin ve hesap güvenliğinizi güçlendirin.'
+    },
+    personal: {
+      title: 'Kişisel bilgiler',
+      description: 'Profil ve iletişim bilgilerinizi yönetin.',
+      edit: 'Kişisel bilgileri düzenle',
+      unnamed: 'Adsız hesap',
+      accountHolder: 'Hakeden',
+      email: 'E-posta',
+      phone: 'Telefon',
+      firstName: 'Ad',
+      lastName: 'Soyad',
+      editTitle: 'Kişisel bilgileri düzenle',
+      profileImage: 'Profil görseli',
+      currentImage: 'Mevcut görsel',
+      save: 'Değişiklikleri kaydet',
+      saving: 'Değişiklikler kaydediliyor...',
+      updated: 'Kişisel bilgiler güncellendi.',
+      invalidPhone: 'Geçerli bir uluslararası telefon numarası girin.',
+      invalidImage: 'En fazla 2 MB boyutunda JPEG, PNG veya WebP görseli kullanın.',
+      errors: {
+        UNAUTHORIZED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
+        INVALID_DETAILS: 'Ad ve soyad alanlarını kontrol edin.',
+        INVALID_PHONE: 'Geçerli bir uluslararası telefon numarası girin.',
+        INVALID_IMAGE: 'En fazla 2 MB boyutunda JPEG, PNG veya WebP görseli kullanın.',
+        UNKNOWN: 'Kişisel bilgiler güncellenemedi.'
+      }
+    },
+    security: {
+      title: 'Güvenlik',
+      description: 'Şifrenizi ve hesap kimlik doğrulamanızı yönetin.',
+      password: 'Şifre',
+      passwordDescription: 'Güçlü ve benzersiz bir şifreyle hesabınızı koruyun.',
+      twoFactor: 'İki aşamalı doğrulama',
+      twoFactorDescription: 'Hesabınıza ek bir koruma katmanı ekleyin.',
+      active: 'Aktif',
+      inactive: 'Pasif',
+      manage: 'Yönet'
+    },
+    emailChange: {
+      title: 'E-posta değiştir',
+      description:
+        'Giriş e-postanızı değiştirmek hesap erişiminizi günceller. Mevcut ve yeni e-posta için doğrulama gerekir.',
+      action: 'E-posta değiştir'
+    },
+    noPhone: 'Telefon numarası eklenmemiş',
+    copied: 'Panoya kopyalandı.',
+    copyFailed: 'Bu değer kopyalanamadı.',
+    copyValue: '{{label}} kopyala',
+    comingSoon: 'Bu ayar yakında kullanıma açılacak.'
+  },
   kbar: {
     goTo: '{{title}} sayfasına git',
     sectionNavigation: 'Gezinme',
