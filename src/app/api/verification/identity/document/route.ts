@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { businesses, identityVerificationSubmissions, verificationCases } from '@/lib/db/schema';
@@ -8,10 +9,20 @@ import { downloadEncryptedIdentityDocument } from '@/lib/verification/supabase-s
 export const runtime = 'nodejs';
 
 // Keep platform-admin document access separate; see docs/identity-document-admin-access.md.
-export async function GET() {
+export async function GET(request: Request) {
   const authObject = await auth();
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin') {
     return new Response(null, { status: 403 });
+  }
+  if (
+    !authObject.sessionId ||
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: authObject.userId,
+      sessionId: authObject.sessionId,
+      headers: request.headers
+    }))
+  ) {
+    return new Response(null, { status: 401 });
   }
 
   try {

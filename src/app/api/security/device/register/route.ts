@@ -1,0 +1,38 @@
+import { isSessionGuardEnabled, registerTrustedDevice } from '@/features/security/server';
+import { auth } from '@clerk/nextjs/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const registerSchema = z.object({
+  deviceId: z.string().uuid(),
+  publicKeyJwk: z.object({
+    kty: z.literal('EC'),
+    crv: z.literal('P-256'),
+    x: z.string().min(20).max(200),
+    y: z.string().min(20).max(200)
+  }),
+  label: z.string().trim().min(1).max(120)
+});
+
+export async function POST(request: Request) {
+  if (!isSessionGuardEnabled()) return new NextResponse(null, { status: 404 });
+
+  const authObject = await auth();
+  if (!authObject.userId) return new NextResponse(null, { status: 401 });
+
+  const parsed = registerSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return new NextResponse(null, { status: 400 });
+
+  const result = await registerTrustedDevice({
+    clerkUserId: authObject.userId,
+    ...parsed.data
+  });
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.reason },
+      { status: result.reason === 'DEVICE_NOT_TRUSTED' ? 403 : 400 }
+    );
+  }
+
+  return NextResponse.json({ deviceId: result.deviceId });
+}

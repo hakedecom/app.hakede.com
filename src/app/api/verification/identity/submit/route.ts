@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { auth } from '@clerk/nextjs/server';
+import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
 import { and, desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
@@ -48,6 +49,16 @@ export async function POST(request: Request) {
 
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin') {
     return jsonError(403);
+  }
+  if (
+    !authObject.sessionId ||
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: authObject.userId,
+      sessionId: authObject.sessionId,
+      headers: request.headers
+    }))
+  ) {
+    return jsonError(401);
   }
 
   const contentLength = Number(request.headers.get('content-length'));

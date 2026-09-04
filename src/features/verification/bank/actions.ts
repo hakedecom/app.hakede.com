@@ -3,6 +3,7 @@
 import 'server-only';
 
 import { auth } from '@clerk/nextjs/server';
+import { assertSessionSecurity, getDeviceGrantCookieName } from '@/features/security/server';
 import { and, desc, eq } from 'drizzle-orm';
 import {
   canStartBankVerification,
@@ -19,6 +20,7 @@ import {
 import { syncSignedInActor } from '@/lib/db/sync';
 import { bankAccountBlindIndex, encryptBankAccountIdentifier } from '@/lib/verification/identity';
 import { bankVerificationSubmissionSchema, type BankVerificationDraft } from './schema';
+import { cookies, headers } from 'next/headers';
 
 export type SubmitBankVerificationResult =
   | { success: true }
@@ -30,6 +32,18 @@ export async function submitBankVerification(
   const authObject = await auth();
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin')
     return { success: false, error: 'unauthorized' };
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  if (
+    !authObject.sessionId ||
+    !(await assertSessionSecurity({
+      clerkUserId: authObject.userId,
+      sessionId: authObject.sessionId,
+      deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+      headers: requestHeaders
+    }))
+  ) {
+    return { success: false, error: 'unauthorized' };
+  }
 
   const parsed = bankVerificationSubmissionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: 'invalid' };

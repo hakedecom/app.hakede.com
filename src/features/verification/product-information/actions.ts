@@ -3,6 +3,8 @@
 import 'server-only';
 
 import { auth } from '@clerk/nextjs/server';
+import { assertSessionSecurity, getDeviceGrantCookieName } from '@/features/security/server';
+import { cookies, headers } from 'next/headers';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
@@ -51,6 +53,17 @@ function normalizedUrls(urls: string[]) {
   return [...uniqueUrls.values()];
 }
 
+async function hasTrustedSession(authObject: { userId: string | null; sessionId: string | null }) {
+  if (!authObject.userId || !authObject.sessionId) return false;
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  return assertSessionSecurity({
+    clerkUserId: authObject.userId,
+    sessionId: authObject.sessionId,
+    deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+    headers: requestHeaders
+  });
+}
+
 export async function saveProductInformationDraft(
   input: ProductInformationDraft
 ): Promise<SaveProductInformationDraftResult> {
@@ -59,6 +72,7 @@ export async function saveProductInformationDraft(
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin') {
     return { success: false, error: 'unauthorized' };
   }
+  if (!(await hasTrustedSession(authObject))) return { success: false, error: 'unauthorized' };
 
   const parsed = productInformationDraftSchema.safeParse(input);
 
@@ -252,6 +266,7 @@ export async function submitProductInformation(
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin') {
     return { success: false, error: 'unauthorized' };
   }
+  if (!(await hasTrustedSession(authObject))) return { success: false, error: 'unauthorized' };
 
   const parsed = productInformationSubmissionSchema.safeParse({ ...input, policyAccepted });
 
@@ -427,6 +442,7 @@ export async function clearProductInformationDraft(): Promise<ClearProductInform
   if (!authObject.userId || !authObject.orgId || authObject.orgRole !== 'org:admin') {
     return { success: false, error: 'unauthorized' };
   }
+  if (!(await hasTrustedSession(authObject))) return { success: false, error: 'unauthorized' };
 
   try {
     await syncSignedInActor({

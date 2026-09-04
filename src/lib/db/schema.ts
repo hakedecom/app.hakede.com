@@ -83,6 +83,76 @@ export const users = pgTable(
   (table) => [uniqueIndex('users_clerk_id_idx').on(table.clerkId)]
 );
 
+/** Browser-bound public keys prevent a copied Clerk session cookie from being replayed elsewhere. */
+export const trustedDevices = pgTable(
+  'trusted_devices',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    publicKeyJwk: text('public_key_jwk').notNull(),
+    publicKeyFingerprint: varchar('public_key_fingerprint', { length: 64 }).notNull(),
+    label: varchar('label', { length: 120 }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('trusted_devices_user_key_idx').on(table.userId, table.publicKeyFingerprint),
+    index('trusted_devices_user_active_idx').on(table.userId, table.revokedAt)
+  ]
+);
+
+/** Per-session, privacy-preserving network and browser context used for hijack detection. */
+export const sessionSecurityContexts = pgTable(
+  'session_security_contexts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deviceId: uuid('device_id').references(() => trustedDevices.id, { onDelete: 'set null' }),
+    sessionHash: varchar('session_hash', { length: 64 }).notNull(),
+    countryCode: varchar('country_code', { length: 2 }),
+    autonomousSystemNumber: integer('autonomous_system_number'),
+    userAgentHash: varchar('user_agent_hash', { length: 64 }),
+    ipPrefixHash: varchar('ip_prefix_hash', { length: 64 }),
+    riskScore: integer('risk_score').notNull().default(0),
+    lastObservedAt: timestamp('last_observed_at', { withTimezone: true }).notNull().defaultNow(),
+    blockedAt: timestamp('blocked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('session_security_contexts_session_hash_idx').on(table.sessionHash),
+    index('session_security_contexts_user_observed_idx').on(table.userId, table.lastObservedAt)
+  ]
+);
+
+/** One-time challenges bind a proof to a Clerk session and prevent signature replay. */
+export const sessionSecurityChallenges = pgTable(
+  'session_security_challenges',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deviceId: uuid('device_id')
+      .notNull()
+      .references(() => trustedDevices.id, { onDelete: 'cascade' }),
+    sessionHash: varchar('session_hash', { length: 64 }).notNull(),
+    nonceHash: varchar('nonce_hash', { length: 64 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('session_security_challenges_nonce_hash_idx').on(table.nonceHash),
+    index('session_security_challenges_session_expiry_idx').on(table.sessionHash, table.expiresAt)
+  ]
+);
+
 /** User-scoped system messages. Email delivery is tracked separately from in-app read state. */
 export const userNotifications = pgTable(
   'user_notifications',

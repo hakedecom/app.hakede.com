@@ -10,12 +10,19 @@ import { getServerI18n } from '@/i18n/server';
 import { shouldShowVerificationNavigation } from '@/features/verification/navigation';
 import { getUserNotifications } from '@/features/notifications/server';
 import { getOrganizationMemberships } from '@/features/auth/server/organization-memberships';
+import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
+import {
+  getDeviceGrantCookieName,
+  isSessionGuardEnabled,
+  parseDeviceGrant
+} from '@/features/security/server';
 import type { UserNotification } from '@/features/notifications/types';
 import { db } from '@/lib/db';
 import { businesses, verificationCases } from '@/lib/db/schema';
 import { auth } from '@clerk/nextjs/server';
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
 
 export const metadata: Metadata = {
@@ -89,6 +96,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
   const sidebarStateCookie = cookieStore.get('sidebar_state')?.value;
   const defaultOpen = sidebarStateCookie ? sidebarStateCookie === 'true' : true;
+  const sessionGuardEnabled = isSessionGuardEnabled();
+  const deviceGrant =
+    sessionGuardEnabled && authObject.sessionId
+      ? parseDeviceGrant(cookieStore.get(getDeviceGrantCookieName())?.value, authObject.sessionId)
+      : null;
+
+  if (sessionGuardEnabled && !deviceGrant) {
+    redirect('/security/device-check?returnTo=/dashboard/overview');
+  }
   const [notificationState, showVerificationLink, organizationMemberships] = await Promise.all([
     loadNotificationState(authObject.userId),
     loadVerificationNavigationState(authObject.orgId),
@@ -111,6 +127,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <KBar>
+      {sessionGuardEnabled ? <DeviceGrantRefresher /> : null}
       <SidebarProvider defaultOpen={defaultOpen}>
         <a
           href='#main-content'

@@ -1,8 +1,10 @@
 'use server';
 
 import { upsertUserRecord } from '@/lib/db/sync';
+import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -38,8 +40,17 @@ function hasSupportedImageSignature(bytes: Uint8Array) {
 }
 
 export async function updatePersonalDetails(formData: FormData) {
-  const { userId } = await auth();
-  if (!userId) return { ok: false, code: 'UNAUTHORIZED' as const };
+  const { userId, sessionId } = await auth();
+  if (!userId || !sessionId) return { ok: false, code: 'UNAUTHORIZED' as const };
+  if (
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: userId,
+      sessionId,
+      headers: await headers()
+    }))
+  ) {
+    return { ok: false, code: 'UNAUTHORIZED' as const };
+  }
 
   const parsed = personalDetailsSchema.safeParse({
     firstName: formData.get('firstName'),
