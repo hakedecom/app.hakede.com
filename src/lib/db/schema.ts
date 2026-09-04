@@ -83,6 +83,26 @@ export const users = pgTable(
   (table) => [uniqueIndex('users_clerk_id_idx').on(table.clerkId)]
 );
 
+/** Hashed, time-bucketed counters for public authentication abuse protection. */
+export const authRateLimits = pgTable(
+  'auth_rate_limits',
+  {
+    scope: varchar('scope', { length: 64 }).notNull(),
+    keyHash: varchar('key_hash', { length: 64 }).notNull(),
+    windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull(),
+    requestCount: integer('request_count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('auth_rate_limits_scope_key_window_idx').on(
+      table.scope,
+      table.keyHash,
+      table.windowStartedAt
+    ),
+    index('auth_rate_limits_window_started_at_idx').on(table.windowStartedAt)
+  ]
+);
+
 /** Browser-bound public keys prevent a copied Clerk session cookie from being replayed elsewhere. */
 export const trustedDevices = pgTable(
   'trusted_devices',

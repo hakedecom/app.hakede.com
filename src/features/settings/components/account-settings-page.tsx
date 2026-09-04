@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EditPersonalDetailsSheet } from './edit-personal-details-sheet';
 import { useI18n } from '@/i18n/provider';
-import { useUser } from '@clerk/nextjs';
+import { useClerk, useUser } from '@clerk/nextjs';
 import {
   IconAlertTriangle,
   IconCheck,
@@ -82,6 +82,7 @@ function CopyableField({
 export default function AccountSettingsPage({ initialPhoneNumber }: { initialPhoneNumber: string | null }) {
   const { t } = useI18n();
   const router = useRouter();
+  const { signOut } = useClerk();
   const { isLoaded, user } = useUser();
   const [activeTab, setActiveTab] = useState<SettingTab>('account');
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
@@ -93,6 +94,10 @@ export default function AccountSettingsPage({ initialPhoneNumber }: { initialPho
   const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? '-';
   const phone = phoneNumber ?? user.primaryPhoneNumber?.phoneNumber ?? t('settings.noPhone');
   const isTwoFactorEnabled = user.twoFactorEnabled;
+
+  async function startPasswordReset() {
+    await signOut({ redirectUrl: '/forgot-password' });
+  }
 
   return (
     <div className='mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8'>
@@ -167,7 +172,7 @@ export default function AccountSettingsPage({ initialPhoneNumber }: { initialPho
                     <p className='text-sm font-medium'>{t('settings.security.password')}</p>
                     <p className='text-muted-foreground text-sm'>{t('settings.security.passwordDescription')}</p>
                   </div>
-                  <Button variant='outline' size='sm' onClick={() => router.push('/dashboard/profile')}>
+                  <Button variant='outline' size='sm' onClick={startPasswordReset}>
                     {t('settings.security.manage')}
                   </Button>
                 </div>
