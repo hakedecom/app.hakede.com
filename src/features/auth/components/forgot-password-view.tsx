@@ -3,6 +3,7 @@
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LoadingButton } from '@/components/ui/loading-button';
 import { useI18n } from '@/i18n/provider';
 import { useSignIn } from '@clerk/nextjs';
 import { IconArrowLeft, IconLock, IconMail, IconShieldCheck } from '@tabler/icons-react';
@@ -42,7 +43,9 @@ export default function ForgotPasswordView() {
     });
 
     if (response.status === 429) {
-      const body = (await response.json().catch(() => null)) as { retryAfterSeconds?: number } | null;
+      const body = (await response.json().catch(() => null)) as {
+        retryAfterSeconds?: number;
+      } | null;
       setCooldown(body?.retryAfterSeconds ?? 60);
       setError(t('auth.forgotPassword.rateLimited'));
       return false;
@@ -156,11 +159,11 @@ export default function ForgotPasswordView() {
               ? t('auth.forgotPassword.title')
               : step === 'code'
                 ? t('auth.forgotPassword.codeTitle')
-                  : step === 'password'
+                : step === 'password'
                   ? t('auth.forgotPassword.passwordTitle')
                   : step === 'complete'
                     ? t('auth.forgotPassword.completeTitle')
-                  : t('auth.forgotPassword.additionalVerification')}
+                    : t('auth.forgotPassword.additionalVerification')}
           </h1>
           <p className='text-sm text-zinc-500 dark:text-zinc-400'>
             {step === 'email'
@@ -171,7 +174,7 @@ export default function ForgotPasswordView() {
                   ? t('auth.forgotPassword.passwordDescription')
                   : step === 'complete'
                     ? t('auth.forgotPassword.completeDescription')
-                  : t('auth.forgotPassword.additionalVerification')}
+                    : t('auth.forgotPassword.additionalVerification')}
           </p>
         </div>
 
@@ -195,9 +198,9 @@ export default function ForgotPasswordView() {
                   className='h-10 border-zinc-200 bg-white text-zinc-950 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50'
                 />
               </label>
-              <Button type='submit' className='w-full' disabled={isBusy || !signIn}>
+              <LoadingButton type='submit' className='w-full' loading={isBusy} disabled={!signIn}>
                 {t('auth.forgotPassword.continue')}
-              </Button>
+              </LoadingButton>
             </form>
           ) : null}
 
@@ -220,14 +223,26 @@ export default function ForgotPasswordView() {
                   className='h-10 border-zinc-200 bg-white text-zinc-950 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50'
                 />
               </label>
-              <Button type='submit' className='w-full' disabled={isBusy || !code.trim()}>
+              <LoadingButton
+                type='submit'
+                className='w-full'
+                loading={isBusy}
+                disabled={!code.trim()}
+              >
                 {t('auth.forgotPassword.verify')}
-              </Button>
-              <Button type='button' variant='ghost' className='w-full' disabled={isBusy || cooldown > 0} onClick={() => void resendCode()}>
+              </LoadingButton>
+              <LoadingButton
+                type='button'
+                variant='ghost'
+                className='w-full'
+                loading={isBusy}
+                disabled={cooldown > 0}
+                onClick={() => void resendCode()}
+              >
                 {cooldown > 0
                   ? t('auth.forgotPassword.resendIn', { seconds: cooldown })
                   : t('auth.forgotPassword.resend')}
-              </Button>
+              </LoadingButton>
             </form>
           ) : null}
 
@@ -259,9 +274,14 @@ export default function ForgotPasswordView() {
                   className='h-10 border-zinc-200 bg-white text-zinc-950 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50'
                 />
               </label>
-              <Button type='submit' className='w-full' disabled={isBusy || !password || !confirmPassword}>
+              <LoadingButton
+                type='submit'
+                className='w-full'
+                loading={isBusy}
+                disabled={!password || !confirmPassword}
+              >
                 {t('auth.forgotPassword.setPassword')}
-              </Button>
+              </LoadingButton>
               <p className='flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <IconShieldCheck className='mt-0.5 size-3.5 shrink-0' />
                 {t('auth.forgotPassword.securityNote')}
@@ -281,10 +301,17 @@ export default function ForgotPasswordView() {
             </Link>
           ) : null}
 
-          {error ? <p role='alert' className='text-center text-sm text-destructive'>{error}</p> : null}
+          {error ? (
+            <p role='alert' className='text-center text-sm text-destructive'>
+              {error}
+            </p>
+          ) : null}
         </div>
 
-        <Link href='/auth/sign-in' className='inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50'>
+        <Link
+          href='/auth/sign-in'
+          className='inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50'
+        >
           <IconArrowLeft className='size-3.5' />
           {t('auth.forgotPassword.signIn')}
         </Link>

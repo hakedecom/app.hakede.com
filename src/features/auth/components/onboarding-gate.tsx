@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useClerk, useOrganizationList } from '@clerk/nextjs';
+import { CountryFlag } from '@/components/country-flag';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { completeOnboarding } from '@/features/auth/actions/complete-onboarding';
 import {
   onboardingCountryOptions,
@@ -20,6 +21,14 @@ import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList
+} from '@/components/ui/command';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -30,12 +39,18 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@/components/ui/input-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectTrigger,
-  SelectValue
+  SelectTrigger
 } from '@/components/ui/select';
 
 type OnboardingFieldErrors = Partial<Record<keyof OnboardingSchemaValues, string>>;
@@ -77,6 +92,15 @@ function createInitialValues(locale: string): OnboardingFormValues {
     referralSource: '',
     acceptedLegal: false
   };
+}
+
+function getWebsiteInputValue(value: string): string {
+  return value.replace(/^https?:\/\//i, '');
+}
+
+function toWebsiteUrl(value: string): string {
+  const normalized = getWebsiteInputValue(value).trim();
+  return normalized ? `https://${normalized}` : '';
 }
 
 function RequiredLabel({ children }: { children: string }) {
@@ -147,10 +171,10 @@ function BaseOnboardingGateContent({
   isOpen: boolean;
   completionRedirectUrl?: string;
 }) {
-  const router = useRouter();
   const clerk = useClerk();
   const { locale, t } = useI18n();
-  const [isPending, startTransition] = useTransition();
+  const submissionRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState<OnboardingStep>('details');
   const [formValues, setFormValues] = useState<OnboardingFormValues>(() =>
     createInitialValues('en')
@@ -262,7 +286,11 @@ function BaseOnboardingGateContent({
     setStep('legal');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submissionRef.current) {
+      return;
+    }
+
     setServerError('');
     const result = validationSchema.safeParse(formValues);
 
@@ -286,7 +314,11 @@ function BaseOnboardingGateContent({
       return;
     }
 
-    startTransition(async () => {
+    submissionRef.current = true;
+    setIsSubmitting(true);
+    let isNavigating = false;
+
+    try {
       const response = await completeOnboarding(result.data);
 
       if (response.error) {
@@ -302,17 +334,21 @@ function BaseOnboardingGateContent({
 
       try {
         await clerk.setActive({ organization: response.organizationId });
-      } catch (error) {
-        console.error('Failed to activate onboarding organization', error);
-      }
-
-      if (completionRedirectUrl) {
-        router.replace(completionRedirectUrl);
+      } catch {
+        setServerError(t('onboarding.validation.submitFailed'));
         return;
       }
 
-      router.refresh();
-    });
+      isNavigating = true;
+      window.location.replace(completionRedirectUrl ?? '/dashboard/verification');
+    } catch {
+      setServerError(t('onboarding.validation.submitFailed'));
+    } finally {
+      if (!isNavigating) {
+        submissionRef.current = false;
+        setIsSubmitting(false);
+      }
+    }
   };
 
   if (!isOpen) {
@@ -323,26 +359,31 @@ function BaseOnboardingGateContent({
     <Dialog open={isOpen}>
       <DialogContent
         showCloseButton={false}
-        className='max-h-[min(92vh,860px)] max-w-5xl overflow-hidden rounded-2xl border border-border bg-background p-0 shadow-2xl'
+        className='max-h-[min(92vh,860px)] gap-0 overflow-hidden rounded-2xl border border-border bg-background p-0 shadow-2xl sm:max-w-4xl lg:max-w-5xl'
       >
-        <div className='flex items-center justify-between border-b border-border px-6 py-5'>
-          <div className='flex items-center gap-3'>
-            <div className='bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full'>
-              <Icons.logo className='size-4' />
+        <div className='border-b border-border'>
+          <div className='mx-auto flex w-full max-w-4xl items-center justify-between px-6 py-5 sm:px-10 lg:px-0'>
+            <div className='flex items-center gap-3'>
+              <div className='bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full'>
+                <Icons.logo className='size-4' />
+              </div>
+              <span className='text-sm font-semibold'>{t('meta.appName')}</span>
             </div>
-            <span className='text-sm font-semibold'>{t('meta.appName')}</span>
-          </div>
-          <div className='bg-muted h-1.5 w-24 overflow-hidden rounded-full'>
-            <div
-              className={cn('bg-primary h-full rounded-full transition-all duration-200', {
-                'w-1/2': step === 'details',
-                'w-full': step === 'legal'
-              })}
-            />
+            <div className='flex items-center gap-4'>
+              <LanguageSwitcher className='h-8 min-w-[116px] bg-muted/40 text-xs shadow-none' />
+              <div className='bg-muted h-1.5 w-24 overflow-hidden rounded-full'>
+                <div
+                  className={cn('bg-primary h-full rounded-full transition-all duration-200', {
+                    'w-1/2': step === 'details',
+                    'w-full': step === 'legal'
+                  })}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className='max-h-[calc(92vh-138px)] overflow-y-auto px-6 py-6 sm:px-10 sm:py-8'>
+        <div className='max-h-[calc(92vh-148px)] overflow-y-auto px-6 py-7 sm:px-10 sm:py-8 lg:px-14'>
           {step === 'details' ? (
             <div className='mx-auto flex w-full max-w-4xl flex-col gap-6'>
               <DialogHeader className='gap-2'>
@@ -357,7 +398,7 @@ function BaseOnboardingGateContent({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className='grid gap-5 lg:grid-cols-2'>
+              <div className='grid gap-6 lg:grid-cols-2'>
                 <Field data-invalid={Boolean(fieldErrors.firstName)}>
                   <FieldLabel htmlFor='onboarding-first-name'>
                     <RequiredLabel>{t('onboarding.fields.firstName')}</RequiredLabel>
@@ -404,15 +445,23 @@ function BaseOnboardingGateContent({
                   <FieldLabel htmlFor='onboarding-website-url'>
                     <RequiredLabel>{t('onboarding.fields.websiteUrl')}</RequiredLabel>
                   </FieldLabel>
-                  <Input
-                    id='onboarding-website-url'
-                    type='url'
-                    inputMode='url'
-                    value={formValues.websiteUrl}
-                    onChange={(event) => updateField('websiteUrl', event.target.value)}
-                    placeholder={t('onboarding.placeholders.websiteUrl')}
-                    aria-invalid={Boolean(fieldErrors.websiteUrl)}
-                  />
+                  <InputGroup className='h-10'>
+                    <InputGroupAddon className='h-full border-r border-input pr-3'>
+                      <InputGroupText>https://</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id='onboarding-website-url'
+                      type='text'
+                      inputMode='url'
+                      autoComplete='url'
+                      value={getWebsiteInputValue(formValues.websiteUrl)}
+                      onChange={(event) =>
+                        updateField('websiteUrl', toWebsiteUrl(event.target.value))
+                      }
+                      placeholder={t('onboarding.placeholders.websiteUrl')}
+                      aria-invalid={Boolean(fieldErrors.websiteUrl)}
+                    />
+                  </InputGroup>
                   <FieldError>{fieldErrors.websiteUrl}</FieldError>
                 </Field>
 
@@ -430,10 +479,19 @@ function BaseOnboardingGateContent({
                   >
                     <SelectTrigger
                       id='onboarding-product-category'
-                      className='h-10 w-full'
+                      className='w-full data-[size=default]:h-10'
                       aria-invalid={Boolean(fieldErrors.productCategory)}
                     >
-                      <SelectValue placeholder={t('onboarding.placeholders.productCategory')} />
+                      <span
+                        className={cn(
+                          'flex-1 truncate text-left',
+                          !formValues.productCategory && 'text-muted-foreground'
+                        )}
+                      >
+                        {productCategoryOptions.find(
+                          (option) => option.value === formValues.productCategory
+                        )?.label ?? t('onboarding.placeholders.productCategory')}
+                      </span>
                     </SelectTrigger>
                     <SelectContent align='start'>
                       <SelectGroup>
@@ -452,28 +510,16 @@ function BaseOnboardingGateContent({
                   <FieldLabel htmlFor='onboarding-country-code'>
                     <RequiredLabel>{t('onboarding.fields.country')}</RequiredLabel>
                   </FieldLabel>
-                  <Select
-                    name='countryCode'
+                  <OnboardingCountryPicker
+                    id='onboarding-country-code'
                     value={formValues.countryCode}
-                    onValueChange={(value) => updateField('countryCode', value ?? '')}
-                  >
-                    <SelectTrigger
-                      id='onboarding-country-code'
-                      className='h-10 w-full'
-                      aria-invalid={Boolean(fieldErrors.countryCode)}
-                    >
-                      <SelectValue placeholder={t('onboarding.placeholders.country')} />
-                    </SelectTrigger>
-                    <SelectContent align='start'>
-                      <SelectGroup>
-                        {countryOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
+                    countries={countryOptions}
+                    placeholder={t('onboarding.placeholders.country')}
+                    searchPlaceholder={t('verification.bankForm.countryPicker.search')}
+                    emptyLabel={t('verification.bankForm.countryPicker.empty')}
+                    invalid={Boolean(fieldErrors.countryCode)}
+                    onChange={(value) => updateField('countryCode', value)}
+                  />
                   <FieldError>{fieldErrors.countryCode}</FieldError>
                 </Field>
 
@@ -488,10 +534,19 @@ function BaseOnboardingGateContent({
                   >
                     <SelectTrigger
                       id='onboarding-referral-source'
-                      className='h-10 w-full'
+                      className='w-full data-[size=default]:h-10'
                       aria-invalid={Boolean(fieldErrors.referralSource)}
                     >
-                      <SelectValue placeholder={t('onboarding.placeholders.referralSource')} />
+                      <span
+                        className={cn(
+                          'flex-1 truncate text-left',
+                          !formValues.referralSource && 'text-muted-foreground'
+                        )}
+                      >
+                        {referralSourceOptions.find(
+                          (option) => option.value === formValues.referralSource
+                        )?.label ?? t('onboarding.placeholders.referralSource')}
+                      </span>
                     </SelectTrigger>
                     <SelectContent align='start'>
                       <SelectGroup>
@@ -566,34 +621,115 @@ function BaseOnboardingGateContent({
           )}
         </div>
 
-        <DialogFooter className='justify-between border-t border-border bg-background px-6 py-4 sm:flex-row sm:items-center'>
-          {step === 'legal' ? (
+        <DialogFooter className='!mx-0 !mb-0 border-t border-border bg-muted/20 !p-0'>
+          <div className='mx-auto flex min-h-20 w-full max-w-4xl flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-0'>
+            {step === 'legal' ? (
+              <Button
+                type='button'
+                variant='ghost'
+                onClick={() => setStep('details')}
+                disabled={isSubmitting}
+              >
+                {t('onboarding.actions.back')}
+              </Button>
+            ) : (
+              <div />
+            )}
+
             <Button
               type='button'
-              variant='ghost'
-              onClick={() => setStep('details')}
-              disabled={isPending}
+              onClick={step === 'details' ? handleContinue : handleSubmit}
+              disabled={isSubmitting || (step === 'legal' && !formValues.acceptedLegal)}
+              className='h-10 min-w-40 rounded-lg px-6 shadow-sm'
             >
-              {t('onboarding.actions.back')}
+              {isSubmitting
+                ? t('onboarding.actions.creating')
+                : step === 'details'
+                  ? t('onboarding.actions.continue')
+                  : t('onboarding.actions.createAccount')}
             </Button>
-          ) : (
-            <div />
-          )}
-
-          <Button
-            type='button'
-            onClick={step === 'details' ? handleContinue : handleSubmit}
-            disabled={isPending || (step === 'legal' && !formValues.acceptedLegal)}
-            className='min-w-32'
-          >
-            {isPending
-              ? t('onboarding.actions.creating')
-              : step === 'details'
-                ? t('onboarding.actions.continue')
-                : t('onboarding.actions.createAccount')}
-          </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OnboardingCountryPicker({
+  id,
+  value,
+  countries,
+  placeholder,
+  searchPlaceholder,
+  emptyLabel,
+  invalid,
+  onChange
+}: {
+  id: string;
+  value: string;
+  countries: { value: string; label: string }[];
+  placeholder: string;
+  searchPlaceholder: string;
+  emptyLabel: string;
+  invalid: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = countries.find((country) => country.value === value);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            id={id}
+            type='button'
+            variant='outline'
+            role='combobox'
+            aria-expanded={open}
+            aria-controls={`${id}-options`}
+            aria-invalid={invalid}
+            className='h-10 w-full justify-between px-3 font-normal'
+          />
+        }
+      >
+        {selected ? (
+          <>
+            <CountryFlag code={selected.value} />
+            <span className='min-w-0 flex-1 truncate text-left'>{selected.label}</span>
+          </>
+        ) : (
+          <span className='text-muted-foreground'>{placeholder}</span>
+        )}
+        <Icons.chevronDown className='size-4 shrink-0 text-muted-foreground' />
+      </PopoverTrigger>
+      <PopoverContent
+        id={`${id}-options`}
+        align='start'
+        className='w-[min(32rem,calc(100vw-2rem))] p-0'
+      >
+        <Command>
+          <CommandInput placeholder={searchPlaceholder} />
+          <CommandList>
+            <CommandEmpty>{emptyLabel}</CommandEmpty>
+            <CommandGroup>
+              {countries.map((country) => (
+                <CommandItem
+                  key={country.value}
+                  value={`${country.label} ${country.value}`}
+                  onSelect={() => {
+                    onChange(country.value);
+                    setOpen(false);
+                  }}
+                >
+                  <CountryFlag code={country.value} />
+                  <span className='min-w-0 flex-1 truncate'>{country.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

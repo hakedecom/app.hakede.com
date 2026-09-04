@@ -1,6 +1,8 @@
 'use client';
 
+import { CountryFlag } from '@/components/country-flag';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import {
   Command,
   CommandEmpty,
@@ -11,7 +13,14 @@ import {
 } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet';
 import { useI18n } from '@/i18n/provider';
 import { updatePersonalDetails } from '@/features/settings/actions';
 import { IconPhoto, IconTrash } from '@tabler/icons-react';
@@ -188,22 +197,23 @@ export function EditPersonalDetailsSheet({
           <path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z' />
         </svg>
       </Button>
-      <SheetContent side='left' className='w-full gap-0 p-0 sm:max-w-sm'>
-        <SheetHeader className='border-b px-5 py-4'>
+      <SheetContent side='right' className='w-full gap-0 p-0 sm:!max-w-xl'>
+        <SheetHeader className='gap-1.5 border-b px-8 py-7'>
           <SheetTitle>{t('settings.personal.editTitle')}</SheetTitle>
+          <SheetDescription>{t('settings.personal.description')}</SheetDescription>
         </SheetHeader>
-        <div className='flex-1 space-y-5 overflow-y-auto px-5 py-6'>
-          <div className='grid grid-cols-2 gap-3'>
-            <label className='space-y-2 text-sm font-medium'>
+        <div className='flex-1 space-y-9 overflow-y-auto px-8 py-10'>
+          <div className='grid gap-5 md:grid-cols-2'>
+            <label className='block space-y-2.5 text-sm font-medium'>
               {t('settings.personal.firstName')}
               <Input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
             </label>
-            <label className='space-y-2 text-sm font-medium'>
+            <label className='block space-y-2.5 text-sm font-medium'>
               {t('settings.personal.lastName')}
               <Input value={lastName} onChange={(event) => setLastName(event.target.value)} />
             </label>
           </div>
-          <label className='space-y-2 text-sm font-medium'>
+          <label className='block space-y-2.5 text-sm font-medium'>
             {t('settings.personal.email')}
             <Input
               value={user.primaryEmailAddress?.emailAddress ?? ''}
@@ -211,9 +221,9 @@ export function EditPersonalDetailsSheet({
               className='bg-muted/50'
             />
           </label>
-          <label className='space-y-2 text-sm font-medium'>
+          <label className='block space-y-2.5 text-sm font-medium'>
             {t('settings.personal.phone')}
-            <div className='flex'>
+            <div className='flex items-stretch'>
               <CountryDialCodePicker
                 value={selectedPhoneCountry.code}
                 countries={countries}
@@ -229,7 +239,10 @@ export function EditPersonalDetailsSheet({
                 autoComplete='tel-national'
                 placeholder='545 780 12 18'
                 className='rounded-l-none focus-visible:ring-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[-1px]'
-                aria-invalid={phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 && !phoneIsValid}
+                aria-invalid={
+                  phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 &&
+                  !phoneIsValid
+                }
                 onChange={(event) => {
                   const nationalNumber = event.target.value.replace(/\D/g, '');
                   const formatter = new AsYouType(selectedPhoneCountry.code);
@@ -243,24 +256,25 @@ export function EditPersonalDetailsSheet({
                 }}
               />
             </div>
-            {phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 && !phoneIsValid ? (
+            {phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 &&
+            !phoneIsValid ? (
               <p className='text-destructive text-xs'>{t('settings.personal.invalidPhone')}</p>
             ) : null}
           </label>
-          <div className='space-y-2'>
+          <div className='space-y-2.5'>
             <p className='text-sm font-medium'>{t('settings.personal.profileImage')}</p>
             <input
               ref={fileInputRef}
               type='file'
-                accept='image/jpeg,image/png,image/webp'
-                className='sr-only'
-                aria-label={t('settings.personal.profileImage')}
+              accept='image/jpeg,image/png,image/webp'
+              className='sr-only'
+              aria-label={t('settings.personal.profileImage')}
               onChange={(event) => handleImageChange(event.target.files?.[0])}
             />
             <button
               type='button'
               onClick={() => fileInputRef.current?.click()}
-              className='border-input hover:bg-muted/40 flex w-full items-center gap-4 rounded-lg border p-4 text-left'
+              className='border-input hover:bg-muted/40 flex min-h-36 w-full items-center gap-5 rounded-lg border p-5 text-left'
             >
               <div className='bg-muted flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                 {displayedImage ? (
@@ -300,14 +314,16 @@ export function EditPersonalDetailsSheet({
             </button>
           </div>
         </div>
-        <SheetFooter className='border-t px-5 py-4'>
-          <Button
+        <SheetFooter className='border-t px-8 py-7'>
+          <LoadingButton
             className='w-full'
             onClick={save}
-            disabled={isSaving || !firstName.trim() || !lastName.trim()}
+            loading={isSaving}
+            loadingLabel={t('settings.personal.saving')}
+            disabled={!firstName.trim() || !lastName.trim()}
           >
-            {isSaving ? t('settings.personal.saving') : t('settings.personal.save')}
-          </Button>
+            {t('settings.personal.save')}
+          </LoadingButton>
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -339,7 +355,7 @@ function CountryDialCodePicker({
           <Button
             type='button'
             variant='outline'
-            className='h-9 rounded-r-none border-r-0 px-2.5 font-normal'
+            className='h-8 shrink-0 rounded-r-none border-r-0 px-2.5 font-normal'
           />
         }
       >
@@ -385,29 +401,4 @@ function formatLocalPhoneNumber(value: string, country: CountryCode, callingCode
     : '';
 
   return new AsYouType(country).input(nationalNumber.replace(/\D/g, ''));
-}
-
-function CountryFlag({ code }: { code: string }) {
-  if (code === 'US') {
-    return (
-      <svg
-        aria-hidden
-        viewBox='0 0 30 20'
-        className='h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0_/_12%)]'
-      >
-        <rect width='30' height='20' fill='#fff' />
-        {[0, 3, 6, 9, 12, 15, 18].map((y) => (
-          <rect key={y} y={y} width='30' height='1.5' fill='#b22234' />
-        ))}
-        <rect width='12.5' height='10.5' fill='#3c3b6e' />
-        {[1.4, 3.9, 6.4, 8.9].flatMap((y, row) =>
-          [1.5, 3.5, 5.5, 7.5, 9.5, 11].map((x) => (
-            <circle key={`${row}-${x}`} cx={x} cy={y} r='0.45' fill='#fff' />
-          ))
-        )}
-      </svg>
-    );
-  }
-
-  return <span aria-hidden className='shrink-0'>{String.fromCodePoint(...[...code].map((char) => 127397 + char.charCodeAt(0)))}</span>;
 }

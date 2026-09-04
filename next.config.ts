@@ -29,6 +29,11 @@ const baseConfig: NextConfig = {
         protocol: 'https',
         hostname: 'cdnjs.cloudflare.com',
         port: ''
+      },
+      {
+        protocol: 'https',
+        hostname: 'flagcdn.com',
+        port: ''
       }
     ]
   },

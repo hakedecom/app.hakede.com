@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
 import type { OrgSwitcherMembership } from '@/components/org-switcher';
 
 const CLERK_API_URL = 'https://api.clerk.com/v1';
@@ -28,7 +27,8 @@ async function fetchOrganizationMemberships(clerkUserId: string): Promise<OrgSwi
       headers: {
         Authorization: `Bearer ${secretKey}`
       },
-      cache: 'force-cache'
+      // Membership changes must be visible immediately after onboarding and org switching.
+      cache: 'no-store'
     }
   );
 
@@ -50,14 +50,6 @@ async function fetchOrganizationMemberships(clerkUserId: string): Promise<OrgSwi
   }));
 }
 
-// The Clerk SDK reads request headers internally and cannot run in unstable_cache.
-// This direct Backend API call is keyed by the authenticated Clerk user ID only.
-const getCachedOrganizationMemberships = unstable_cache(
-  fetchOrganizationMemberships,
-  ['organization-memberships'],
-  { revalidate: 60 }
-);
-
 export function getOrganizationMemberships(clerkUserId: string) {
-  return getCachedOrganizationMemberships(clerkUserId);
+  return fetchOrganizationMemberships(clerkUserId);
 }
