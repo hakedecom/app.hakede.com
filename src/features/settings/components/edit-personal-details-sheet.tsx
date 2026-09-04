@@ -1,17 +1,42 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList
+} from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useI18n } from '@/i18n/provider';
 import { updatePersonalDetails } from '@/features/settings/actions';
 import { IconPhoto, IconTrash } from '@tabler/icons-react';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AsYouType,
+  getCountries,
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+  type CountryCode
+} from 'libphonenumber-js/max';
 import { toast } from 'sonner';
 
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+
+function getPhoneState(phoneNumber: string) {
+  const parsed = parsePhoneNumberFromString(phoneNumber);
+  const countryCode = parsed?.country ?? 'TR';
+
+  return {
+    countryCode,
+    phoneE164: parsed?.number ?? `+${getCountryCallingCode(countryCode)}`
+  };
+}
 
 type SettingsUser = {
   firstName: string | null;
@@ -31,17 +56,41 @@ export function EditPersonalDetailsSheet({
   initialPhoneNumber: string;
   onPhoneNumberSaved: (phoneNumber: string | null) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [firstName, setFirstName] = useState(user.firstName ?? '');
   const [lastName, setLastName] = useState(user.lastName ?? '');
-  const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
+  const [phone, setPhone] = useState(() => getPhoneState(initialPhoneNumber));
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeProfileImage, setRemoveProfileImage] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const phoneIsValid = !phoneNumber || Boolean(parsePhoneNumberFromString(phoneNumber)?.isValid());
+  const countryNames = useMemo(
+    () => new Intl.DisplayNames([locale === 'tr' ? 'tr' : 'en'], { type: 'region' }),
+    [locale]
+  );
+  const countries = useMemo(
+    () =>
+      getCountries().map((code) => ({
+        code,
+        name: countryNames.of(code) ?? code,
+        callingCode: getCountryCallingCode(code)
+      })),
+    [countryNames]
+  );
+  const selectedPhoneCountry =
+    countries.find((country) => country.code === phone.countryCode) ??
+    countries.find((country) => country.code === 'TR')!;
+  const localPhoneNumber = formatLocalPhoneNumber(
+    phone.phoneE164,
+    selectedPhoneCountry.code,
+    selectedPhoneCountry.callingCode
+  );
+  const parsedPhone = parsePhoneNumberFromString(phone.phoneE164);
+  const phoneIsValid =
+    phone.phoneE164 === `+${selectedPhoneCountry.callingCode}` ||
+    (parsedPhone?.isValid() === true && parsedPhone.country === selectedPhoneCountry.code);
 
   useEffect(() => {
     return () => {
@@ -52,7 +101,7 @@ export function EditPersonalDetailsSheet({
   function resetForm() {
     setFirstName(user.firstName ?? '');
     setLastName(user.lastName ?? '');
-    setPhoneNumber(initialPhoneNumber);
+    setPhone(getPhoneState(initialPhoneNumber));
     setImage(null);
     setImagePreview(null);
     setRemoveProfileImage(false);
@@ -83,7 +132,11 @@ export function EditPersonalDetailsSheet({
     const formData = new FormData();
     formData.set('firstName', firstName);
     formData.set('lastName', lastName);
-    formData.set('phoneNumber', phoneNumber);
+    formData.set(
+      'phoneNumber',
+      phone.phoneE164 === `+${selectedPhoneCountry.callingCode}` ? '' : phone.phoneE164
+    );
+    formData.set('phoneCountryCode', selectedPhoneCountry.code);
     formData.set('removeProfileImage', String(removeProfileImage));
     if (image) formData.set('profileImage', image);
 
@@ -161,18 +214,36 @@ export function EditPersonalDetailsSheet({
           <label className='space-y-2 text-sm font-medium'>
             {t('settings.personal.phone')}
             <div className='flex'>
-              <span className='border-input bg-muted flex h-9 items-center rounded-l-lg border px-3 text-sm'>
-                🇹🇷
-              </span>
+              <CountryDialCodePicker
+                value={selectedPhoneCountry.code}
+                countries={countries}
+                searchPlaceholder={t('verification.bankForm.countryPicker.search')}
+                emptyLabel={t('verification.bankForm.countryPicker.empty')}
+                onChange={(countryCode, callingCode) => {
+                  setPhone({ countryCode, phoneE164: `+${callingCode}` });
+                }}
+              />
               <Input
-                value={phoneNumber}
-                onChange={(event) => setPhoneNumber(event.target.value)}
-                placeholder='+90 545 780 12 18'
-                className='rounded-l-none'
-                aria-invalid={phoneNumber.length > 0 && !phoneIsValid}
+                value={localPhoneNumber}
+                inputMode='tel'
+                autoComplete='tel-national'
+                placeholder='545 780 12 18'
+                className='rounded-l-none focus-visible:ring-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[-1px]'
+                aria-invalid={phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 && !phoneIsValid}
+                onChange={(event) => {
+                  const nationalNumber = event.target.value.replace(/\D/g, '');
+                  const formatter = new AsYouType(selectedPhoneCountry.code);
+                  formatter.input(nationalNumber);
+                  setPhone({
+                    countryCode: selectedPhoneCountry.code,
+                    phoneE164:
+                      formatter.getNumberValue() ??
+                      `+${selectedPhoneCountry.callingCode}${nationalNumber}`
+                  });
+                }}
               />
             </div>
-            {phoneNumber.length > 0 && !phoneIsValid ? (
+            {phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 && !phoneIsValid ? (
               <p className='text-destructive text-xs'>{t('settings.personal.invalidPhone')}</p>
             ) : null}
           </label>
@@ -241,4 +312,102 @@ export function EditPersonalDetailsSheet({
       </SheetContent>
     </Sheet>
   );
+}
+
+function CountryDialCodePicker({
+  value,
+  countries,
+  onChange,
+  searchPlaceholder,
+  emptyLabel
+}: {
+  value: CountryCode;
+  countries: { code: CountryCode; name: string; callingCode: string }[];
+  onChange: (code: CountryCode, callingCode: string) => void;
+  searchPlaceholder: string;
+  emptyLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected =
+    countries.find((country) => country.code === value) ??
+    countries.find((country) => country.code === 'TR')!;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type='button'
+            variant='outline'
+            className='h-9 rounded-r-none border-r-0 px-2.5 font-normal'
+          />
+        }
+      >
+        <CountryFlag code={selected.code} />
+        <span className='sr-only'>{selected.name}</span>
+        <span>+{selected.callingCode}</span>
+        <svg viewBox='0 0 24 24' aria-hidden className='ml-0.5 size-3.5 text-muted-foreground'>
+          <path d='m7 10 5 5 5-5' fill='none' stroke='currentColor' strokeWidth='2' />
+        </svg>
+      </PopoverTrigger>
+      <PopoverContent align='start' className='w-80 p-0'>
+        <Command>
+          <CommandInput placeholder={searchPlaceholder} />
+          <CommandList>
+            <CommandEmpty>{emptyLabel}</CommandEmpty>
+            <CommandGroup>
+              {countries.map((country) => (
+                <CommandItem
+                  key={country.code}
+                  value={`${country.name} ${country.code} +${country.callingCode}`}
+                  onSelect={() => {
+                    onChange(country.code, country.callingCode);
+                    setOpen(false);
+                  }}
+                >
+                  <CountryFlag code={country.code} />
+                  <span className='min-w-0 flex-1 truncate'>{country.name}</span>
+                  <span className='text-muted-foreground'>+{country.callingCode}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function formatLocalPhoneNumber(value: string, country: CountryCode, callingCode: string) {
+  const internationalPrefix = `+${callingCode}`;
+  const nationalNumber = value.startsWith(internationalPrefix)
+    ? value.slice(internationalPrefix.length)
+    : '';
+
+  return new AsYouType(country).input(nationalNumber.replace(/\D/g, ''));
+}
+
+function CountryFlag({ code }: { code: string }) {
+  if (code === 'US') {
+    return (
+      <svg
+        aria-hidden
+        viewBox='0 0 30 20'
+        className='h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0_/_12%)]'
+      >
+        <rect width='30' height='20' fill='#fff' />
+        {[0, 3, 6, 9, 12, 15, 18].map((y) => (
+          <rect key={y} y={y} width='30' height='1.5' fill='#b22234' />
+        ))}
+        <rect width='12.5' height='10.5' fill='#3c3b6e' />
+        {[1.4, 3.9, 6.4, 8.9].flatMap((y, row) =>
+          [1.5, 3.5, 5.5, 7.5, 9.5, 11].map((x) => (
+            <circle key={`${row}-${x}`} cx={x} cy={y} r='0.45' fill='#fff' />
+          ))
+        )}
+      </svg>
+    );
+  }
+
+  return <span aria-hidden className='shrink-0'>{String.fromCodePoint(...[...code].map((char) => 127397 + char.charCodeAt(0)))}</span>;
 }

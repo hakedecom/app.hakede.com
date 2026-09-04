@@ -14,6 +14,7 @@ const personalDetailsSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   phoneNumber: z.string().trim().max(32),
+  phoneCountryCode: z.string().regex(/^[A-Z]{2}$/),
   removeProfileImage: z.boolean()
 });
 
@@ -56,6 +57,7 @@ export async function updatePersonalDetails(formData: FormData) {
     firstName: formData.get('firstName'),
     lastName: formData.get('lastName'),
     phoneNumber: formData.get('phoneNumber'),
+    phoneCountryCode: formData.get('phoneCountryCode'),
     removeProfileImage: formData.get('removeProfileImage') === 'true'
   });
   if (!parsed.success) return { ok: false, code: 'INVALID_DETAILS' as const };
@@ -63,7 +65,10 @@ export async function updatePersonalDetails(formData: FormData) {
   const phone = parsed.data.phoneNumber
     ? parsePhoneNumberFromString(parsed.data.phoneNumber)
     : null;
-  if (parsed.data.phoneNumber && !phone?.isValid()) {
+  if (
+    parsed.data.phoneNumber &&
+    (!phone?.isValid() || phone.country !== parsed.data.phoneCountryCode)
+  ) {
     return { ok: false, code: 'INVALID_PHONE' as const };
   }
 
