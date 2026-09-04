@@ -12,9 +12,13 @@ import { getUserNotifications } from '@/features/notifications/server';
 import { getOrganizationMemberships } from '@/features/auth/server/organization-memberships';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
 import {
+  ORIGINAL_PATH_HEADER,
+  sanitizeDashboardReturnTo
+} from '@/features/security/dashboard-return-to';
+import {
   getDeviceGrantCookieName,
-  isSessionGuardEnabled,
-  parseDeviceGrant
+  getSessionSecurityGate,
+  isSessionGuardEnabled
 } from '@/features/security/server';
 import type { UserNotification } from '@/features/notifications/types';
 import { db } from '@/lib/db';
@@ -87,43 +91,51 @@ async function loadOrganizationMemberships(
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const authObject = await auth.protect();
-
-  const [cookieStore, requestHeaders, { t }] = await Promise.all([
+  const [authObject, cookieStore, requestHeaders, { t }] = await Promise.all([
+    auth(),
     cookies(),
     headers(),
     getServerI18n()
   ]);
+  const requestedDashboardPath = sanitizeDashboardReturnTo(
+    requestHeaders.get(ORIGINAL_PATH_HEADER)
+  );
+
+  if (!authObject.userId || !authObject.sessionId) {
+    redirect(`/auth/sign-in?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+  }
+
   const sidebarStateCookie = cookieStore.get('sidebar_state')?.value;
   const defaultOpen = sidebarStateCookie ? sidebarStateCookie === 'true' : true;
   const sessionGuardEnabled = isSessionGuardEnabled();
-  const deviceGrant =
-    sessionGuardEnabled && authObject.sessionId
-      ? parseDeviceGrant(cookieStore.get(getDeviceGrantCookieName())?.value, authObject.sessionId)
-      : null;
 
-  if (sessionGuardEnabled && !deviceGrant) {
-    redirect('/security/device-check?returnTo=/dashboard/overview');
+  const gate = await getSessionSecurityGate({
+    clerkUserId: authObject.userId,
+    sessionId: authObject.sessionId,
+    deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+    headers: requestHeaders
+  });
+
+  if (!gate.allowed && gate.reason === 'device') {
+    redirect(`/security/device-check?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+  }
+
+  if (!gate.allowed && gate.reason === 'totp') {
+    redirect(`/2fa?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+  }
+
+  if (!gate.allowed && gate.reason === 'revoked') {
+    redirect('/auth/session-revoked');
   }
   const [notificationState, showVerificationLink, organizationMemberships] = await Promise.all([
     loadNotificationState(authObject.userId),
     loadVerificationNavigationState(authObject.orgId),
     loadOrganizationMemberships(authObject.userId)
   ]);
-  const shouldRequireOnboarding = organizationMemberships.length === 0;
-
-  if (process.env.NODE_ENV === 'development') {
-    console.info('[DashboardLayout] organization state', {
-      activeOrganizationId: authObject.orgId ?? null,
-      membershipCount: organizationMemberships.length
-    });
-    console.info('[DashboardLayout] request source', {
-      isReactServerComponentRequest: requestHeaders.get('rsc') === '1',
-      // Request headers describe router-driven refreshes without exposing session cookies.
-      nextRouterStateTree: requestHeaders.get('next-router-state-tree') !== null,
-      referer: requestHeaders.get('referer') ?? null
-    });
-  }
+  // Clerk's active organization is authoritative immediately after onboarding.
+  // The membership list is still needed for the switcher, but must not reopen
+  // onboarding while a newly-created membership is propagating through Clerk.
+  const shouldRequireOnboarding = !authObject.orgId && organizationMemberships.length === 0;
 
   return (
     <KBar>

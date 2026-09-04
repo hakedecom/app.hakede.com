@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { establishDeviceGrant } from '@/features/security/device-key';
 import { IconDeviceDesktop, IconShieldLock } from '@tabler/icons-react';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -17,7 +18,7 @@ export function DeviceCheck({ returnTo }: { returnTo: string }) {
       window.location.assign(returnTo);
     } catch (error) {
       if (error instanceof Error && error.message === 'SESSION_REVOKED') {
-        window.location.assign('/auth/sign-in');
+        window.location.assign('/auth/session-revoked');
         return;
       }
       setState(
@@ -40,7 +41,10 @@ export function DeviceCheck({ returnTo }: { returnTo: string }) {
         </div>
         {state === 'checking' ? (
           <>
-            <h1 className='text-lg font-semibold'>Cihazınız doğrulanıyor</h1>
+            <h1 className='flex items-center gap-2 text-lg font-semibold'>
+              <Spinner className='size-4' />
+              Cihazınız doğrulanıyor
+            </h1>
             <p className='text-muted-foreground mt-2 text-sm'>Güvenli oturumunuz hazırlanıyor.</p>
           </>
         ) : state === 'blocked' ? (

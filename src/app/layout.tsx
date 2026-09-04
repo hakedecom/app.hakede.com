@@ -1,5 +1,6 @@
 import Providers from '@/components/layout/providers';
 import { AuthDebugListener } from '@/features/auth/components/auth-debug-listener';
+import { ClerkSessionRecovery } from '@/features/auth/components/clerk-session-recovery';
 import { fontVariables } from '@/components/themes/font.config';
 import { DEFAULT_THEME, THEMES } from '@/components/themes/theme.config';
 import ThemeProvider from '@/components/themes/theme-provider';
@@ -109,6 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               }
             }}
           >
+            <ClerkSessionRecovery />
             <AuthDebugListener />
             <ThemeProvider
               attribute='class'

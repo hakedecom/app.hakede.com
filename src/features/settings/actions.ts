@@ -1,11 +1,27 @@
 'use server';
 
 import { upsertUserRecord } from '@/lib/db/sync';
+import { db } from '@/lib/db';
+import {
+  sessionSecurityContexts,
+  userTotpFactors,
+  userTotpRecoveryCodes,
+  users
+} from '@/lib/db/schema';
+import { captureServerSecurityEvent, reportServerError } from '@/lib/error-reporting';
+import {
+  beginLocalTotpEnrollment,
+  confirmLocalTotpEnrollment,
+  getLocalTotpStatus
+} from '@/features/security/local-totp';
 import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
+import { createSystemNotification } from '@/features/notifications/server';
+import { getServerI18n } from '@/i18n/server';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
 const allowedProfileImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -82,19 +98,158 @@ export async function updatePersonalDetails(formData: FormData) {
     if (!hasSupportedImageSignature(bytes)) return { ok: false, code: 'INVALID_IMAGE' as const };
   }
 
-  const clerk = await clerkClient();
-  await clerk.users.updateUser(userId, {
-    firstName: parsed.data.firstName,
-    lastName: parsed.data.lastName
-  });
+  try {
+    const clerk = await clerkClient();
+    await clerk.users.updateUser(userId, {
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName
+    });
 
-  if (image instanceof File && image.size > 0) {
-    await clerk.users.updateUserProfileImage(userId, { file: image });
-  } else if (parsed.data.removeProfileImage) {
-    await clerk.users.deleteUserProfileImage(userId);
+    if (image instanceof File && image.size > 0) {
+      await clerk.users.updateUserProfileImage(userId, { file: image });
+    } else if (parsed.data.removeProfileImage) {
+      await clerk.users.deleteUserProfileImage(userId);
+    }
+
+    await upsertUserRecord({
+      clerkId: userId,
+      phoneNumber: phone?.number ?? null
+    });
+
+    return { ok: true as const, phoneNumber: phone?.number ?? null };
+  } catch (error) {
+    reportServerError(error, 'settings.personal.update');
+    return { ok: false, code: 'UNKNOWN' as const };
+  }
+}
+
+export async function disableLocalTotp() {
+  const { userId, sessionId } = await auth();
+  if (!userId || !sessionId) return { ok: false as const };
+  if (
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: userId,
+      sessionId,
+      headers: await headers()
+    }))
+  ) {
+    return { ok: false as const };
   }
 
-  await upsertUserRecord({ clerkId: userId, phoneNumber: phone?.number ?? null });
+  const user = await db.query.users.findFirst({
+    where: eq(users.clerkId, userId)
+  });
+  if (!user) return { ok: false as const };
 
-  return { ok: true as const, phoneNumber: phone?.number ?? null };
+  try {
+    const { t } = await getServerI18n();
+
+    await db.transaction(async (tx) => {
+      await tx.delete(userTotpRecoveryCodes).where(eq(userTotpRecoveryCodes.userId, user.id));
+      await tx.delete(userTotpFactors).where(eq(userTotpFactors.userId, user.id));
+      await tx
+        .update(sessionSecurityContexts)
+        .set({ totpVerifiedAt: null, totpFactorVersion: null })
+        .where(eq(sessionSecurityContexts.userId, user.id));
+    });
+
+    await Promise.all([
+      createSystemNotification({
+        userId: user.id,
+        title: t('settings.security.totp.disabledNoticeTitle'),
+        body: t('settings.security.totp.disabledNoticeBody'),
+        href: '/settings'
+      }),
+      captureServerSecurityEvent('local_totp_disabled', {
+        clerkUserId: userId,
+        sessionIdPresent: true
+      })
+    ]);
+
+    return { ok: true as const };
+  } catch (error) {
+    reportServerError(error, 'settings.totp.disable');
+    return { ok: false as const };
+  }
+}
+
+export async function getLocalTotpSettingsState() {
+  const { userId } = await auth();
+  if (!userId) return { enabled: false, pending: false, pendingExpiresAt: null };
+
+  return getLocalTotpStatus(userId);
+}
+
+export async function beginLocalTotpSetup() {
+  const { userId, sessionId } = await auth();
+  if (!userId || !sessionId) return { ok: false as const, code: 'UNAUTHORIZED' as const };
+  if (
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: userId,
+      sessionId,
+      headers: await headers()
+    }))
+  ) {
+    return { ok: false as const, code: 'UNAUTHORIZED' as const };
+  }
+
+  try {
+    const clerk = await clerkClient();
+    const clerkUser = await clerk.users.getUser(userId);
+    const accountName =
+      clerkUser.primaryEmailAddress?.emailAddress ??
+      clerkUser.emailAddresses[0]?.emailAddress ??
+      clerkUser.username ??
+      userId;
+    const setup = await beginLocalTotpEnrollment({
+      clerkUserId: userId,
+      accountName
+    });
+
+    return {
+      ok: true as const,
+      setup
+    };
+  } catch (error) {
+    reportServerError(error, 'settings.totp.begin');
+    return { ok: false as const, code: 'UNKNOWN' as const };
+  }
+}
+
+export async function completeLocalTotpSetup(token: string) {
+  const { userId, sessionId } = await auth();
+  if (!userId || !sessionId) return { ok: false as const, code: 'UNAUTHORIZED' as const };
+  if (
+    !(await assertCurrentRequestSessionSecurity({
+      clerkUserId: userId,
+      sessionId,
+      headers: await headers()
+    }))
+  ) {
+    return { ok: false as const, code: 'UNAUTHORIZED' as const };
+  }
+
+  try {
+    const result = await confirmLocalTotpEnrollment({
+      clerkUserId: userId,
+      sessionId,
+      token
+    });
+
+    if (!result.ok) {
+      return {
+        ok: false as const,
+        code: result.code,
+        retryAfterSeconds: result.retryAfterSeconds
+      };
+    }
+
+    return {
+      ok: true as const,
+      recoveryCodes: result.recoveryCodes
+    };
+  } catch (error) {
+    reportServerError(error, 'settings.totp.complete');
+    return { ok: false as const, code: 'UNKNOWN' as const };
+  }
 }

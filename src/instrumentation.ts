@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import { filterClerkSessionEvent } from '@/lib/sentry-session-filter';
 
 const isSentryEnabled =
   process.env.NEXT_PUBLIC_SENTRY_DISABLED !== 'true' &&
@@ -18,7 +19,40 @@ const sentryOptions: Sentry.NodeOptions | Sentry.EdgeOptions = {
   tracesSampleRate: 1,
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
-  debug: false
+  debug: false,
+
+  // Keep operational request context while removing credentials and user identifiers.
+  beforeSend(event) {
+    const filteredEvent = filterClerkSessionEvent(event);
+    if (!filteredEvent) return null;
+
+    const request = event.request;
+    if (request) {
+      const headers = Object.fromEntries(
+        Object.entries(request.headers ?? {}).filter(([name]) =>
+          ['accept-language', 'content-type', 'user-agent'].includes(name.toLowerCase())
+        )
+      );
+      let url: URL | null = null;
+      try {
+        url = request.url ? new URL(request.url) : null;
+      } catch {
+        // Preserve the event even when an integration reports a malformed URL.
+      }
+
+      event.request = {
+        ...request,
+        url: url ? `${url.origin}${url.pathname}` : request.url,
+        query_string: undefined,
+        data: undefined,
+        cookies: undefined,
+        headers
+      };
+    }
+
+    event.user = event.user?.ip_address ? { ip_address: event.user.ip_address } : undefined;
+    return event;
+  }
 };
 
 export async function register() {

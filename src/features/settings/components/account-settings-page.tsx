@@ -1,22 +1,16 @@
 'use client';
 
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
+import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EditPersonalDetailsSheet } from './edit-personal-details-sheet';
+import { LocalTotpManager } from './local-totp-manager';
 import { useI18n } from '@/i18n/provider';
 import { useClerk, useUser } from '@clerk/nextjs';
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconCopy,
-  IconKey,
-  IconMail,
-  IconPhone,
-  IconShieldLock
-} from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -43,7 +37,7 @@ function CopyableField({
 }: {
   label: string;
   value: string;
-  icon: typeof IconMail;
+  icon: typeof Icons.mail;
 }) {
   const { t } = useI18n();
 
@@ -72,31 +66,43 @@ function CopyableField({
           onClick={copyValue}
           aria-label={t('settings.copyValue', { label })}
         >
-          <IconCopy />
+          <Icons.copy />
         </Button>
       </div>
     </div>
   );
 }
 
-export default function AccountSettingsPage({ initialPhoneNumber }: { initialPhoneNumber: string | null }) {
+export default function AccountSettingsPage({
+  initialPhoneNumber,
+  localTotpEnabled
+}: {
+  initialPhoneNumber: string | null;
+  localTotpEnabled: boolean;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const { signOut } = useClerk();
   const { isLoaded, user } = useUser();
   const [activeTab, setActiveTab] = useState<SettingTab>('account');
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
+  const [isStartingPasswordReset, setIsStartingPasswordReset] = useState(false);
 
   if (!isLoaded || !user) {
     return <div className='h-96 animate-pulse bg-muted/30' />;
   }
 
-  const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? '-';
+  const email =
+    user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? '-';
   const phone = phoneNumber ?? user.primaryPhoneNumber?.phoneNumber ?? t('settings.noPhone');
-  const isTwoFactorEnabled = user.twoFactorEnabled;
 
   async function startPasswordReset() {
-    await signOut({ redirectUrl: '/forgot-password' });
+    setIsStartingPasswordReset(true);
+    try {
+      await signOut({ redirectUrl: '/forgot-password' });
+    } finally {
+      setIsStartingPasswordReset(false);
+    }
   }
 
   return (
@@ -145,15 +151,25 @@ export default function AccountSettingsPage({ initialPhoneNumber }: { initialPho
                 <div className='flex items-center gap-3'>
                   <UserAvatarProfile className='size-12 rounded-xl' user={user} />
                   <div className='min-w-0'>
-                    <p className='truncate font-semibold'>{user.fullName || t('settings.personal.unnamed')}</p>
+                    <p className='truncate font-semibold'>
+                      {user.fullName || t('settings.personal.unnamed')}
+                    </p>
                     <span className='mt-1 inline-flex rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary'>
                       {t('settings.personal.accountHolder')}
                     </span>
                   </div>
                 </div>
                 <div className='grid gap-4 sm:grid-cols-2'>
-                  <CopyableField label={t('settings.personal.email')} value={email} icon={IconMail} />
-                  <CopyableField label={t('settings.personal.phone')} value={phone} icon={IconPhone} />
+                  <CopyableField
+                    label={t('settings.personal.email')}
+                    value={email}
+                    icon={Icons.mail}
+                  />
+                  <CopyableField
+                    label={t('settings.personal.phone')}
+                    value={phone}
+                    icon={Icons.phone}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -166,40 +182,35 @@ export default function AccountSettingsPage({ initialPhoneNumber }: { initialPho
               <CardContent className='space-y-1'>
                 <div className='flex items-center gap-3 rounded-lg px-1 py-3'>
                   <div className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg'>
-                    <IconKey className='text-muted-foreground size-4' />
+                    <Icons.key className='text-muted-foreground size-4' />
                   </div>
                   <div className='min-w-0 flex-1'>
                     <p className='text-sm font-medium'>{t('settings.security.password')}</p>
-                    <p className='text-muted-foreground text-sm'>{t('settings.security.passwordDescription')}</p>
+                    <p className='text-muted-foreground text-sm'>
+                      {t('settings.security.passwordDescription')}
+                    </p>
                   </div>
-                  <Button variant='outline' size='sm' onClick={startPasswordReset}>
+                  <LoadingButton
+                    variant='outline'
+                    size='sm'
+                    loading={isStartingPasswordReset}
+                    onClick={startPasswordReset}
+                  >
                     {t('settings.security.manage')}
-                  </Button>
+                  </LoadingButton>
                 </div>
                 <div className='border-border border-t' />
                 <div className='flex items-center gap-3 rounded-lg px-1 py-3'>
                   <div className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg'>
-                    <IconShieldLock className='text-muted-foreground size-4' />
+                    <Icons.lock className='text-muted-foreground size-4' />
                   </div>
                   <div className='min-w-0 flex-1'>
                     <p className='text-sm font-medium'>{t('settings.security.twoFactor')}</p>
-                    <p className='text-muted-foreground text-sm'>{t('settings.security.twoFactorDescription')}</p>
+                    <p className='text-muted-foreground text-sm'>
+                      {t('settings.security.twoFactorDescription')}
+                    </p>
                   </div>
-                  <span
-                    className={
-                      isTwoFactorEnabled
-                        ? 'border-primary/30 bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium'
-                        : 'border-border bg-muted text-muted-foreground inline-flex rounded-full border px-2 py-1 text-xs font-medium'
-                    }
-                  >
-                    {isTwoFactorEnabled ? <IconCheck className='size-3' /> : null}
-                    {isTwoFactorEnabled
-                      ? t('settings.security.active')
-                      : t('settings.security.inactive')}
-                  </span>
-                  <Button variant='outline' size='sm' onClick={() => router.push('/dashboard/profile')}>
-                    {t('settings.security.manage')}
-                  </Button>
+                  <LocalTotpManager enabled={localTotpEnabled} />
                 </div>
               </CardContent>
             </Card>
@@ -207,10 +218,14 @@ export default function AccountSettingsPage({ initialPhoneNumber }: { initialPho
 
           <Card className='border-destructive/50 bg-destructive/3'>
             <CardContent className='flex flex-col gap-4 py-5 sm:flex-row sm:items-center'>
-              <IconAlertTriangle className='text-destructive size-5 shrink-0' />
+              <Icons.warning className='text-destructive size-5 shrink-0' />
               <div className='min-w-0 flex-1'>
-                <p className='text-destructive text-sm font-semibold'>{t('settings.emailChange.title')}</p>
-                <p className='text-muted-foreground text-sm'>{t('settings.emailChange.description')}</p>
+                <p className='text-destructive text-sm font-semibold'>
+                  {t('settings.emailChange.title')}
+                </p>
+                <p className='text-muted-foreground text-sm'>
+                  {t('settings.emailChange.description')}
+                </p>
               </div>
               <Button variant='outline' onClick={() => router.push('/dashboard/profile')}>
                 {t('settings.emailChange.action')}

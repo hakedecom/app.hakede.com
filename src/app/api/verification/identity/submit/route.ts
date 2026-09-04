@@ -4,6 +4,7 @@ import { assertCurrentRequestSessionSecurity } from '@/features/security/server'
 import { and, desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { reportServerError } from '@/lib/error-reporting';
 import {
   businesses,
   identityVerificationSubmissions,
@@ -241,7 +242,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    reportServerError(error, 'verification.identity.submit');
     if (newObjectKey) await deleteEncryptedIdentityDocument(newObjectKey).catch(() => undefined);
     return jsonError(500);
   }

@@ -1,11 +1,12 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { LOCALE_COOKIE_NAME } from '@/i18n/config';
 import { getLocaleFromRequest } from '@/i18n/server';
+import { ORIGINAL_PATH_HEADER } from '@/features/security/dashboard-return-to';
 
-// Route protection lives in the /dashboard layout via `auth.protect()`.
-// clerkMiddleware() only attaches the auth context to every request.
-export default clerkMiddleware(async (_, req) => {
+// Route protection lives in layouts. The proxy attaches Clerk context and
+// establishes the locale cookie for every application request.
+const clerkProxy = clerkMiddleware(async (_, req) => {
   if (process.env.NODE_ENV === 'development') {
     console.info('[AuthDebug] proxy request', {
       method: req.method,
@@ -15,7 +16,9 @@ export default clerkMiddleware(async (_, req) => {
     });
   }
 
-  const response = NextResponse.next();
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set(ORIGINAL_PATH_HEADER, `${req.nextUrl.pathname}${req.nextUrl.search}`);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   const cookieLocale = req.cookies.get(LOCALE_COOKIE_NAME)?.value;
 
   if (!cookieLocale) {
@@ -27,8 +30,21 @@ export default clerkMiddleware(async (_, req) => {
     });
   }
 
+  if (
+    req.nextUrl.pathname === '/settings' ||
+    req.nextUrl.pathname === '/auth/totp' ||
+    req.nextUrl.pathname === '/2fa' ||
+    req.nextUrl.pathname.startsWith('/2fa/')
+  ) {
+    response.headers.set('Cache-Control', 'no-store');
+  }
+
   return response;
 });
+
+export function proxy(request: NextRequest, event: NextFetchEvent) {
+  return clerkProxy(request, event);
+}
 
 export const config = {
   matcher: [

@@ -7,6 +7,7 @@ import { assertSessionSecurity, getDeviceGrantCookieName } from '@/features/secu
 import { cookies, headers } from 'next/headers';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
+import { reportServerError } from '@/lib/error-reporting';
 import {
   businesses,
   productInformationOptions,
@@ -253,6 +254,7 @@ export async function saveProductInformationDraft(
       return { success: false, error: 'locked' };
     }
 
+    reportServerError(error, 'verification.product.save_draft');
     return { success: false, error: 'failed' };
   }
 }
@@ -432,6 +434,7 @@ export async function submitProductInformation(
     if (error instanceof Error && error.message === 'CASE_LOCKED') {
       return { success: false, error: 'locked' };
     }
+    reportServerError(error, 'verification.product.submit');
     return { success: false, error: 'failed' };
   }
 }

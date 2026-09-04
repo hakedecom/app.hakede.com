@@ -69,6 +69,8 @@ export const verificationEventEnum = pgEnum('verification_event', [
   'withdrawn'
 ]);
 
+export const totpFactorStatusEnum = pgEnum('totp_factor_status', ['pending', 'enabled']);
+
 export const users = pgTable(
   'users',
   {
@@ -100,6 +102,52 @@ export const authRateLimits = pgTable(
       table.windowStartedAt
     ),
     index('auth_rate_limits_window_started_at_idx').on(table.windowStartedAt)
+  ]
+);
+
+/** Encrypted TOTP seed material. The raw seed never leaves the server after setup. */
+export const userTotpFactors = pgTable(
+  'user_totp_factors',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: totpFactorStatusEnum('status').notNull().default('pending'),
+    secretCiphertext: text('secret_ciphertext').notNull(),
+    encryptionIv: varchar('encryption_iv', { length: 32 }).notNull(),
+    encryptionTag: varchar('encryption_tag', { length: 32 }).notNull(),
+    encryptionKeyVersion: integer('encryption_key_version').notNull().default(1),
+    algorithm: varchar('algorithm', { length: 10 }).notNull().default('SHA1'),
+    digits: integer('digits').notNull().default(6),
+    periodSeconds: integer('period_seconds').notNull().default(30),
+    factorVersion: integer('factor_version').notNull().default(1),
+    lastUsedCounter: varchar('last_used_counter', { length: 32 }),
+    failedAttempts: integer('failed_attempts').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    pendingExpiresAt: timestamp('pending_expires_at', { withTimezone: true }),
+    enabledAt: timestamp('enabled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [uniqueIndex('user_totp_factors_user_idx').on(table.userId)]
+);
+
+/** High-entropy recovery codes are HMACed with a server-side pepper and are single-use. */
+export const userTotpRecoveryCodes = pgTable(
+  'user_totp_recovery_codes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('user_totp_recovery_code_idx').on(table.codeHash),
+    index('user_totp_recovery_codes_user_active_idx').on(table.userId, table.usedAt)
   ]
 );
 
@@ -141,6 +189,8 @@ export const sessionSecurityContexts = pgTable(
     riskScore: integer('risk_score').notNull().default(0),
     lastObservedAt: timestamp('last_observed_at', { withTimezone: true }).notNull().defaultNow(),
     blockedAt: timestamp('blocked_at', { withTimezone: true }),
+    totpVerifiedAt: timestamp('totp_verified_at', { withTimezone: true }),
+    totpFactorVersion: integer('totp_factor_version'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },

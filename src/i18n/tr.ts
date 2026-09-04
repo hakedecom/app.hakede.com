@@ -45,7 +45,92 @@ export const tr = {
     toggleTheme: 'Temayı değiştir',
     account: 'Hesap'
   },
+  errors: {
+    dashboard: {
+      title: 'Bu sayfa yüklenemedi',
+      description: 'Verileriniz güvende. Lütfen biraz sonra yeniden deneyin.',
+      reference: 'Destek referansı',
+      retry: 'Yeniden dene'
+    }
+  },
   auth: {
+    customSignIn: {
+      signUp: 'Kaydol',
+      google: 'Google ile giri\u015f yap',
+      or: 'ya da',
+      emailLabel: 'E-postan\u0131z\u0131 girin',
+      emailPlaceholder: 'ad@eposta.com',
+      continueWithPassword: '\u015eifre ile devam et',
+      passwordLabel: '\u015eifre',
+      passwordPlaceholder: '\u015eifrenizi girin',
+      forgotPassword: '\u015eifremi unuttum',
+      continue: 'Devam et',
+      signInWithOtp: 'OTP ile giri\u015f yap',
+      codeTitle: 'Do\u011frulama kodunu girin',
+      codeDescription: '{{email}} adresine g\u00f6nderilen 6 haneli kodu girin.',
+      codeLabel: 'E-posta do\u011frulama kodu',
+      verifyAndSignIn: 'Do\u011frula ve giri\u015f yap',
+      tryAnotherMethod: 'Farkl\u0131 bir y\u00f6ntem kullan',
+      errors: {
+        invalidEmail: 'Ge\u00e7erli bir e-posta adresi girin.',
+        invalidCredentials: 'E-posta veya \u015fifre hatal\u0131.',
+        invalidCode: 'Do\u011frulama kodu ge\u00e7ersiz veya s\u00fcresi dolmu\u015f.',
+        additionalVerification: 'Giri\u015fi tamamlamak i\u00e7in ek do\u011frulama gerekiyor.',
+        googleAccountNotFound:
+          'Bu Google hesab\u0131yla ili\u015fkilendirilmi\u015f bir hesap yok.',
+        generic: 'Giri\u015fe devam edilemedi. L\u00fctfen tekrar deneyin.'
+      }
+    },
+    customSignUp: {
+      google: 'Google ile devam et',
+      or: 'ya da',
+      emailLabel: 'E-postanızı girin',
+      emailPlaceholder: 'ad@eposta.com',
+      signUp: 'Kayıt ol',
+      codeTitle: 'Doğrulama kodunu girin',
+      codeDescription: '{{email}} adresine gönderilen 6 haneli kodu girin.',
+      codeLabel: 'E-posta doğrulama kodu',
+      verifyAndSignUp: 'Doğrula ve kayıt ol',
+      tryAnotherMethod: 'Farklı bir yöntem kullan',
+      errors: {
+        invalidEmail: 'Geçerli bir e-posta adresi girin.',
+        accountExists: 'Bu e-posta adresiyle zaten bir hesap var. Bunun yerine giriş yapın.',
+        invalidCode: 'Doğrulama kodu geçersiz veya süresi dolmuş.',
+        googleAccountExists:
+          'Bu Google hesabıyla zaten ilişkilendirilmiş bir hesap var. Bunun yerine giriş yapın.',
+        additionalRequirements: 'Kaydı tamamlamak için ek bilgi gerekiyor.',
+        generic: 'Kayda devam edilemedi. Lütfen tekrar deneyin.'
+      }
+    },
+    totp: {
+      title: 'Giri\u015finizi do\u011frulay\u0131n',
+      description:
+        'Authenticator uygulaman\u0131zdaki kodu girin veya kurtarma kodlar\u0131n\u0131zdan birini kullan\u0131n.',
+      tabs: {
+        authenticator: 'Authenticator kodu',
+        recovery: 'Kurtarma kodu'
+      },
+      authenticatorTitle: 'Authenticator uygulaman\u0131z\u0131 kullan\u0131n',
+      authenticatorDescription:
+        'Hakede hesab\u0131n\u0131z i\u00e7in \u00fcretilen 6 haneli do\u011frulama kodunu girin.',
+      codeLabel: 'Authenticator kodu',
+      useRecovery: 'Bunun yerine yedek kod kullan',
+      useAuthenticator: 'Bunun yerine authenticator kodu kullan',
+      verify: 'Kodu do\u011frula',
+      recoveryTitle: 'Kurtarma kodu kullan',
+      recoveryDescription:
+        'Kurtarma kodlar\u0131 tek kullan\u0131ml\u0131kt\u0131r. Kaydetti\u011finiz \u015fekliyle birebir girin.',
+      recoveryPlaceholder: 'ornek-kelime-kelime-kelime-kelime-kelime',
+      verifyRecovery: 'Kurtarma kodunu kullan',
+      success: {
+        verified: 'Kod do\u011fruland\u0131. Y\u00f6nlendiriliyorsunuz...'
+      },
+      errors: {
+        rateLimited:
+          '\u00c7ok fazla deneme yapt\u0131n\u0131z. L\u00fctfen bekleyip tekrar deneyin.',
+        generic: 'Kodunuz do\u011frulanamad\u0131. L\u00fctfen tekrar deneyin.'
+      }
+    },
     signInTitle: "Hakede'ye giriş yap",
     signInDescription: "Hakede'ye giriş yap.",
     noAccount: 'Hesabın yok mu?',
@@ -59,16 +144,17 @@ export const tr = {
       emailPlaceholder: 'ornek@eposta.com',
       continue: 'İleri',
       codeTitle: 'E-postanızı kontrol edin',
-      codeDescription: '{email} adresine gönderilen doğrulama kodunu girin.',
+      codeDescription: '{{email}} adresine gönderilen doğrulama kodunu girin.',
       codeLabel: 'Doğrulama kodu',
       codePlaceholder: 'Kodu girin',
       verify: 'Kodu doğrula',
       resend: 'Kodu yeniden gönder',
-      resendIn: 'Kodu {seconds} sn. sonra yeniden gönder',
+      resendIn: 'Kodu {{seconds}} sn. sonra yeniden gönder',
       passwordTitle: 'Yeni şifre belirleyin',
       passwordDescription: 'Başka yerde kullanmadığınız güçlü ve benzersiz bir şifre seçin.',
       completeTitle: 'Şifre güncellendi',
-      completeDescription: 'Güvenliğiniz için açık tüm oturumlar kapatıldı. Yeni şifrenizle tekrar giriş yapın.',
+      completeDescription:
+        'Güvenliğiniz için açık tüm oturumlar kapatıldı. Yeni şifrenizle tekrar giriş yapın.',
       newPasswordLabel: 'Yeni şifre',
       confirmPasswordLabel: 'Yeni şifreyi doğrulayın',
       setPassword: 'Yeni şifreyi kaydet',
@@ -200,6 +286,60 @@ export const tr = {
       twoFactorDescription: 'Hesabınıza ek bir koruma katmanı ekleyin.',
       active: 'Aktif',
       inactive: 'Pasif',
+      totp: {
+        enable: 'Etkinle\u015ftir',
+        disable: 'Devre d\u0131\u015f\u0131 b\u0131rak',
+        setupTitle: 'Authenticator uygulamas\u0131n\u0131 etkinle\u015ftir',
+        setupDescription:
+          'Hesab\u0131n\u0131z\u0131 3 kolay ad\u0131mda daha g\u00fcvenli hale getirin.',
+        downloadTitle: 'Bir authenticator uygulamas\u0131 indirin',
+        downloadDescription:
+          'Telefonunuza Google Authenticator veya Authy uygulamas\u0131n\u0131 y\u00fckleyin.',
+        scanTitle: 'QR kodu taray\u0131n veya anahtar\u0131 girin',
+        scanDescription:
+          'Uygulamay\u0131 a\u00e7\u0131p a\u015fa\u011f\u0131daki QR kodu taray\u0131n veya anahtar\u0131 elle girin.',
+        qrAlt: 'Authenticator uygulamas\u0131 QR kodu',
+        copySecret: 'Kurulum anahtar\u0131n\u0131 kopyala',
+        secretCopied: 'Kurulum anahtar\u0131 kopyaland\u0131.',
+        manualKeyHint:
+          'Elle giri\u015f anahtar\u0131. QR kodu tarayam\u0131yorsan\u0131z yaln\u0131zca bunu kullan\u0131n.',
+        verifyTitle: 'Kodunuzla giri\u015f yap\u0131n',
+        verifyDescription:
+          'Uygulaman\u0131z\u0131n \u00fcretti\u011fi 6 haneli do\u011frulama kodunu girin.',
+        verifyInputLabel: 'Authenticator do\u011frulama kodu',
+        verifyAction: 'Kodu do\u011frula',
+        enabledToast: 'Authenticator uygulamas\u0131 etkinle\u015ftirildi.',
+        disabledToast: '\u0130ki a\u015famal\u0131 do\u011frulama kapat\u0131ld\u0131.',
+        recoveryTitle: 'Authenticator uygulamas\u0131 etkinle\u015ftirildi',
+        recoveryDescription:
+          'Kurtarma kodlar\u0131n\u0131z\u0131 \u015fimdi kaydedin. Daha sonra tekrar g\u00f6sterilmeyecekler.',
+        recoveryCodesTitle: 'Kurtarma kodlar\u0131',
+        recoveryCodesDescription:
+          'Bu kodlar\u0131 g\u00fcvenli bir yerde saklay\u0131n. Authenticator uygulaman\u0131za eri\u015fimi kaybederseniz birini kullan\u0131n.',
+        downloadCodes: '.txt indir',
+        copyCodes: 'Kopyala',
+        codesCopied: 'Kurtarma kodlar\u0131 kopyaland\u0131.',
+        disabledNoticeTitle: '\u0130ki a\u015famal\u0131 do\u011frulama kapat\u0131ld\u0131',
+        disabledNoticeBody:
+          'Authenticator uygulamas\u0131 korumas\u0131 hesap ayarlar\u0131n\u0131zdan kald\u0131r\u0131ld\u0131.',
+        disableConfirmTitle:
+          '\u0130ki a\u015famal\u0131 do\u011frulama kapat\u0131ls\u0131n m\u0131?',
+        disableConfirmDescription:
+          'Bu i\u015flem authenticator uygulaman\u0131z\u0131 ve kullan\u0131lmam\u0131\u015f t\u00fcm kurtarma kodlar\u0131n\u0131 kald\u0131r\u0131r.',
+        savedPromptTitle: 'Kurtarma kodlar\u0131n\u0131z\u0131 kaydettiniz mi?',
+        savedPromptDescription:
+          'Bu kodlar\u0131 g\u00fcvenli bir yerde saklay\u0131n. G\u00f6sterilecekleri tek zaman budur.',
+        savedPromptConfirm: 'Evet, kaydettim',
+        goBack: 'Geri d\u00f6n',
+        errors: {
+          generic: 'Bu i\u015flem tamamlanamad\u0131. L\u00fctfen tekrar deneyin.',
+          invalidCode: 'Do\u011frulama kodu ge\u00e7ersiz veya s\u00fcresi dolmu\u015f.',
+          rateLimited:
+            '\u00c7ok fazla deneme yapt\u0131n\u0131z. L\u00fctfen bekleyip tekrar deneyin.',
+          disableFailed: '\u0130ki a\u015famal\u0131 do\u011frulama kapat\u0131lamad\u0131.',
+          copyFailed: 'Bu de\u011fer kopyalanamad\u0131.'
+        }
+      },
       manage: 'Yönet'
     },
     emailChange: {
@@ -361,10 +501,10 @@ export const tr = {
       referralSource: 'Bizi nereden duydunuz?'
     },
     placeholders: {
-      firstName: 'Ulaş',
+      firstName: 'Ahmet',
       lastName: 'Yılmaz',
       businessName: 'Acme',
-      websiteUrl: 'https://www.siteniz.com',
+      websiteUrl: 'www.siteniz.com',
       productCategory: 'Bir ürün kategorisi seçin',
       country: 'Bir ülke seçin',
       referralSource: 'Bir kaynak seçin'

@@ -10,6 +10,7 @@ import {
   canSubmitVerification
 } from '@/features/verification/case-status';
 import { db } from '@/lib/db';
+import { reportServerError } from '@/lib/error-reporting';
 import {
   bankVerificationSubmissions,
   businesses,
@@ -180,6 +181,7 @@ export async function submitBankVerification(
       return { success: false, error: 'locked' };
     if (error instanceof Error && error.message === 'PREREQUISITE_NOT_MET')
       return { success: false, error: 'prerequisite' };
+    reportServerError(error, 'verification.bank.submit');
     return { success: false, error: 'failed' };
   }
 }

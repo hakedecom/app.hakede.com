@@ -45,9 +45,89 @@ export const en = {
     toggleTheme: 'Toggle theme',
     account: 'Account'
   },
+  errors: {
+    dashboard: {
+      title: 'We could not load this page',
+      description: 'Your data is safe. Please try again in a moment.',
+      reference: 'Support reference',
+      retry: 'Try again'
+    }
+  },
   auth: {
     signInTitle: 'Sign in to Hakede',
     signInDescription: 'Sign in to Hakede.',
+    customSignIn: {
+      signUp: 'Sign up',
+      google: 'Continue with Google',
+      or: 'or',
+      emailLabel: 'Enter your email',
+      emailPlaceholder: 'name@email.com',
+      continueWithPassword: 'Continue with password',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Enter your password',
+      forgotPassword: 'Forgot password?',
+      continue: 'Continue',
+      signInWithOtp: 'Sign in with OTP',
+      codeTitle: 'Enter your verification code',
+      codeDescription: 'Enter the 6-digit code sent to {{email}}.',
+      codeLabel: 'Email verification code',
+      verifyAndSignIn: 'Verify and sign in',
+      tryAnotherMethod: 'Try another method',
+      errors: {
+        invalidEmail: 'Enter a valid email address.',
+        invalidCredentials: 'Your email or password is incorrect.',
+        invalidCode: 'The verification code is invalid or has expired.',
+        additionalVerification: 'Additional verification is required to finish signing in.',
+        googleAccountNotFound: 'No account is associated with this Google account.',
+        generic: 'We could not continue your sign-in. Please try again.'
+      }
+    },
+    customSignUp: {
+      google: 'Continue with Google',
+      or: 'or',
+      emailLabel: 'Enter your email',
+      emailPlaceholder: 'name@email.com',
+      signUp: 'Sign up',
+      codeTitle: 'Enter your verification code',
+      codeDescription: 'Enter the 6-digit code sent to {{email}}.',
+      codeLabel: 'Email verification code',
+      verifyAndSignUp: 'Verify and sign up',
+      tryAnotherMethod: 'Try another method',
+      errors: {
+        invalidEmail: 'Enter a valid email address.',
+        accountExists: 'An account already exists with this email address. Sign in instead.',
+        invalidCode: 'The verification code is invalid or has expired.',
+        googleAccountExists:
+          'An account is already associated with this Google account. Sign in instead.',
+        additionalRequirements: 'We need additional information to finish your registration.',
+        generic: 'We could not continue your registration. Please try again.'
+      }
+    },
+    totp: {
+      title: 'Verify your sign-in',
+      description: 'Enter a code from your authenticator app or use one of your recovery codes.',
+      tabs: {
+        authenticator: 'Authenticator code',
+        recovery: 'Recovery code'
+      },
+      authenticatorTitle: 'Use your authenticator app',
+      authenticatorDescription: 'Enter the 6-digit code generated for your Hakede account.',
+      codeLabel: 'Authenticator code',
+      verify: 'Verify code',
+      useRecovery: 'Use a backup code instead',
+      useAuthenticator: 'Use an authenticator code instead',
+      recoveryTitle: 'Use a recovery code',
+      recoveryDescription: 'Recovery codes are single-use. Enter one exactly as saved.',
+      recoveryPlaceholder: 'example-word-word-word-word-word',
+      verifyRecovery: 'Use recovery code',
+      success: {
+        verified: 'Code verified. Redirecting...'
+      },
+      errors: {
+        rateLimited: 'Too many attempts. Please wait and try again.',
+        generic: 'We could not verify your code. Try again.'
+      }
+    },
     noAccount: "Don't have an account?",
     signUpTitle: 'Create your Hakede account',
     signUpDescription: 'Create your Hakede account.',
@@ -59,16 +139,17 @@ export const en = {
       emailPlaceholder: 'you@example.com',
       continue: 'Continue',
       codeTitle: 'Check your email',
-      codeDescription: 'Enter the verification code sent to {email}.',
+      codeDescription: 'Enter the verification code sent to {{email}}.',
       codeLabel: 'Verification code',
       codePlaceholder: 'Enter code',
       verify: 'Verify code',
       resend: 'Resend code',
-      resendIn: 'Resend code in {seconds}s',
+      resendIn: 'Resend code in {{seconds}}s',
       passwordTitle: 'Choose a new password',
       passwordDescription: 'Use a strong, unique password that you do not use elsewhere.',
       completeTitle: 'Password updated',
-      completeDescription: 'For your security, all active sessions have been signed out. Sign in with your new password.',
+      completeDescription:
+        'For your security, all active sessions have been signed out. Sign in with your new password.',
       newPasswordLabel: 'New password',
       confirmPasswordLabel: 'Confirm new password',
       setPassword: 'Set new password',
@@ -77,7 +158,8 @@ export const en = {
       genericError: 'We could not continue the password reset. Try again later.',
       rateLimited: 'Too many requests. Please wait before requesting another code.',
       signIn: 'Return to sign in',
-      securityNote: 'For your security, this signs you out of your other sessions after the password is changed.',
+      securityNote:
+        'For your security, this signs you out of your other sessions after the password is changed.',
       additionalVerification: 'Additional verification is required. Sign in to continue.'
     },
     termsPrefix: 'By signing in, you agree to our',
@@ -200,7 +282,52 @@ export const en = {
       twoFactorDescription: 'Add an extra layer of protection to your account.',
       active: 'Active',
       inactive: 'Inactive',
-      manage: 'Manage'
+      manage: 'Manage',
+      totp: {
+        enable: 'Enable',
+        disable: 'Disable',
+        setupTitle: 'Enable authenticator app',
+        setupDescription: 'Make your account safer in 3 easy steps.',
+        downloadTitle: 'Download an authenticator app',
+        downloadDescription: 'Install Google Authenticator or Authy on your phone.',
+        scanTitle: 'Scan the QR code or enter the key',
+        scanDescription: 'Open the app and scan the QR code below, or enter the key manually.',
+        qrAlt: 'Authenticator app QR code',
+        copySecret: 'Copy setup key',
+        secretCopied: 'Setup key copied.',
+        manualKeyHint: 'Manual entry key. Use this only if you cannot scan the QR code.',
+        verifyTitle: 'Log in with your code',
+        verifyDescription: 'Enter the 6-digit verification code generated by your app.',
+        verifyInputLabel: 'Authenticator verification code',
+        verifyAction: 'Verify code',
+        enabledToast: 'Authenticator app enabled.',
+        disabledToast: 'Two-factor authentication disabled.',
+        recoveryTitle: 'Authenticator app enabled',
+        recoveryDescription: 'Save your recovery codes now. They will not be shown again.',
+        recoveryCodesTitle: 'Recovery codes',
+        recoveryCodesDescription:
+          'Store these codes in a secure location. Use one if you lose access to your authenticator app.',
+        downloadCodes: 'Download .txt',
+        copyCodes: 'Copy',
+        codesCopied: 'Recovery codes copied.',
+        disabledNoticeTitle: 'Two-factor authentication disabled',
+        disabledNoticeBody: 'Authenticator app protection was removed from your account settings.',
+        disableConfirmTitle: 'Disable two-factor authentication?',
+        disableConfirmDescription:
+          'This will remove your authenticator app and all unused recovery codes.',
+        savedPromptTitle: 'Have you saved your recovery codes?',
+        savedPromptDescription:
+          'Store these codes in a secure location. This is the only time they will be displayed.',
+        savedPromptConfirm: 'Yes, I have saved them',
+        goBack: 'Go back',
+        errors: {
+          generic: 'We could not complete this action. Try again.',
+          invalidCode: 'The verification code is invalid or expired.',
+          rateLimited: 'Too many attempts. Please wait and try again.',
+          disableFailed: 'Unable to disable two-factor authentication.',
+          copyFailed: 'Unable to copy this value.'
+        }
+      }
     },
     emailChange: {
       title: 'Change email',
@@ -363,7 +490,7 @@ export const en = {
       firstName: 'John',
       lastName: 'Doe',
       businessName: 'Acme',
-      websiteUrl: 'https://www.yoursite.com',
+      websiteUrl: 'www.yoursite.com',
       productCategory: 'Select a product category',
       country: 'Select a country',
       referralSource: 'Select a source'
@@ -705,7 +832,10 @@ export const en = {
       description:
         'Provide the payout bank account and contact information for the account holder.',
       securityNotice: 'All information you provide is encrypted and securely stored in our system.',
-      sections: { requiredInformation: 'Required information', accountDetails: 'Account details' },
+      sections: {
+        requiredInformation: 'Required information',
+        accountDetails: 'Account details'
+      },
       fields: {
         phone: 'Phone number',
         registeredAddress: 'Enter your business’s complete registered address',
@@ -728,7 +858,10 @@ export const en = {
         bankRegisteredAddress: 'Enter the address where your bank account is registered.'
       },
       countries: { turkey: 'Turkey' },
-      countryPicker: { search: 'Search country or code...', empty: 'No country found.' },
+      countryPicker: {
+        search: 'Search country or code...',
+        empty: 'No country found.'
+      },
       placeholders: {
         currency: 'Select a currency',
         state: 'Select a province',

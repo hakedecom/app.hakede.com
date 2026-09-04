@@ -8,6 +8,7 @@ import {
 } from '@/lib/db/schema';
 import { db } from '@/lib/db';
 import { clerkClient } from '@clerk/nextjs/server';
+import { getLocalTotpGateState } from '@/features/security/local-totp';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { createHmac, createHash, randomBytes, timingSafeEqual, webcrypto } from 'node:crypto';
@@ -58,6 +59,52 @@ function constantTimeEqual(left: string, right: string) {
 
 export function hashSessionId(sessionId: string) {
   return hmac(`session:${sessionId}`);
+}
+
+export async function getSessionSecurityGate({
+  clerkUserId,
+  sessionId,
+  deviceGrant,
+  headers
+}: {
+  clerkUserId: string;
+  sessionId: string;
+  deviceGrant: string | undefined;
+  headers: Headers;
+}) {
+  if (isSessionGuardEnabled()) {
+    const grant = parseDeviceGrant(deviceGrant, sessionId);
+    if (!grant) return { allowed: false as const, reason: 'device' as const };
+
+    const user = await findOrCreateUser(clerkUserId);
+    const device = await db.query.trustedDevices.findFirst({
+      where: and(
+        eq(trustedDevices.id, grant.deviceId),
+        eq(trustedDevices.userId, user.id),
+        isNull(trustedDevices.revokedAt)
+      )
+    });
+    if (!device) return { allowed: false as const, reason: 'device' as const };
+
+    const context = await observeSessionContext({
+      clerkUserId,
+      sessionId,
+      deviceId: device.id,
+      headers,
+      force: true
+    });
+    if (context.action === 'logout') {
+      await revokeCurrentSession(sessionId);
+      return { allowed: false as const, reason: 'revoked' as const };
+    }
+  }
+
+  const totp = await getLocalTotpGateState({ clerkUserId, sessionId });
+  if (totp.required && !totp.verified) {
+    return { allowed: false as const, reason: 'totp' as const };
+  }
+
+  return { allowed: true as const, reason: 'ok' as const };
 }
 
 function normalizeCountry(value: string | null) {
@@ -446,33 +493,13 @@ export async function assertSessionSecurity({
   deviceGrant: string | undefined;
   headers: Headers;
 }) {
-  if (!isSessionGuardEnabled()) return true;
-
-  const grant = parseDeviceGrant(deviceGrant, sessionId);
-  if (!grant) return false;
-
-  const user = await findOrCreateUser(clerkUserId);
-  const device = await db.query.trustedDevices.findFirst({
-    where: and(
-      eq(trustedDevices.id, grant.deviceId),
-      eq(trustedDevices.userId, user.id),
-      isNull(trustedDevices.revokedAt)
-    )
-  });
-  if (!device) return false;
-
-  const context = await observeSessionContext({
+  const result = await getSessionSecurityGate({
     clerkUserId,
     sessionId,
-    deviceId: device.id,
-    headers,
-    force: true
+    deviceGrant,
+    headers
   });
-  if (context.action === 'logout') {
-    await revokeCurrentSession(sessionId);
-    return false;
-  }
-  return true;
+  return result.allowed;
 }
 
 export async function assertCurrentRequestSessionSecurity({
