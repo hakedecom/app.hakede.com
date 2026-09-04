@@ -10,6 +10,7 @@ import { SubmissionStatusCard } from '@/features/verification/components/submiss
 import { useI18n } from '@/i18n/provider';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import {
   Dialog,
   DialogClose,
@@ -334,11 +335,14 @@ export function IdentityVerificationDialog({
           </fieldset>
           {!isReviewMode ? (
             <footer className='flex shrink-0 items-center justify-end gap-3 border-t bg-background px-5 py-4 sm:px-8'>
-              <Button type='submit' disabled={isSubmitting} className='h-9 px-4'>
-                {isSubmitting
-                  ? t('verification.identityForm.actions.submitting')
-                  : t('verification.identityForm.actions.submitAndContinue')}
-              </Button>
+              <LoadingButton
+                type='submit'
+                className='h-9 px-4'
+                loading={isSubmitting}
+                loadingLabel={t('verification.identityForm.actions.submitting')}
+              >
+                {t('verification.identityForm.actions.submitAndContinue')}
+              </LoadingButton>
             </footer>
           ) : null}
         </form>
@@ -357,6 +361,7 @@ export function IdentityVerificationDialog({
               <iframe
                 title={t('verification.identityForm.preview.title')}
                 src={previewUrl}
+                sandbox=''
                 referrerPolicy='no-referrer'
                 className='h-[min(70vh,56rem)] w-full rounded-lg border bg-background shadow-sm'
               />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
   canSubmitVerification,
@@ -10,6 +10,7 @@ import { SubmissionStatusCard } from '@/features/verification/components/submiss
 import { useI18n } from '@/i18n/provider';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -384,11 +385,13 @@ export function BusinessVerificationDialog({
               <DialogClose render={<Button type='button' variant='secondary' />}>
                 {t('verification.businessForm.actions.cancel')}
               </DialogClose>
-              <Button type='submit' disabled={isSubmitting}>
-                {isSubmitting
-                  ? t('verification.businessForm.actions.submitting')
-                  : t('verification.businessForm.actions.submitAndContinue')}
-              </Button>
+              <LoadingButton
+                type='submit'
+                loading={isSubmitting}
+                loadingLabel={t('verification.businessForm.actions.submitting')}
+              >
+                {t('verification.businessForm.actions.submitAndContinue')}
+              </LoadingButton>
             </footer>
           )}
         </form>
@@ -448,6 +451,7 @@ function Upload({
   disabled?: boolean;
 }) {
   const { t } = useI18n();
+  const inputId = useId();
 
   return (
     <div className={compact ? 'mt-5' : 'mt-5'}>
@@ -471,6 +475,7 @@ function Upload({
         </div>
       ) : (
         <label
+          htmlFor={inputId}
           className={`relative mt-1.5 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed p-4 transition-colors hover:bg-muted/40 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 ${invalid ? 'border-destructive bg-destructive/5' : ''}`}
         >
           <Icons.post className='size-7 text-muted-foreground' />
@@ -483,6 +488,7 @@ function Upload({
             </span>
           </span>
           <Input
+            id={inputId}
             className='absolute inset-0 size-full cursor-pointer opacity-0'
             type='file'
             accept='.pdf,.jpg,.jpeg,.png,.doc,.docx'

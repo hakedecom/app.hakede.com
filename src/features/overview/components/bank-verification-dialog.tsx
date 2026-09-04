@@ -8,6 +8,7 @@ import {
   type CountryCode
 } from 'libphonenumber-js/max';
 import { toast } from 'sonner';
+import { CountryFlag } from '@/components/country-flag';
 import { submitBankVerification } from '@/features/verification/bank/actions';
 import {
   turkeyProvinces,
@@ -23,6 +24,7 @@ import { SubmissionStatusCard } from '@/features/verification/components/submiss
 import { useI18n } from '@/i18n/provider';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import {
   Command,
   CommandEmpty,
@@ -282,7 +284,7 @@ export function BankVerificationDialog({
                       description={t('verification.bankForm.help.bankAccountCountry')}
                     >
                       <div className='flex h-8 items-center gap-2 rounded-lg border border-input bg-muted/50 px-2.5 text-sm text-muted-foreground'>
-                        <Flag code='TR' />
+                        <CountryFlag code='TR' />
                         {t('verification.bankForm.countries.turkey')}
                       </div>
                     </Field>
@@ -414,11 +416,14 @@ export function BankVerificationDialog({
           </div>
           {!isReviewMode ? (
             <footer className='flex shrink-0 items-center justify-end gap-3 border-t bg-background px-5 py-4 sm:px-8'>
-              <Button type='submit' disabled={isSubmitting} className='h-9 px-4'>
-                {isSubmitting
-                  ? t('verification.bankForm.actions.submitting')
-                  : t('verification.bankForm.actions.submitAndContinue')}
-              </Button>
+              <LoadingButton
+                type='submit'
+                className='h-9 px-4'
+                loading={isSubmitting}
+                loadingLabel={t('verification.bankForm.actions.submitting')}
+              >
+                {t('verification.bankForm.actions.submitAndContinue')}
+              </LoadingButton>
             </footer>
           ) : null}
         </form>
@@ -452,7 +457,7 @@ function CountryDialCodePicker({
           />
         }
       >
-        <Flag code={selected.code} />
+        <CountryFlag code={selected.code} />
         <span className='sr-only'>{selected.name}</span>
         <span>+{selected.callingCode}</span>
         <Icons.chevronDown className='ml-0.5 size-3.5 text-muted-foreground' />
@@ -472,7 +477,7 @@ function CountryDialCodePicker({
                     setOpen(false);
                   }}
                 >
-                  <Flag code={country.code} />
+                  <CountryFlag code={country.code} />
                   <span className='min-w-0 flex-1 truncate'>{country.name}</span>
                   <span className='text-muted-foreground'>+{country.callingCode}</span>
                 </CommandItem>
@@ -538,7 +543,7 @@ function AddressBlock({
   return (
     <div className='overflow-hidden rounded-lg border border-input'>
       <div className='flex h-8 items-center gap-2 border-b bg-muted/50 px-2.5 text-sm text-muted-foreground'>
-        <Flag code='TR' />
+        <CountryFlag code='TR' />
         {t('verification.bankForm.countries.turkey')}
       </div>
       <Input
@@ -624,34 +629,6 @@ function Field({
     </div>
   );
 }
-function Flag({ code }: { code: string }) {
-  if (code.toUpperCase() === 'US') {
-    return (
-      <svg
-        aria-hidden
-        viewBox='0 0 30 20'
-        className='h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0_/_12%)]'
-      >
-        <rect width='30' height='20' fill='#fff' />
-        {[0, 3, 6, 9, 12, 15, 18].map((y) => (
-          <rect key={y} y={y} width='30' height='1.5' fill='#b22234' />
-        ))}
-        <rect width='12.5' height='10.5' fill='#3c3b6e' />
-        {[1.4, 3.9, 6.4, 8.9].flatMap((y, row) =>
-          [1.5, 3.5, 5.5, 7.5, 9.5, 11].map((x) => (
-            <circle key={`${row}-${x}`} cx={x} cy={y} r='0.45' fill='#fff' />
-          ))
-        )}
-      </svg>
-    );
-  }
-
-  return (
-    <span aria-hidden className='shrink-0'>
-      {String.fromCodePoint(...[...code.toUpperCase()].map((char) => 127397 + char.charCodeAt(0)))}
-    </span>
-  );
-}
 function CurrencyLabel({ currency }: { currency: string }) {
   const metadata =
     currency === 'try'
@@ -661,7 +638,7 @@ function CurrencyLabel({ currency }: { currency: string }) {
         : { flag: 'US', label: 'USD' };
   return (
     <span className='flex items-center gap-2'>
-      <Flag code={metadata.flag} />
+      <CountryFlag code={metadata.flag} />
       {metadata.label}
     </span>
   );

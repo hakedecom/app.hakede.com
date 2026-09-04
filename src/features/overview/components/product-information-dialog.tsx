@@ -25,6 +25,7 @@ import {
 import { useI18n } from '@/i18n/provider';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -498,26 +499,26 @@ export function ProductInformationDialog({
           </fieldset>
           {!isReviewMode ? (
             <footer className='flex shrink-0 items-center justify-end gap-3 border-t bg-background px-5 py-4 sm:px-8'>
-              <Button
+              <LoadingButton
                 type='button'
                 variant='secondary'
                 className='h-9 px-4'
-                disabled={isSaving || isClearing || isSubmitting}
+                loading={isSaving || isClearing}
+                loadingLabel={t('verification.actions.saving')}
+                disabled={isSubmitting}
                 onClick={handleSaveDraft}
               >
-                {isSaving
-                  ? t('verification.actions.saving')
-                  : t('verification.productForm.actions.saveDraft')}
-              </Button>
-              <Button
+                {t('verification.productForm.actions.saveDraft')}
+              </LoadingButton>
+              <LoadingButton
                 type='submit'
-                disabled={isSaving || isClearing || isSubmitting}
                 className='h-9 px-4'
+                loading={isSubmitting}
+                loadingLabel={t('verification.actions.saving')}
+                disabled={isSaving || isClearing}
               >
-                {isSubmitting
-                  ? t('verification.actions.saving')
-                  : t('verification.productForm.actions.submitAndContinue')}
-              </Button>
+                {t('verification.productForm.actions.submitAndContinue')}
+              </LoadingButton>
             </footer>
           ) : null}
         </form>
@@ -609,7 +610,11 @@ function SelectField({
 }) {
   return (
     <FormField label={label} required error={error}>
-      <Select value={value} onValueChange={(nextValue) => onValueChange(nextValue ?? '')}>
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+        disabled={disabled}
+      >
         <SelectTrigger className='h-10 w-full' aria-invalid={Boolean(error)}>
           <SelectValue placeholder={placeholder}>
             {(selectedValue) =>

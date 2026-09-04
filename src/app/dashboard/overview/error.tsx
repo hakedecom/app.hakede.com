@@ -25,7 +25,7 @@ export default function OverviewError({ error, reset }: { error: Error; reset: (
 
   return (
     <StatsErrorAlert
-      message={`Failed to load statistics: ${error.message}`}
+      message='Statistics could not be loaded. Please try again.'
       action={
         <>
           <Button variant='outline' size='sm' onClick={retry} disabled={isPending}>
