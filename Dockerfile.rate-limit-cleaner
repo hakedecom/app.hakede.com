@@ -1,0 +1,14 @@
+FROM oven/bun:1
+
+WORKDIR /app
+
+COPY package.json bun.lock* ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --no-save --frozen-lockfile
+
+COPY services/rate-limit-cleaner ./services/rate-limit-cleaner
+
+ENV NODE_ENV=production
+USER bun
+
+CMD ["bun", "run", "rate-limit-cleaner"]
