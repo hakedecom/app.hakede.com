@@ -1,8 +1,14 @@
 import AccountSettingsPage from '@/features/settings/components/account-settings-page';
 import { getLocalTotpStatus } from '@/features/security/local-totp';
+import { getBusinessCheckoutSettings } from '@/features/settings/business-settings';
+import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
-import { getDeviceGrantCookieName, getSessionSecurityGate } from '@/features/security/server';
+import {
+  getDeviceGrantCookieName,
+  getSessionSecurityGate,
+  isSessionGuardEnabled
+} from '@/features/security/server';
 import { auth } from '@clerk/nextjs/server';
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
@@ -44,18 +50,24 @@ export default async function SettingsPage() {
     }
   }
 
-  const [user, totpState] = await Promise.all([
+  const [user, totpState, businessSettings] = await Promise.all([
     db.query.users.findFirst({
       columns: { phNumber: true },
       where: eq(users.clerkId, authObject.userId)
     }),
-    getLocalTotpStatus(authObject.userId)
+    getLocalTotpStatus(authObject.userId),
+    getBusinessCheckoutSettings(authObject.orgId ?? null)
   ]);
 
   return (
-    <AccountSettingsPage
-      initialPhoneNumber={user?.phNumber ?? null}
-      localTotpEnabled={totpState.enabled}
-    />
+    <>
+      {isSessionGuardEnabled() ? <DeviceGrantRefresher /> : null}
+      <AccountSettingsPage
+        initialPhoneNumber={user?.phNumber ?? null}
+        localTotpEnabled={totpState.enabled}
+        businessSettings={businessSettings}
+        canManageBusiness={authObject.orgRole === 'org:admin'}
+      />
+    </>
   );
 }

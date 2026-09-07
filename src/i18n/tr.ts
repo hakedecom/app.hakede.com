@@ -247,9 +247,405 @@ export const tr = {
       promotions: 'Promosyonlar',
       byop: 'BYOP'
     },
+    subscriptions: {
+      title: 'Abonelik ayarlar\u0131',
+      description:
+        'M\u00fc\u015fteri plan de\u011fi\u015fiklikleri ve iptaller dahil abonelik davran\u0131\u015f\u0131n\u0131 y\u00f6netin.',
+      items: {
+        allowMultipleSubscriptions: {
+          title: 'Birden fazla aboneli\u011fe izin ver',
+          description:
+            'Bir m\u00fc\u015fterinin ayn\u0131 anda birden fazla aktif aboneli\u011fi olabilsin.'
+        },
+        preventTrialMisuse: {
+          title: 'Deneme k\u00f6t\u00fcye kullan\u0131m\u0131n\u0131 engelle',
+          description:
+            'M\u00fc\u015fterilerin \u00fccretsiz denemeyi birden fazla kez kullanmas\u0131n\u0131 engelleyin.'
+        },
+        allowSubscriptionUpdates: {
+          title: 'Abonelik g\u00fcncellemelerine izin ver',
+          description:
+            'M\u00fc\u015fterilerin m\u00fc\u015fteri portal\u0131ndan aboneliklerini y\u00fckseltmesine veya d\u00fc\u015f\u00fcrmesine izin verin.'
+        },
+        collectPlanChangeByPaymentLink: {
+          title: 'Plan de\u011fi\u015fikli\u011fi \u00f6demelerini \u00f6deme linkiyle al',
+          description:
+            'Kay\u0131tl\u0131 \u00f6deme y\u00f6ntemini tahsil etmek yerine, y\u00fckseltme i\u00e7in m\u00fc\u015fteriyi \u00f6deme sayfas\u0131na g\u00f6nderin.'
+        },
+        allowImmediateCancellation: {
+          title: 'An\u0131nda iptale izin ver',
+          description:
+            'M\u00fc\u015fterilerin aboneli\u011fini an\u0131nda sonland\u0131rmas\u0131na ve eri\u015fimini kaybetmesine izin verin.'
+        },
+        allowCancellationAtNextBillingDate: {
+          title: 'Sonraki faturalama tarihinde iptale izin ver',
+          description:
+            'M\u00fc\u015fterilerin \u00f6demesini yapt\u0131klar\u0131 d\u00f6nemin sonunda iptal etmesine izin verin.'
+        },
+        allowSubscriptionPause: {
+          title: 'Abonelik duraklatmaya izin ver',
+          description:
+            'M\u00fc\u015fterilerin m\u00fc\u015fteri portal\u0131ndan aboneli\u011fini duraklatmas\u0131na ve devam ettirmesine izin verin.'
+        },
+        billUsageAtPause: {
+          title: 'Duraklatmada kullan\u0131m\u0131 faturaland\u0131r',
+          description:
+            'Kullan\u0131ma dayal\u0131 aboneli\u011fin duraklat\u0131ld\u0131\u011f\u0131 andaki bor\u00e7lu kullan\u0131m\u0131 faturaland\u0131r\u0131n.'
+        },
+        subscriptionGracePeriod: {
+          title: 'Abonelik ek s\u00fcresi',
+          description:
+            'Bir \u00f6deme ka\u00e7\u0131r\u0131ld\u0131ktan sonra abonelik avantajlar\u0131n\u0131 k\u0131sa s\u00fcre daha etkin tutun.'
+        }
+      }
+    },
+    communication: {
+      title: 'İletişim ayarları',
+      description: 'Müşteri e-postalarını ve alıcı bildirim tercihlerini yönetin.',
+      saved: 'Bildirim tercihleri kaydedildi.',
+      saveFailed: 'Bildirim tercihleri kaydedilemedi.',
+      invalidEmail: 'Geçerli bir e-posta adresi girin.',
+      duplicateEmail: 'Bu e-posta adresi zaten ekli.',
+      emailPlaceholder: 'ornek@eposta.com',
+      addEmail: 'E-posta ekle',
+      removeEmail: 'E-postayı kaldır',
+      enableAll: 'Tümünü etkinleştir',
+      disableAll: 'Tümünü devre dışı bırak',
+      customerEmails: {
+        title: 'Müşteri e-postaları',
+        description: 'Hangi e-postaların müşterilerinize gönderileceğini yapılandırın.'
+      },
+      yourEmails: {
+        title: 'E-postalarınız',
+        description: 'Her alıcı e-postası için bildirimleri ayrı yapılandırın.'
+      },
+      customerEvents: {
+        paymentSucceeded: {
+          title: 'Ödeme başarılı',
+          description: 'Ödeme başarılı olduğunda müşterilere e-posta gönderin.'
+        },
+        subscriptionPlanChanged: {
+          title: 'Abonelik planı değişti',
+          description: 'Müşterinin abonelik planı değiştiğinde e-posta gönderin.'
+        },
+        licenseKeyCreated: {
+          title: 'Lisans anahtarı oluşturuldu',
+          description: 'Bir müşteri için lisans anahtarı oluşturulduğunda e-posta gönderin.'
+        },
+        refundSuccessful: {
+          title: 'İade başarılı',
+          description: 'Müşterinin iadesi başarıyla işlendiğinde e-posta gönderin.'
+        },
+        subscriptionTrialEnding: {
+          title: 'Abonelik denemesi bitiyor',
+          description: 'Müşterinin abonelik denemesi bitmek üzereyken e-posta gönderin.'
+        },
+        subscriptionCancelled: {
+          title: 'Abonelik iptal edildi',
+          description: 'Abonelik hemen iptal edildiğinde müşterilere e-posta gönderin.'
+        },
+        subscriptionSetToCancel: {
+          title: 'Abonelik iptal için ayarlandı',
+          description:
+            'Aboneliğin sonraki faturalama tarihinde iptal edilmesi planlandığında e-posta gönderin.'
+        },
+        upcomingRenewalReminder: {
+          title: 'Yaklaşan yenileme hatırlatması',
+          description: 'Abonelik yenilenmeden önce müşterilere hatırlatma e-postası gönderin.'
+        },
+        paymentFailed: {
+          title: 'Ödeme başarısız',
+          description: 'Ödeme başarısız olduğunda müşterilere e-posta gönderin.'
+        },
+        subscriptionRenewalFailed: {
+          title: 'Abonelik yenilemesi başarısız',
+          description: 'Abonelik yenileme ödemesi başarısız olduğunda müşterilere e-posta gönderin.'
+        }
+      },
+      recipientGroups: {
+        payments: { title: 'Ödemeler' },
+        payouts: { title: 'Ödeme aktarımları' },
+        refunds: { title: 'İadeler' },
+        subscriptions: { title: 'Abonelikler' },
+        disputes: { title: 'İtirazlar' }
+      },
+      recipientEvents: {
+        paymentFailed: {
+          title: 'Ödeme başarısız',
+          description: 'Bir ödeme denemesi başarısız olduğunda bildirir.'
+        },
+        paymentReceived: {
+          title: 'Ödeme alındı',
+          description: 'Bir ödeme başarıyla işlendiğinde bildirir.'
+        },
+        payoutFailed: {
+          title: 'Ödeme aktarımı başarısız',
+          description: 'Bir ödeme aktarımı denemesi başarısız olduğunda bildirir.'
+        },
+        payoutInProgress: {
+          title: 'Ödeme aktarımı işleniyor',
+          description: 'Bir ödeme aktarımı işlenirken bildirir.'
+        },
+        payoutInitiated: {
+          title: 'Ödeme aktarımı başlatıldı',
+          description: 'Banka hesabınıza ödeme aktarımı başlatıldığında bildirir.'
+        },
+        payoutOnHold: {
+          title: 'Ödeme aktarımı beklemede',
+          description: 'Bir ödeme aktarımı duraklatıldığında veya incelemedeyken bildirir.'
+        },
+        payoutProcessed: {
+          title: 'Ödeme aktarımı tamamlandı',
+          description: 'Bir ödeme aktarımı başarıyla tamamlandığında bildirir.'
+        },
+        refundCompleted: {
+          title: 'İade tamamlandı',
+          description: 'Bir iade tamamlandığında bildirir.'
+        },
+        refundFailed: {
+          title: 'İade başarısız',
+          description: 'Bir iade başarısız olduğunda bildirir.'
+        },
+        subscriptionStarted: {
+          title: 'Abonelik başladı',
+          description: 'Bir abonelik başlatıldığında bildirir.'
+        },
+        disputeCreated: {
+          title: 'İtiraz oluşturuldu',
+          description: 'Bir itiraz açıldığında bildirir.'
+        },
+        disputeChallenged: {
+          title: 'İtiraza itiraz edildi',
+          description: 'Bir itiraza karşı çıkıldığında bildirir.'
+        },
+        disputeWon: {
+          title: 'İtiraz kazanıldı',
+          description: 'Bir itiraz kazanıldığında bildirir.'
+        },
+        disputeLost: {
+          title: 'İtiraz kaybedildi',
+          description: 'Bir itiraz kaybedildiğinde bildirir.'
+        }
+      }
+    },
+    paymentMethods: {
+      title: '\u00d6deme y\u00f6ntemleri ayarlar\u0131',
+      description:
+        '\u00d6deme y\u00f6ntemlerini etkinle\u015ftirin veya devre d\u0131\u015f\u0131 b\u0131rak\u0131n; \u00f6deme ekran\u0131nda desteklenen se\u00e7enekleri filtreleyin.',
+      search: '\u00d6deme y\u00f6ntemlerinde ara...',
+      filters: 'Filtreler',
+      method: '\u00d6deme y\u00f6ntemi',
+      status: 'Durum',
+      type: 'T\u00fcr',
+      popularIn: 'Yayg\u0131n oldu\u011fu yerler',
+      enabled: 'Etkin',
+      disabled: 'Devre d\u0131\u015f\u0131',
+      enabledOnly: 'Yaln\u0131zca etkin olanlar',
+      empty: 'Bu filtrelerle e\u015fle\u015fen \u00f6deme y\u00f6ntemi yok.',
+      toggle: '{method} y\u00f6ntemini de\u011fi\u015ftir',
+      types: {
+        card: 'Kart',
+        wallet: 'C\u00fczdan',
+        bankTransfer: 'Banka havalesi',
+        bankDebit: 'Banka bor\u00e7land\u0131rmas\u0131',
+        bnpl: 'Sonra \u00f6de',
+        crypto: 'Kripto'
+      },
+      regions: {
+        global: 'K\u00fcresel',
+        us: 'ABD',
+        uk: 'Birle\u015fik Krall\u0131k',
+        eu: 'AB',
+        au: 'Avustralya',
+        nz: 'Yeni Zelanda',
+        ca: 'Kanada',
+        jp: 'Japonya',
+        belgium: 'Bel\u00e7ika',
+        germany: 'Almanya',
+        austria: 'Avusturya',
+        sweden: '\u0130sve\u00e7',
+        poland: 'Polonya',
+        netherlands: 'Hollanda',
+        southKorea: 'G\u00fcney Kore',
+        portugal: 'Portekiz',
+        brazil: 'Brezilya',
+        italy: '\u0130talya',
+        india: 'Hindistan',
+        china: '\u00c7in'
+      }
+    },
     account: {
       title: 'Hesap ayarları',
       description: 'Profil bilgilerinizi güncelleyin ve hesap güvenliğinizi güçlendirin.'
+    },
+    business: {
+      title: '\u0130\u015fletme ayarlar\u0131',
+      description:
+        '\u00d6deme davran\u0131\u015f\u0131n\u0131, fiyatland\u0131rmay\u0131, takip kimliklerini ve m\u00fc\u015fteri portal\u0131 tercihlerini y\u00f6netin.',
+      payment: '\u00d6deme ve fiyatland\u0131rma',
+      tracking: 'Analitik ve takip',
+      localization: 'Zaman yerelle\u015ftirme',
+      adaptiveCurrency: 'Uyarlanabilir para birimi',
+      adaptiveCurrencyDescription:
+        'Her m\u00fc\u015fterinin b\u00f6lgesine g\u00f6re \u00f6deme ekran\u0131nda yerel fiyatlar g\u00f6sterin.',
+      adaptiveCurrencyFeesInclusive: 'Uyarlanabilir para birimi \u00fccretleri dahil',
+      adaptiveCurrencyFeesInclusiveDescription:
+        'D\u00f6n\u00fc\u015f\u00fcm \u00fccretini m\u00fc\u015fteri toplam\u0131na eklemek yerine siz kar\u015f\u0131lay\u0131n.',
+      purchasingPowerParity: 'Sat\u0131n alma g\u00fcc\u00fc paritesi',
+      purchasingPowerParityDescription:
+        '\u00dclkeye g\u00f6re yerel al\u0131m g\u00fcc\u00fcne uygun fiyatland\u0131rma yap\u0131n.',
+      charmPricing: 'Cazip fiyatland\u0131rma',
+      charmPricingDescription:
+        'Fiyatlar\u0131 daha temiz ve etkileyici say\u0131lara yuvarlay\u0131n.',
+      threeDSecure: '3D Secure',
+      threeDSecureDescription:
+        'Her kart i\u015fleminde banka taraf\u0131 do\u011frulamas\u0131 isteyin.',
+      visaRapidDispute: 'Visa h\u0131zl\u0131 itiraz \u00e7\u00f6z\u00fcm\u00fc',
+      visaRapidDisputeDescription:
+        'Uygun Visa itirazlar\u0131n\u0131 chargeback olmadan otomatik iade edin.',
+      visaThreshold: '\u0130tiraz e\u015fi\u011fi (USD)',
+      googleAnalytics: 'Google Analytics',
+      googleAnalyticsDescription:
+        '\u00d6deme ekran\u0131nda oturumlar\u0131, d\u00f6n\u00fc\u015f\u00fcmleri ve huni performans\u0131n\u0131 takip edin.',
+      googleTagManager: 'Google Tag Manager',
+      googleTagManagerDescription:
+        'Analitik ve pazarlama etiketlerini yeniden yay\u0131n yapmadan y\u00f6netin.',
+      metaPixel: 'Meta Pixel',
+      metaPixelDescription:
+        "Gelir atf\u0131 ve hedef kitleler i\u00e7in Meta'ya \u00f6deme olaylar\u0131 g\u00f6nderin.",
+      customerPortalReturnUrl: "M\u00fc\u015fteri portal\u0131 d\u00f6n\u00fc\u015f URL'si",
+      customerPortalReturnUrlDescription:
+        'M\u00fc\u015fterilerin portal\u0131 terk ettikten sonra gidece\u011fi adres.',
+      timezone: 'Saat dilimi',
+      timezoneDescription:
+        '\u0130\u015fletme panelindeki tarih ve saatler i\u00e7in kullan\u0131l\u0131r.',
+      save: 'Kaydet',
+      edit: 'D\u00fczenle',
+      saved: '\u0130\u015fletme ayar\u0131 kaydedildi.',
+      saveFailed: '\u0130\u015fletme ayar\u0131 kaydedilemedi.',
+      noPermission:
+        'Bu ayarlar\u0131 yaln\u0131zca i\u015fletme y\u00f6neticileri de\u011fi\u015ftirebilir.',
+      info: '\u0130\u015fletme bilgileri',
+      infoDescription:
+        '\u0130\u015fletme kimli\u011finiz ve \u00f6deme ayarlar\u0131n\u0131z burada y\u00f6netilir.',
+      businessId: '\u0130\u015fletme kimli\u011fi',
+      brands: 'Markalar',
+      brandsDescription:
+        'Markalar bu i\u015fletmenin onayl\u0131 uyumluluk ve \u00f6deme profilini payla\u015f\u0131r.',
+      primaryBrand: 'Birincil marka',
+      secondaryBrands: '\u0130kincil markalar',
+      noSecondaryBrands: 'Hen\u00fcz ikincil marka yok.',
+      addBusinessOrBrand: '\u0130\u015fletme veya marka ekle',
+      addBrand: 'Yeni marka ekle',
+      addBrandDescription:
+        'Onayl\u0131 i\u015fletme alt\u0131nda ayr\u0131 bir m\u00fc\u015fteri kimli\u011fi olu\u015fturun.',
+      addBusiness: 'Yeni i\u015fletme ekle',
+      addBusinessDescription:
+        'Kendi uyumluluk ve \u00f6deme profilini ta\u015f\u0131yan ba\u011f\u0131ms\u0131z i\u015fletme olu\u015fturun.',
+      brandDetails: 'Yeni marka bilgilerini girin',
+      businessDetails: 'Yeni i\u015fletme bilgilerini girin',
+      brandName: 'Marka ad\u0131',
+      businessName: '\u0130\u015fletme ad\u0131',
+      supportEmail: 'Destek e-postas\u0131',
+      brandDescription: 'Marka a\u00e7\u0131klamas\u0131',
+      brandLogo: 'Marka logosu',
+      selectLogo: 'Logo seç',
+      logoHint: 'PNG, JPEG veya WebP. En fazla 5 MB.',
+      brandRequiresApproval:
+        'Markalar yaln\u0131zca onaylanm\u0131\u015f bir i\u015fletmeye eklenebilir.',
+      created: 'Ba\u015far\u0131yla olu\u015fturuldu.',
+      updated: 'Marka ba\u015far\u0131yla g\u00fcncellendi.',
+      editPrimaryBrand: 'Birincil markay\u0131 d\u00fczenle',
+      editBrand: 'Marka bilgilerini d\u00fczenle',
+      primaryBrandNote: 'Bu marka i\u015fletme bilgilerinizden otomatik olu\u015fturulur.',
+      brandId: 'Marka kimli\u011fi',
+      archiveBrand: 'Markay\u0131 ar\u015fivle',
+      archiveBrandTitle: '{{name}} markas\u0131n\u0131 ar\u015fivlemek istiyor musunuz?',
+      archiveBrandDescription:
+        'Ar\u015fivlemeden \u00f6nce bu markan\u0131n \u00fcr\u00fcnlerini, aktif aboneliklerini ve tahsilatlar\u0131n\u0131 nereye ta\u015f\u0131yaca\u011f\u0131n\u0131z\u0131 se\u00e7in.',
+      moveProductsTo: '\u00dcr\u00fcnleri ta\u015f\u0131',
+      selectBrand: 'Bir marka se\u00e7in',
+      moveAndArchive: 'Ta\u015f\u0131 ve ar\u015fivle',
+      brandArchived: 'Marka ba\u015far\u0131yla ar\u015fivlendi.',
+      archive: {
+        title: 'Tehlikeli b\u00f6lge',
+        description: 'Buradaki i\u015flemler geri al\u0131namaz. Dikkatli ilerleyin.',
+        archiveBusiness: '\u0130\u015fletmeyi ar\u015fivle',
+        archiveDescription:
+          '\u0130\u015fletmeyi panelinizden gizler ve \u00f6deme i\u015flemlerini durdurur. Verilerine art\u0131k eri\u015femezsiniz.',
+        conditionsNote:
+          'T\u00fcm ko\u015fullar kar\u015f\u0131lan\u0131yor. Canl\u0131 veritaban\u0131 kontrolleri production \u00f6ncesinde ba\u011flanacak.',
+        conditionsMet: 'T\u00fcm ko\u015fullar kar\u015fland\u0131',
+        conditionsNotMet: 'Baz\u0131 ko\u015fullar kar\u015flanmad\u0131',
+        seeDetails: 'Ko\u015fullar\u0131 g\u00f6r',
+        hideDetails: 'Ko\u015fullar\u0131 gizle',
+        confirmTitle: '{{name}} i\u015fletmesini ar\u015fivlemek istiyor musunuz?',
+        confirmDescription:
+          'Ar\u015fivleme, i\u015fletmenin yeni \u00f6deme kabul etmesini durdurur, aktif panelinizden kald\u0131r\u0131r ve i\u015flem ge\u00e7mi\u015fi ile kay\u0131tlar\u0131na eri\u015fimi keser.',
+        irreversible: '\u0130\u015fletme ar\u015fivlendikten sonra geri y\u00fcklenemez.',
+        continue: 'Devam et',
+        otpTitle: 'E-posta ile do\u011frulay\u0131n',
+        otpDescription:
+          '{{email}} adresine g\u00f6nderilen alt\u0131 haneli kodu girin. Kod 10 dakika ge\u00e7erlidir.',
+        otpInputLabel: '\u0130\u015fletme ar\u015fivleme do\u011frulama kodu',
+        otpSent: 'Do\u011frulama kodu g\u00f6nderildi.',
+        confirmArchive: '\u0130\u015fletmeyi ar\u015fivle',
+        otpInvalid: 'Do\u011frulama kodu ge\u00e7ersiz.',
+        otpExpired: 'Do\u011frulama kodunun s\u00fcresi doldu. Yeni kod isteyin.',
+        otpTooManyAttempts:
+          'Fazla say\u0131da hatal\u0131 deneme yap\u0131ld\u0131. Yeni kod isteyin.',
+        otpRateLimited: 'Yeni kod istemeden \u00f6nce bir dakika bekleyin.',
+        otpMailNotConfigured:
+          'E-posta g\u00f6nderimi hen\u00fcz yap\u0131land\u0131r\u0131lmad\u0131.',
+        otpMailFailed: 'Do\u011frulama e-postas\u0131 g\u00f6nderilemedi. Yeniden deneyin.',
+        otpEmailUnavailable: 'Hesab\u0131n\u0131zda birincil e-posta adresi yok.',
+        archived: '\u0130\u015fletme ba\u015far\u0131yla ar\u015fivlendi.',
+        lastBusiness: 'Hesab\u0131n\u0131zdaki son i\u015fletme ar\u015fivlenemez.',
+        activeBrands:
+          'Bu i\u015fletmeyi ar\u015fivlemeden \u00f6nce t\u00fcm ikincil markalar\u0131 ar\u015fivleyin veya ta\u015f\u0131y\u0131n.',
+        conditions: {
+          noRecentPayments: 'Son 180 g\u00fcnde \u00f6deme yok',
+          zeroWalletBalances: 'T\u00fcm c\u00fczdan bakiyeleri s\u0131f\u0131r',
+          noPayoutsInProgress: 'Devam eden \u00f6deme aktar\u0131m\u0131 yok',
+          noOpenDisputes: 'A\u00e7\u0131k itiraz yok',
+          noPendingRefunds: 'Bekleyen iade yok',
+          noLiveSubscriptions: 'Aktif abonelik yok',
+          zeroCustomerBalances: 'T\u00fcm m\u00fc\u015fteri bakiyeleri s\u0131f\u0131r',
+          noSecondaryBrands: 'Aktif ikincil marka yok'
+        }
+      },
+      ppp: {
+        title: '\u00dclke fiyatlar\u0131',
+        description:
+          'Her \u00fclkede uygulanacak y\u00fczdeyi ayarlay\u0131n. Bu fiyatlar Sat\u0131n alma g\u00fcc\u00fc paritesi etkin \u00fcr\u00fcnlere uygulan\u0131r.',
+        search: '\u00dclke veya kod ara',
+        country: '\u00dclke',
+        percentage: 'Y\u00fczdeniz',
+        price: 'Fiyat\u0131n\u0131z',
+        examplePrice: '\u00d6rnek \u00fcr\u00fcn fiyat\u0131',
+        save: 'De\u011fi\u015fiklikleri kaydet',
+        reset: 'T\u00fcm\u00fcn\u00fc s\u0131f\u0131rla',
+        empty: '\u00dclke bulunamad\u0131.',
+        configured: '{{count}} \u00fclke i\u00e7in fiyat ayar\u0131'
+      },
+      charm: {
+        title: 'Cazip fiyatland\u0131rmay\u0131 ayarla',
+        description:
+          '\u00d6deme ekran\u0131nda her fiyat aral\u0131\u011f\u0131n\u0131n nas\u0131l yuvarlanaca\u011f\u0131n\u0131 se\u00e7in.',
+        roundingType: 'Yuvarlama t\u00fcr\u00fc',
+        nearest: 'En yak\u0131n',
+        floor: 'A\u015fa\u011f\u0131',
+        ceiling: 'Yukar\u0131',
+        whole: 'Tam say\u0131',
+        range: 'Aral\u0131k',
+        roundingStep: 'Yuvarlama ad\u0131m\u0131',
+        roundingStepLimit:
+          'Bu aral\u0131k i\u00e7in {{max}} veya daha d\u00fc\u015f\u00fck bir yuvarlama ad\u0131m\u0131 kullan\u0131n.',
+        roundingStepMinimum: 'En az 1 yuvarlama ad\u0131m\u0131 kullan\u0131n.',
+        preview: 'Dene',
+        previewAmount: '\u00d6rnek tutar',
+        save: 'De\u011fi\u015fiklikleri kaydet'
+      }
     },
     personal: {
       title: 'Kişisel bilgiler',
@@ -479,6 +875,7 @@ export const tr = {
   },
   orgSwitcher: {
     loading: 'İşletme',
+    switching: 'Seçili işletme {{name}} olarak değiştiriliyor...',
     organizations: 'İşletmeler',
     createOrganization: 'İşletme oluştur',
     getStarted: 'Başlayın',

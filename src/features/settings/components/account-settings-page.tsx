@@ -9,10 +9,16 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EditPersonalDetailsSheet } from './edit-personal-details-sheet';
 import { LocalTotpManager } from './local-totp-manager';
+import { BusinessSettingsPanel } from './business-settings-panel';
+import { SubscriptionSettingsPanel } from './subscription-settings-panel';
+import { PaymentMethodsSettingsPanel } from './payment-methods-settings-panel';
+import { CommunicationSettingsPanel } from './communication-settings-panel';
 import { useI18n } from '@/i18n/provider';
 import { useClerk, useUser } from '@clerk/nextjs';
+import { parseAsStringEnum, useQueryState } from 'nuqs';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type React from 'react';
 import { toast } from 'sonner';
 
 const SETTING_TABS = [
@@ -75,16 +81,21 @@ function CopyableField({
 
 export default function AccountSettingsPage({
   initialPhoneNumber,
-  localTotpEnabled
+  localTotpEnabled,
+  businessSettings,
+  canManageBusiness
 }: {
   initialPhoneNumber: string | null;
   localTotpEnabled: boolean;
+  businessSettings: React.ComponentProps<typeof BusinessSettingsPanel>['initialSettings'];
+  canManageBusiness: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const { signOut } = useClerk();
   const { isLoaded, user } = useUser();
-  const [activeTab, setActiveTab] = useState<SettingTab>('account');
+  const [tabParam, setTabParam] = useQueryState('tab', parseAsStringEnum([...SETTING_TABS]));
+  const activeTab = tabParam ?? 'account';
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber);
   const [isStartingPasswordReset, setIsStartingPasswordReset] = useState(false);
 
@@ -112,7 +123,7 @@ export default function AccountSettingsPage({
         <p className='text-muted-foreground text-sm'>{t('settings.description')}</p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as SettingTab)}>
+      <Tabs value={activeTab} onValueChange={(value) => void setTabParam(value as SettingTab)}>
         <TabsList
           variant='line'
           className='mb-6 flex h-auto w-full justify-start gap-5 overflow-x-auto border-b px-0 pb-2'
@@ -234,7 +245,49 @@ export default function AccountSettingsPage({
           </Card>
         </TabsContent>
 
-        {SETTING_TABS.filter((tab) => tab !== 'account').map((tab) => (
+        <TabsContent value='business'>
+          <BusinessSettingsPanel initialSettings={businessSettings} canManage={canManageBusiness} />
+        </TabsContent>
+
+        <TabsContent value='subscriptions'>
+          <SubscriptionSettingsPanel
+            canManage={canManageBusiness}
+            initialSettings={{
+              allowMultipleSubscriptions: businessSettings.allowMultipleSubscriptions,
+              preventTrialMisuse: businessSettings.preventTrialMisuse,
+              allowSubscriptionUpdates: businessSettings.allowSubscriptionUpdates,
+              collectPlanChangeByPaymentLink: businessSettings.collectPlanChangeByPaymentLink,
+              allowImmediateCancellation: businessSettings.allowImmediateCancellation,
+              allowCancellationAtNextBillingDate:
+                businessSettings.allowCancellationAtNextBillingDate,
+              allowSubscriptionPause: businessSettings.allowSubscriptionPause,
+              billUsageAtPause: businessSettings.billUsageAtPause,
+              subscriptionGracePeriod: businessSettings.subscriptionGracePeriod
+            }}
+          />
+        </TabsContent>
+
+        <TabsContent value='paymentMethods'>
+          <PaymentMethodsSettingsPanel
+            initialMethods={businessSettings.paymentMethods}
+            canManage={canManageBusiness}
+          />
+        </TabsContent>
+        <TabsContent value='communication'>
+          <CommunicationSettingsPanel
+            ownerEmail={email}
+            initialRecipients={businessSettings.communicationRecipients}
+          />
+        </TabsContent>
+
+        {SETTING_TABS.filter(
+          (tab) =>
+            tab !== 'account' &&
+            tab !== 'business' &&
+            tab !== 'subscriptions' &&
+            tab !== 'paymentMethods' &&
+            tab !== 'communication'
+        ).map((tab) => (
           <TabsContent key={tab} value={tab}>
             <Card className='border-dashed'>
               <CardContent className='py-14 text-center'>

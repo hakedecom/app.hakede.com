@@ -243,9 +243,373 @@ export const en = {
       promotions: 'Promotions',
       byop: 'BYOP'
     },
+    subscriptions: {
+      title: 'Subscription settings',
+      description:
+        'Control subscription behavior, including customer plan changes and cancellations.',
+      items: {
+        allowMultipleSubscriptions: {
+          title: 'Allow multiple subscriptions',
+          description: 'Let a customer hold more than one active subscription at a time.'
+        },
+        preventTrialMisuse: {
+          title: 'Prevent trial misuse',
+          description: 'Block customers from claiming a free trial more than once.'
+        },
+        allowSubscriptionUpdates: {
+          title: 'Allow subscription updates',
+          description:
+            'Let customers upgrade or downgrade their subscription from the customer portal.'
+        },
+        collectPlanChangeByPaymentLink: {
+          title: 'Collect plan change payments by payment link',
+          description:
+            'Send customers to checkout for an upgrade instead of charging their saved payment method.'
+        },
+        allowImmediateCancellation: {
+          title: 'Allow immediate cancellation',
+          description: 'Let customers end their subscription and lose access straight away.'
+        },
+        allowCancellationAtNextBillingDate: {
+          title: 'Allow cancellation at next billing date',
+          description: 'Let customers cancel at the end of the period they have already paid for.'
+        },
+        allowSubscriptionPause: {
+          title: 'Allow subscription pause',
+          description: 'Let customers pause and resume their subscription from the customer portal.'
+        },
+        billUsageAtPause: {
+          title: 'Bill usage at pause',
+          description: 'Bill a usage-based subscription for its owed usage when it is paused.'
+        },
+        subscriptionGracePeriod: {
+          title: 'Subscription grace period',
+          description:
+            'Keep subscription benefits active for a short time after a payment is missed.'
+        }
+      }
+    },
+    communication: {
+      title: 'Communication settings',
+      description: 'Manage customer emails and recipient notification preferences.',
+      saved: 'Notification preferences saved.',
+      saveFailed: 'Notification preferences could not be saved.',
+      invalidEmail: 'Enter a valid email address.',
+      duplicateEmail: 'This email address has already been added.',
+      emailPlaceholder: 'name@example.com',
+      addEmail: 'Add email',
+      removeEmail: 'Remove email',
+      enableAll: 'Enable all',
+      disableAll: 'Disable all',
+      customerEmails: {
+        title: 'Customer emails',
+        description: 'Configure which emails are sent to your customers.'
+      },
+      yourEmails: {
+        title: 'Your emails',
+        description: 'Configure notifications separately for each recipient email.'
+      },
+      customerEvents: {
+        paymentSucceeded: {
+          title: 'Payment Succeeded',
+          description: 'Send email to customers when their payment succeeds.'
+        },
+        subscriptionPlanChanged: {
+          title: 'Subscription Plan Changed',
+          description: 'Send email to customers when their subscription plan changes.'
+        },
+        licenseKeyCreated: {
+          title: 'License Key Created',
+          description: 'Send email to customers when a license key is created for them.'
+        },
+        refundSuccessful: {
+          title: 'Refund Successful',
+          description: 'Send email to customers when their refund is successfully processed.'
+        },
+        subscriptionTrialEnding: {
+          title: 'Subscription Trial Ending',
+          description: 'Send email to customers when their subscription trial is about to end.'
+        },
+        subscriptionCancelled: {
+          title: 'Subscription Cancelled',
+          description: 'Send email to customers when their subscription is cancelled immediately.'
+        },
+        subscriptionSetToCancel: {
+          title: 'Subscription Set to Cancel',
+          description:
+            'Send email to customers when their subscription is scheduled to cancel at the next billing date.'
+        },
+        upcomingRenewalReminder: {
+          title: 'Upcoming Renewal Reminder',
+          description: 'Send a reminder email to customers before their subscription renews.'
+        },
+        paymentFailed: {
+          title: 'Payment Failed',
+          description: 'Send email to customers when their payment fails.'
+        },
+        subscriptionRenewalFailed: {
+          title: 'Subscription Renewal Failed',
+          description: 'Send email to customers when their subscription renewal payment fails.'
+        }
+      },
+      recipientGroups: {
+        payments: { title: 'Payments' },
+        payouts: { title: 'Payouts' },
+        refunds: { title: 'Refunds' },
+        subscriptions: { title: 'Subscriptions' },
+        disputes: { title: 'Disputes' }
+      },
+      recipientEvents: {
+        paymentFailed: {
+          title: 'Payment Failed',
+          description: 'Notifies when a payment attempt fails.'
+        },
+        paymentReceived: {
+          title: 'Payment Received',
+          description: 'Notifies when a payment is successfully processed.'
+        },
+        payoutFailed: {
+          title: 'Payout Failed',
+          description: 'Notifies when a payout attempt fails.'
+        },
+        payoutInProgress: {
+          title: 'Payout In Progress',
+          description: 'Notifies when a payout is being processed.'
+        },
+        payoutInitiated: {
+          title: 'Payout Initiated',
+          description: 'Notifies when a payout is initiated to your bank account.'
+        },
+        payoutOnHold: {
+          title: 'Payout On Hold',
+          description: 'Notifies if a payout is paused or under review.'
+        },
+        payoutProcessed: {
+          title: 'Payout Processed',
+          description: 'Notifies when a payout completes successfully.'
+        },
+        refundCompleted: {
+          title: 'Refund Completed',
+          description: 'Notifies when a refund is completed.'
+        },
+        refundFailed: { title: 'Refund Failed', description: 'Notifies when a refund fails.' },
+        subscriptionStarted: {
+          title: 'Subscription Started',
+          description: 'Notifies when a subscription is started.'
+        },
+        disputeCreated: {
+          title: 'Dispute Created',
+          description: 'Notifies when a dispute is opened.'
+        },
+        disputeChallenged: {
+          title: 'Dispute Challenged',
+          description: 'Notifies when a dispute is challenged.'
+        },
+        disputeWon: { title: 'Dispute Won', description: 'Notifies when a dispute is won.' },
+        disputeLost: { title: 'Dispute Lost', description: 'Notifies when a dispute is lost.' }
+      }
+    },
+    paymentMethods: {
+      title: 'Payment methods settings',
+      description:
+        'Enable or disable payment methods and filter the options supported at checkout.',
+      search: 'Search payment methods...',
+      filters: 'Filters',
+      method: 'Payment method',
+      status: 'Status',
+      type: 'Type',
+      popularIn: 'Popular in',
+      enabled: 'Enabled',
+      disabled: 'Disabled',
+      enabledOnly: 'Enabled only',
+      empty: 'No payment methods match these filters.',
+      toggle: 'Toggle {method}',
+      types: {
+        card: 'Card',
+        wallet: 'Wallet',
+        bankTransfer: 'Bank transfer',
+        bankDebit: 'Bank debit',
+        bnpl: 'Buy now, pay later',
+        crypto: 'Crypto'
+      },
+      regions: {
+        global: 'Global',
+        us: 'US',
+        uk: 'UK',
+        eu: 'EU',
+        au: 'Australia',
+        nz: 'New Zealand',
+        ca: 'Canada',
+        jp: 'Japan',
+        belgium: 'Belgium',
+        germany: 'Germany',
+        austria: 'Austria',
+        sweden: 'Sweden',
+        poland: 'Poland',
+        netherlands: 'Netherlands',
+        southKorea: 'South Korea',
+        portugal: 'Portugal',
+        brazil: 'Brazil',
+        italy: 'Italy',
+        india: 'India',
+        china: 'China'
+      }
+    },
     account: {
       title: 'Account settings',
       description: 'Update your profile details and strengthen account security.'
+    },
+    business: {
+      title: 'Business settings',
+      description:
+        'Manage checkout behavior, pricing, tracking IDs, and customer portal preferences.',
+      payment: 'Checkout and pricing',
+      tracking: 'Analytics and tracking',
+      localization: 'Time localization',
+      adaptiveCurrency: 'Adaptive Currency',
+      adaptiveCurrencyDescription: "Show local checkout prices based on each customer's region.",
+      adaptiveCurrencyFeesInclusive: 'Adaptive Currency Fees Inclusive',
+      adaptiveCurrencyFeesInclusiveDescription:
+        'Absorb FX conversion fees instead of adding them to the customer total.',
+      purchasingPowerParity: 'Purchasing Power Parity',
+      purchasingPowerParityDescription: 'Adjust prices by country based on local affordability.',
+      charmPricing: 'Charm Pricing',
+      charmPricingDescription: 'Round prices to cleaner, more appealing numbers.',
+      threeDSecure: '3D Secure',
+      threeDSecureDescription: 'Require issuer verification for every card transaction.',
+      visaRapidDispute: 'Visa Rapid Dispute Resolution',
+      visaRapidDisputeDescription:
+        'Automatically refund qualifying Visa disputes before they become chargebacks.',
+      visaThreshold: 'Dispute threshold (USD)',
+      googleAnalytics: 'Google Analytics',
+      googleAnalyticsDescription:
+        'Track sessions, conversions, and funnel performance on checkout.',
+      googleTagManager: 'Google Tag Manager',
+      googleTagManagerDescription: 'Manage analytics and marketing tags without redeploying.',
+      metaPixel: 'Meta Pixel',
+      metaPixelDescription: 'Send checkout events to Meta for attribution and audiences.',
+      customerPortalReturnUrl: 'Customer Portal Return URL',
+      customerPortalReturnUrlDescription:
+        'Where customers go after leaving the hosted customer portal.',
+      timezone: 'Timezone',
+      timezoneDescription: 'Used for dates and times throughout your business dashboard.',
+      save: 'Save',
+      edit: 'Edit',
+      saved: 'Business setting saved.',
+      saveFailed: 'This business setting could not be saved.',
+      noPermission: 'Only business administrators can change these settings.',
+      info: 'Business info',
+      infoDescription: 'Your business identity and checkout settings are managed here.',
+      businessId: 'Business ID',
+      brands: 'Brands',
+      brandsDescription: "Brands share this business's approved compliance and payout profile.",
+      primaryBrand: 'Primary brand',
+      secondaryBrands: 'Secondary brands',
+      noSecondaryBrands: 'No secondary brands yet.',
+      addBusinessOrBrand: 'Add business or brand',
+      addBrand: 'Add new brand',
+      addBrandDescription:
+        'Create a separate customer-facing identity under this approved business.',
+      addBusiness: 'Add new business',
+      addBusinessDescription: 'Create an independent business with its own compliance and payouts.',
+      brandDetails: 'Enter details for new brand',
+      businessDetails: 'Enter details for new business',
+      brandName: 'Brand name',
+      businessName: 'Business name',
+      supportEmail: 'Support email',
+      brandDescription: 'Brand description',
+      brandLogo: 'Brand logo',
+      selectLogo: 'Select a logo',
+      logoHint: 'PNG, JPEG, or WebP. Maximum 5 MB.',
+      brandRequiresApproval: 'Brands can only be added to an approved business.',
+      created: 'Created successfully.',
+      updated: 'Brand updated successfully.',
+      editPrimaryBrand: 'Edit primary brand',
+      editBrand: 'Edit brand details',
+      primaryBrandNote: 'This brand is automatically created from your business details.',
+      brandId: 'Brand ID',
+      archiveBrand: 'Archive brand',
+      archiveBrandTitle: 'Want to archive {{name}}?',
+      archiveBrandDescription:
+        "Before archiving, choose where to move this brand's products, live subscriptions, and collections.",
+      moveProductsTo: 'Move products to',
+      selectBrand: 'Select a brand',
+      moveAndArchive: 'Move & archive',
+      brandArchived: 'Brand archived successfully.',
+      archive: {
+        title: 'Danger zone',
+        description: 'Actions here are irreversible. Proceed with caution.',
+        archiveBusiness: 'Archive business',
+        archiveDescription:
+          'Hide this business from your dashboard and stop it from processing payments. You will no longer be able to access its data.',
+        conditionsNote:
+          'All conditions are met. Live database checks will be connected before production.',
+        conditionsMet: 'All conditions met',
+        conditionsNotMet: 'Some conditions are not met',
+        seeDetails: 'See details',
+        hideDetails: 'Hide details',
+        confirmTitle: 'Want to archive {{name}}?',
+        confirmDescription:
+          'Archiving stops this business from accepting new payments, removes it from your active dashboard, and cuts off access to its transaction history and records.',
+        irreversible: 'The business cannot be restored once archived.',
+        continue: 'Continue',
+        otpTitle: 'Confirm by email',
+        otpDescription:
+          'Enter the six-digit code sent to {{email}}. The code expires in 10 minutes.',
+        otpInputLabel: 'Business archive verification code',
+        otpSent: 'Verification code sent.',
+        confirmArchive: 'Archive business',
+        otpInvalid: 'The verification code is invalid.',
+        otpExpired: 'The verification code has expired. Request a new one.',
+        otpTooManyAttempts: 'Too many invalid attempts. Request a new code.',
+        otpRateLimited: 'Please wait one minute before requesting another code.',
+        otpMailNotConfigured: 'Email delivery is not configured yet.',
+        otpMailFailed: 'The verification email could not be sent. Try again.',
+        otpEmailUnavailable: 'Your account does not have a primary email address.',
+        archived: 'Business archived successfully.',
+        lastBusiness: 'Your last remaining business cannot be archived.',
+        activeBrands: 'Archive or move all secondary brands before archiving this business.',
+        conditions: {
+          noRecentPayments: 'No payments in the last 180 days',
+          zeroWalletBalances: 'All wallet balances are zero',
+          noPayoutsInProgress: 'No payouts in progress',
+          noOpenDisputes: 'No open disputes',
+          noPendingRefunds: 'No pending refunds',
+          noLiveSubscriptions: 'No live subscriptions',
+          zeroCustomerBalances: 'All customer balances are zero',
+          noSecondaryBrands: 'No active secondary brands'
+        }
+      },
+      ppp: {
+        title: 'Country prices',
+        description:
+          'Set the percentage charged in each country. These prices apply to products with Purchasing Power Parity enabled.',
+        search: 'Search countries or codes',
+        country: 'Country',
+        percentage: 'Your %',
+        price: 'Your price',
+        examplePrice: 'Example product price',
+        save: 'Save changes',
+        reset: 'Reset all',
+        empty: 'No countries found.',
+        configured: '{{count}} country overrides'
+      },
+      charm: {
+        title: 'Set up Charm Pricing',
+        description: 'Choose how each price range rounds at checkout.',
+        roundingType: 'Rounding type',
+        nearest: 'Nearest',
+        floor: 'Floor',
+        ceiling: 'Ceiling',
+        whole: 'Whole',
+        range: 'Range',
+        roundingStep: 'Rounding step',
+        roundingStepLimit: 'Use a rounding step of {{max}} or less for this range.',
+        roundingStepMinimum: 'Use a rounding step of at least 1.',
+        preview: 'Try it',
+        previewAmount: 'Example amount',
+        save: 'Save changes'
+      }
     },
     personal: {
       title: 'Personal details',
@@ -465,6 +829,7 @@ export const en = {
   },
   orgSwitcher: {
     loading: 'Loading...',
+    switching: 'Switching the selected business to {{name}}...',
     organizations: 'Organizations',
     createOrganization: 'Create organization',
     getStarted: 'Get started',
