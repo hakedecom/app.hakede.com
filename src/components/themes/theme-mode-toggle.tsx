@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useTheme } from 'next-themes';
+import { useTheme } from './theme-provider';
 import { Icons } from '@/components/icons';
 import { Kbd } from '@/components/ui/kbd';
 import { Button } from '@/components/ui/button';

@@ -66,23 +66,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={locale} suppressHydrationWarning data-theme={themeToApply}>
-      <head>
-        <script
-          id='theme-bootstrap'
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (!('theme' in localStorage)) {
-                  localStorage.theme = 'light'
-                }
-                if (localStorage.theme === 'dark') {
-                  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '${META_THEME_COLORS.dark}')
-                }
-              } catch (_) {}
-            `
-          }}
-        />
-      </head>
       <body
         className={cn(
           'bg-background overflow-x-hidden overscroll-none font-sans antialiased',
