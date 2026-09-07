@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { and, eq } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
 import { db } from './index';
 import { businesses, businessMembers, users } from './schema';
 
@@ -29,6 +30,16 @@ interface UpsertBusinessMembershipParams {
   clerkUserId: string;
   clerkOrgId: string;
   role?: string | null;
+}
+
+function generateBusinessPublicId() {
+  let entropy = '';
+  while (entropy.length < 20) {
+    entropy += randomBytes(16)
+      .toString('base64url')
+      .replace(/[^a-zA-Z0-9]/g, '');
+  }
+  return `bus_${entropy.slice(0, 20)}`;
 }
 
 export async function upsertUserRecord(params: string | UpsertUserParams) {
@@ -79,6 +90,7 @@ export async function upsertBusinessRecord(params: UpsertBusinessParams) {
     .insert(businesses)
     .values({
       clerkId: params.clerkId,
+      publicId: generateBusinessPublicId(),
       businessType: params.businessType ?? null,
       websiteUrl: params.websiteUrl ?? null,
       productCategory: params.productCategory ?? null,

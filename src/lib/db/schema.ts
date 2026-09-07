@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   date,
   pgEnum,
   pgTable,
@@ -252,14 +253,168 @@ export const businesses = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     clerkId: varchar('clerk_id', { length: 255 }).notNull(),
+    // Stable support-facing ID. Never expose the internal UUID or Clerk organization ID.
+    publicId: varchar('public_id', { length: 24 }).notNull(),
     businessType: varchar('business_type', { length: 32 }),
     websiteUrl: text('website_url'),
     productCategory: varchar('product_category', { length: 255 }),
     countryCode: varchar('country_code', { length: 2 }),
+    primaryBrandSupportEmail: varchar('primary_brand_support_email', { length: 255 }),
+    primaryBrandDescription: text('primary_brand_description'),
+    primaryBrandLogoDataUrl: text('primary_brand_logo_data_url'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
-  (table) => [uniqueIndex('businesses_clerk_id_idx').on(table.clerkId)]
+  (table) => [
+    uniqueIndex('businesses_clerk_id_idx').on(table.clerkId),
+    uniqueIndex('businesses_public_id_idx').on(table.publicId)
+  ]
+);
+
+/** Checkout, pricing, analytics, and portal preferences scoped to one business. */
+export const businessCheckoutSettings = pgTable('business_checkout_settings', {
+  businessId: uuid('business_id')
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: 'cascade' }),
+  adaptiveCurrencyEnabled: boolean('adaptive_currency_enabled').notNull().default(false),
+  adaptiveCurrencyFeesInclusive: boolean('adaptive_currency_fees_inclusive')
+    .notNull()
+    .default(false),
+  charmPricingEnabled: boolean('charm_pricing_enabled').notNull().default(false),
+  charmPricingMode: varchar('charm_pricing_mode', { length: 16 }).notNull().default('nearest'),
+  charmPricingSteps: jsonb('charm_pricing_steps')
+    .$type<Record<string, number>>()
+    .notNull()
+    .default({ '1-9': 1, '10-99': 10, '100-999': 100, '1000-9999': 1000, '10000+': 10000 }),
+  threeDSecureEnabled: boolean('three_d_secure_enabled').notNull().default(false),
+  visaRapidDisputeResolutionEnabled: boolean('visa_rapid_dispute_resolution_enabled')
+    .notNull()
+    .default(false),
+  visaRapidDisputeThresholdCents: integer('visa_rapid_dispute_threshold_cents')
+    .notNull()
+    .default(10000),
+  googleAnalyticsEnabled: boolean('google_analytics_enabled').notNull().default(false),
+  googleAnalyticsMeasurementId: varchar('google_analytics_measurement_id', { length: 32 }),
+  googleTagManagerEnabled: boolean('google_tag_manager_enabled').notNull().default(false),
+  googleTagManagerContainerId: varchar('google_tag_manager_container_id', { length: 32 }),
+  metaPixelEnabled: boolean('meta_pixel_enabled').notNull().default(false),
+  metaPixelId: varchar('meta_pixel_id', { length: 32 }),
+  customerPortalReturnUrl: text('customer_portal_return_url'),
+  allowMultipleSubscriptions: boolean('allow_multiple_subscriptions').notNull().default(true),
+  preventTrialMisuse: boolean('prevent_trial_misuse').notNull().default(false),
+  allowSubscriptionUpdates: boolean('allow_subscription_updates').notNull().default(false),
+  collectPlanChangeByPaymentLink: boolean('collect_plan_change_by_payment_link')
+    .notNull()
+    .default(false),
+  allowImmediateCancellation: boolean('allow_immediate_cancellation').notNull().default(true),
+  allowCancellationAtNextBillingDate: boolean('allow_cancellation_at_next_billing_date')
+    .notNull()
+    .default(true),
+  allowSubscriptionPause: boolean('allow_subscription_pause').notNull().default(false),
+  billUsageAtPause: boolean('bill_usage_at_pause').notNull().default(true),
+  subscriptionGracePeriod: boolean('subscription_grace_period').notNull().default(false),
+  timezone: varchar('timezone', { length: 64 }).notNull().default('Europe/Istanbul'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** Country-specific price percentages; a missing row means the default 100%. */
+export const businessPppPrices = pgTable(
+  'business_ppp_prices',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    countryCode: varchar('country_code', { length: 2 }).notNull(),
+    percentage: integer('percentage').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('business_ppp_prices_business_country_idx').on(table.businessId, table.countryCode),
+    index('business_ppp_prices_business_id_idx').on(table.businessId)
+  ]
+);
+
+/** Explicit method overrides; methods without a row remain enabled by default. */
+export const businessPaymentMethods = pgTable(
+  'business_payment_methods',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    methodId: varchar('method_id', { length: 64 }).notNull(),
+    enabled: boolean('enabled').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    uniqueIndex('business_payment_methods_business_method_idx').on(
+      table.businessId,
+      table.methodId
+    ),
+    index('business_payment_methods_business_id_idx').on(table.businessId)
+  ]
+);
+
+/** Email notification recipients and per-recipient event preferences for a business. */
+export const businessCommunicationSettings = pgTable('business_communication_settings', {
+  businessId: uuid('business_id')
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: 'cascade' }),
+  recipients: jsonb('recipients')
+    .$type<Array<{ email: string; events: Record<string, boolean> }>>()
+    .notNull()
+    .default([]),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** Secondary customer-facing identities that share the parent business's compliance and payouts. */
+export const businessBrands = pgTable(
+  'business_brands',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    clerkOrgId: varchar('clerk_org_id', { length: 255 }),
+    name: varchar('name', { length: 120 }).notNull(),
+    supportEmail: varchar('support_email', { length: 255 }),
+    description: text('description'),
+    websiteUrl: text('website_url'),
+    logoDataUrl: text('logo_data_url'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index('business_brands_business_id_idx').on(table.businessId),
+    uniqueIndex('business_brands_clerk_org_id_idx').on(table.clerkOrgId)
+  ]
+);
+
+/** One-time email challenges required before a primary business is archived. */
+export const businessArchiveOtpChallenges = pgTable(
+  'business_archive_otp_challenges',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    clerkUserId: varchar('clerk_user_id', { length: 255 }).notNull(),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    index('business_archive_otp_challenges_lookup_idx').on(
+      table.businessId,
+      table.clerkUserId,
+      table.createdAt
+    ),
+    index('business_archive_otp_challenges_expires_at_idx').on(table.expiresAt)
+  ]
 );
 
 export const businessMembers = pgTable(
