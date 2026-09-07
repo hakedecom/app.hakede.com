@@ -4,6 +4,7 @@ const DEFAULT_RETENTION_HOURS = 72;
 const DEFAULT_INTERVAL_MINUTES = 360;
 const MAX_RETENTION_HOURS = 24 * 365;
 const MAX_INTERVAL_MINUTES = 24 * 60;
+const CLEANUP_BATCH_SIZE = 250;
 
 interface CleanerOptions {
   dryRun: boolean;
@@ -99,19 +100,17 @@ async function main(): Promise<void> {
     const cutoff = new Date(Date.now() - retentionHours * 60 * 60 * 1000);
 
     try {
-      const result = options.dryRun
-        ? await sql<{ count: string }[]>`
+      const affectedRows = options.dryRun
+        ? Number(
+            (
+              await sql<{ count: string }[]>`
             select count(*)::text as count
             from auth_rate_limits
             where window_started_at < ${cutoff}
           `
-        : await sql`
-            delete from auth_rate_limits
-            where window_started_at < ${cutoff}
-          `;
-      const affectedRows = options.dryRun
-        ? Number((result as { count: string }[])[0]?.count ?? '0')
-        : result.count;
+            )[0]?.count ?? '0'
+          )
+        : await deleteExpiredRowsInBatches(sql, cutoff);
 
       log({
         affectedRows,
@@ -152,6 +151,29 @@ async function main(): Promise<void> {
       continue;
     }
     return;
+  }
+}
+
+async function deleteExpiredRowsInBatches(sql: postgres.Sql, cutoff: Date): Promise<number> {
+  let affectedRows = 0;
+
+  for (;;) {
+    // Bounded deletes avoid a hosted Postgres statement timeout on an accumulated table.
+    const result = await sql`
+      with expired_rows as (
+        select ctid
+        from auth_rate_limits
+        where window_started_at < ${cutoff}
+        order by window_started_at
+        limit ${CLEANUP_BATCH_SIZE}
+      )
+      delete from auth_rate_limits
+      using expired_rows
+      where auth_rate_limits.ctid = expired_rows.ctid
+    `;
+
+    affectedRows += result.count;
+    if (result.count < CLEANUP_BATCH_SIZE) return affectedRows;
   }
 }
 

@@ -1,13 +1,51 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs';
+import { networkInterfaces } from 'node:os';
 
 const isSentryDisabled = process.env.NEXT_PUBLIC_SENTRY_DISABLED === 'true';
 const hasSentryDsn = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim());
 const isSentryEnabled = !isSentryDisabled && hasSentryDsn;
 
+function getConfiguredOrigins(): string[] {
+  const configured = process.env.NEXT_SERVER_ACTIONS_ALLOWED_ORIGINS?.split(',') ?? [];
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+  if (appUrl) {
+    try {
+      configured.push(new URL(appUrl).host);
+    } catch {
+      // Ignore malformed optional URLs rather than failing application startup.
+    }
+  }
+
+  return configured.map((origin) => origin.trim()).filter(Boolean);
+}
+
+function getLocalDevelopmentOrigins(): string[] {
+  if (process.env.NODE_ENV !== 'development') return [];
+
+  const localAddresses = Object.values(networkInterfaces())
+    .flatMap((addresses) => addresses ?? [])
+    .filter((address) => address.family === 'IPv4' && !address.internal)
+    .map((address) => `${address.address}:3000`);
+
+  return ['localhost:3000', '127.0.0.1:3000', ...localAddresses];
+}
+
+const localDevelopmentOrigins = getLocalDevelopmentOrigins();
+const serverActionAllowedOrigins = [
+  ...new Set([...getConfiguredOrigins(), ...localDevelopmentOrigins])
+];
+
 // Define the base Next.js configuration
 const baseConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === 'true' ? 'standalone' : undefined,
+  allowedDevOrigins: localDevelopmentOrigins,
+  experimental: {
+    serverActions: {
+      allowedOrigins: serverActionAllowedOrigins
+    }
+  },
   images: {
     remotePatterns: [
       {
