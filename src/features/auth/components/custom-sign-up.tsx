@@ -259,10 +259,7 @@ export function CustomSignUp() {
                     className='h-10'
                   />
                 </label>
-                <div
-                  id='clerk-captcha'
-                  className='flex min-h-[65px] w-full items-center justify-center'
-                />
+                <div id='clerk-captcha' className='flex w-full items-center justify-center' />
                 <LoadingButton
                   type='submit'
                   size='lg'

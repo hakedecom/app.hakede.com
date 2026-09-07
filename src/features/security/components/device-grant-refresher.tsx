@@ -18,6 +18,7 @@ export function DeviceGrantRefresher() {
       }
     }
 
+    void refresh();
     const interval = window.setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
     return () => {
       cancelled = true;

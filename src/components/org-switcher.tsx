@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useClerk } from '@clerk/nextjs';
@@ -22,6 +23,19 @@ import {
   useSidebar
 } from '@/components/ui/sidebar';
 import { useI18n } from '@/i18n/provider';
+import { AddBusinessOrBrandSheet } from '@/features/settings/components/add-business-or-brand-sheet';
+
+type SwitchOverlayState = 'hidden' | 'entering' | 'visible' | 'leaving';
+
+function waitForTransition(duration: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, duration));
+}
+
+function waitForNextPaint(): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  );
+}
 
 export interface OrgSwitcherMembership {
   id: string;
@@ -45,51 +59,72 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
   const clerk = useClerk();
   const { t } = useI18n();
   const [isSwitching, setIsSwitching] = useState(false);
+  const [switchOverlayState, setSwitchOverlayState] = useState<SwitchOverlayState>('hidden');
+  const [switchingOrganizationId, setSwitchingOrganizationId] = useState<string | null>(null);
+  const [switchingOrganizationName, setSwitchingOrganizationName] = useState('');
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'development') return;
+    if (
+      !switchingOrganizationId ||
+      currentOrgId !== switchingOrganizationId ||
+      switchOverlayState !== 'visible'
+    ) {
+      return;
+    }
 
-    console.info('[OrgSwitcher] state', {
-      activeOrganizationId: currentOrgId,
-      membershipCount: memberships.length,
-      isSwitching
-    });
-  }, [currentOrgId, isSwitching, memberships.length]);
+    // Keep the cover in place until the refreshed server layout exposes the target organization.
+    setSwitchOverlayState('leaving');
+  }, [currentOrgId, switchOverlayState, switchingOrganizationId]);
+
+  useEffect(() => {
+    if (switchOverlayState !== 'leaving') return;
+
+    const timeout = window.setTimeout(() => {
+      setSwitchOverlayState('hidden');
+      setSwitchingOrganizationId(null);
+      setIsSwitching(false);
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [switchOverlayState]);
 
   if (memberships.length === 0) {
     return (
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            size='lg'
-            onClick={() => router.push('/dashboard/workspaces')}
-            className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
-          >
-            <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
-              <Icons.add className='size-4' />
-            </div>
-            <div
-              className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 overflow-hidden opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
+      <>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size='lg'
+              onClick={() => setAddSheetOpen(true)}
+              className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
             >
-              <span className='truncate font-medium'>{t('orgSwitcher.createOrganization')}</span>
-              <span className='text-muted-foreground truncate text-xs'>
-                {t('orgSwitcher.getStarted')}
-              </span>
-            </div>
-            <Icons.chevronsUpDown
-              className={`ml-auto transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
-            />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
+              <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
+                <Icons.add className='size-4' />
+              </div>
+              <div
+                className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
+                  state === 'collapsed'
+                    ? 'invisible max-w-0 overflow-hidden opacity-0'
+                    : 'visible max-w-full opacity-100'
+                }`}
+              >
+                <span className='truncate font-medium'>{t('orgSwitcher.createOrganization')}</span>
+                <span className='text-muted-foreground truncate text-xs'>
+                  {t('orgSwitcher.getStarted')}
+                </span>
+              </div>
+              <Icons.chevronsUpDown
+                className={`ml-auto transition-all duration-200 ease-in-out ${
+                  state === 'collapsed'
+                    ? 'invisible max-w-0 opacity-0'
+                    : 'visible max-w-full opacity-100'
+                }`}
+              />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <AddBusinessOrBrandSheet open={addSheetOpen} onOpenChange={setAddSheetOpen} />
+      </>
     );
   }
 
@@ -102,146 +137,157 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
   }
 
   const handleOrganizationSwitch = async (organizationId: string) => {
-    if (organizationId === currentOrgId || isSwitching) {
-      if (process.env.NODE_ENV === 'development') {
-        console.info('[OrgSwitcher] switch skipped', {
-          activeOrganizationId: currentOrgId,
-          requestedOrganizationId: organizationId,
-          isSwitching
-        });
-      }
-      return;
-    }
+    if (organizationId === currentOrgId || isSwitching) return;
 
     try {
-      if (process.env.NODE_ENV === 'development') {
-        console.info('[OrgSwitcher] setActive requested', {
-          activeOrganizationId: currentOrgId,
-          requestedOrganizationId: organizationId
-        });
-      }
-
       setIsSwitching(true);
+      setSwitchingOrganizationId(organizationId);
+      setSwitchingOrganizationName(
+        memberships.find((membership) => membership.organization.id === organizationId)
+          ?.organization.name ?? ''
+      );
+      setSwitchOverlayState('entering');
+      await waitForNextPaint();
+      setSwitchOverlayState('visible');
+      await waitForTransition(350);
       await clerk.setActive({ organization: organizationId });
-
-      if (process.env.NODE_ENV === 'development') {
-        console.info('[OrgSwitcher] setActive resolved', {
-          activeOrganizationId: organizationId
-        });
-      }
-
       router.refresh();
     } catch (error) {
       console.error('Failed to switch organization:', error);
-    } finally {
-      setIsSwitching(false);
+      setSwitchingOrganizationId(null);
+      setSwitchOverlayState('leaving');
     }
   };
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size='lg'
-                className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
-              />
-            }
+    <>
+      {switchOverlayState !== 'hidden' &&
+        createPortal(
+          <div
+            className={`fixed inset-0 z-[2147483647] flex items-center justify-center bg-white text-zinc-950 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              switchOverlayState === 'entering'
+                ? 'translate-y-full'
+                : switchOverlayState === 'leaving'
+                  ? '-translate-y-full'
+                  : 'translate-y-0'
+            }`}
+            role='status'
+            aria-live='polite'
+            aria-label={t('orgSwitcher.switching', { name: switchingOrganizationName })}
           >
-            <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
-              {displayOrganization.hasImage && displayOrganization.imageUrl ? (
-                <Image
-                  src={displayOrganization.imageUrl}
-                  alt={displayOrganization.name}
-                  width={32}
-                  height={32}
-                  className='size-full object-cover'
+            <div className='flex flex-col items-center gap-4 text-center'>
+              <div className='flex size-12 items-center justify-center rounded-full border border-zinc-200'>
+                <Icons.spinner className='size-5 animate-spin' />
+              </div>
+              <p className='text-base font-semibold'>
+                {t('orgSwitcher.switching', { name: switchingOrganizationName })}
+              </p>
+            </div>
+          </div>,
+          document.body
+        )}
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <SidebarMenuButton
+                  size='lg'
+                  className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
                 />
-              ) : (
-                <Icons.galleryVerticalEnd className='size-4' />
-              )}
-            </div>
-            <div
-              className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 overflow-hidden opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
+              }
             >
-              <span className='truncate font-medium'>{displayOrganization.name}</span>
-              <span className='text-muted-foreground truncate text-xs'>
-                {displayMembership.role || t('orgSwitcher.organization')}
-              </span>
-            </div>
-            <Icons.chevronsUpDown
-              className={`ml-auto transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className='w-(--anchor-width) min-w-56 rounded-lg'
-            align='start'
-            side={isMobile ? 'bottom' : 'right'}
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className='text-muted-foreground text-xs'>
-                {t('orgSwitcher.organizations')}
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuGroup>
-              {memberships.map((membership, index) => {
-                const isActive = membership.organization.id === currentOrgId;
-
-                return (
-                  <DropdownMenuItem
-                    key={membership.id}
-                    onClick={() => handleOrganizationSwitch(membership.organization.id)}
-                    className='gap-2 p-2'
-                    disabled={isSwitching}
-                  >
-                    <div className='flex size-6 items-center justify-center overflow-hidden rounded-md border'>
-                      {membership.organization.hasImage && membership.organization.imageUrl ? (
-                        <Image
-                          src={membership.organization.imageUrl}
-                          alt={membership.organization.name}
-                          width={24}
-                          height={24}
-                          className='size-full object-cover'
-                        />
-                      ) : (
-                        <Icons.galleryVerticalEnd className='size-3.5 shrink-0' />
-                      )}
-                    </div>
-                    {membership.organization.name}
-                    {isActive && <Icons.check className='ml-auto size-4' />}
-                    {!isActive && <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                className='gap-2 p-2'
-                onClick={() => router.push('/dashboard/workspaces')}
+              <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
+                {displayOrganization.hasImage && displayOrganization.imageUrl ? (
+                  <Image
+                    src={displayOrganization.imageUrl}
+                    alt={displayOrganization.name}
+                    width={32}
+                    height={32}
+                    className='size-full object-cover'
+                  />
+                ) : (
+                  <Icons.galleryVerticalEnd className='size-4' />
+                )}
+              </div>
+              <div
+                className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
+                  state === 'collapsed'
+                    ? 'invisible max-w-0 overflow-hidden opacity-0'
+                    : 'visible max-w-full opacity-100'
+                }`}
               >
-                <div className='flex size-6 items-center justify-center rounded-md border bg-transparent'>
-                  <Icons.add className='size-4' />
-                </div>
-                <div className='text-muted-foreground font-medium'>
-                  {t('orgSwitcher.addOrganization')}
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+                <span className='truncate font-medium'>{displayOrganization.name}</span>
+                <span className='text-muted-foreground truncate text-xs'>
+                  {displayMembership.role || t('orgSwitcher.organization')}
+                </span>
+              </div>
+              <Icons.chevronsUpDown
+                className={`ml-auto transition-all duration-200 ease-in-out ${
+                  state === 'collapsed'
+                    ? 'invisible max-w-0 opacity-0'
+                    : 'visible max-w-full opacity-100'
+                }`}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className='w-(--anchor-width) min-w-56 rounded-lg'
+              align='start'
+              side={isMobile ? 'bottom' : 'right'}
+              sideOffset={4}
+            >
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className='text-muted-foreground text-xs'>
+                  {t('orgSwitcher.organizations')}
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuGroup>
+                {memberships.map((membership, index) => {
+                  const isActive = membership.organization.id === currentOrgId;
+
+                  return (
+                    <DropdownMenuItem
+                      key={membership.id}
+                      onClick={() => handleOrganizationSwitch(membership.organization.id)}
+                      className='gap-2 p-2'
+                      disabled={isSwitching}
+                    >
+                      <div className='flex size-6 items-center justify-center overflow-hidden rounded-md border'>
+                        {membership.organization.hasImage && membership.organization.imageUrl ? (
+                          <Image
+                            src={membership.organization.imageUrl}
+                            alt={membership.organization.name}
+                            width={24}
+                            height={24}
+                            className='size-full object-cover'
+                          />
+                        ) : (
+                          <Icons.galleryVerticalEnd className='size-3.5 shrink-0' />
+                        )}
+                      </div>
+                      {membership.organization.name}
+                      {isActive && <Icons.check className='ml-auto size-4' />}
+                      {!isActive && <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem className='gap-2 p-2' onClick={() => setAddSheetOpen(true)}>
+                  <div className='flex size-6 items-center justify-center rounded-md border bg-transparent'>
+                    <Icons.add className='size-4' />
+                  </div>
+                  <div className='text-muted-foreground font-medium'>
+                    {t('orgSwitcher.addOrganization')}
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      <AddBusinessOrBrandSheet open={addSheetOpen} onOpenChange={setAddSheetOpen} />
+    </>
   );
 }

@@ -1,6 +1,9 @@
 import 'server-only';
 
 import type { OrgSwitcherMembership } from '@/components/org-switcher';
+import { db } from '@/lib/db';
+import { businessBrands } from '@/lib/db/schema';
+import { isNotNull } from 'drizzle-orm';
 
 const CLERK_API_URL = 'https://api.clerk.com/v1';
 
@@ -38,16 +41,26 @@ async function fetchOrganizationMemberships(clerkUserId: string): Promise<OrgSwi
 
   const result = (await response.json()) as ClerkMembershipResponse;
 
-  return result.data.map((membership) => ({
-    id: membership.id,
-    role: membership.role,
-    organization: {
-      id: membership.organization.id,
-      name: membership.organization.name,
-      imageUrl: membership.organization.image_url,
-      hasImage: membership.organization.has_image
-    }
-  }));
+  const brandOrganizations = await db.query.businessBrands.findMany({
+    columns: { clerkOrgId: true },
+    where: isNotNull(businessBrands.clerkOrgId)
+  });
+  const brandOrganizationIds = new Set(
+    brandOrganizations.flatMap((brand) => (brand.clerkOrgId ? [brand.clerkOrgId] : []))
+  );
+
+  return result.data
+    .filter((membership) => !brandOrganizationIds.has(membership.organization.id))
+    .map((membership) => ({
+      id: membership.id,
+      role: membership.role,
+      organization: {
+        id: membership.organization.id,
+        name: membership.organization.name,
+        imageUrl: membership.organization.image_url,
+        hasImage: membership.organization.has_image
+      }
+    }));
 }
 
 export function getOrganizationMemberships(clerkUserId: string) {
