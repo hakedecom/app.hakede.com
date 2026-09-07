@@ -428,6 +428,59 @@ export const tr = {
         }
       }
     },
+    recovery: {
+      title: 'Kurtarma ayarlar\u0131',
+      description:
+        'Yar\u0131m kalan sat\u0131n alma ve ba\u015far\u0131s\u0131z \u00f6deme ak\u0131\u015flar\u0131yla geliri geri kazan\u0131n.',
+      draft: 'Taslak',
+      saved: 'Kurtarma ayarlar\u0131 kaydedildi.',
+      saveFailed: 'Kurtarma ayarlar\u0131 kaydedilemedi.',
+      abandonedCart: {
+        title: 'Terk edilen sepet kurtarma',
+        description:
+          'Sat\u0131n alma i\u015flemini tamamlamayan m\u00fc\u015fterilere hat\u0131rlatma e-postalar\u0131 g\u00f6nderin.'
+      },
+      dunning: {
+        title: 'Dunning',
+        description:
+          'Ba\u015far\u0131s\u0131z yenileme \u00f6demelerinden sonra aboneli\u011fi kurtarmak i\u00e7in e-posta serileri g\u00f6nderin.'
+      },
+      paymentRetries: {
+        title: '\u00d6deme tekrar denemeleri',
+        description:
+          'Ba\u015far\u0131s\u0131z abonelik yenileme \u00f6demelerini otomatik olarak yeniden deneyin.',
+        windowDays: 'Kurtarma penceresi (g\u00fcn)'
+      },
+      discount: {
+        title: 'M\u00fc\u015fterilere indirim kodu verin',
+        description:
+          'Kupon olu\u015fturma altyap\u0131s\u0131 ba\u011fland\u0131\u011f\u0131nda kullan\u0131lacak taslak ayar.',
+        percentage: '\u0130ndirim oran\u0131 (%)',
+        validDays: 'Ge\u00e7erlilik s\u00fcresi (g\u00fcn)'
+      },
+      save: 'Kaydet',
+      groups: {
+        paymentFailed:
+          '\u00d6deme ba\u015far\u0131s\u0131z oldu\u011funda g\u00f6nderilen e-postalar',
+        checkoutIncomplete:
+          '\u00d6deme ad\u0131m\u0131 tamamlanmad\u0131\u011f\u0131nda g\u00f6nderilen e-postalar',
+        subscriptionOnHold: 'Abonelik beklemedeyken g\u00f6nderilen e-postalar',
+        subscriptionCancelled: 'Abonelik iptal edildi\u011finde g\u00f6nderilen e-postalar'
+      },
+      sentAfterHours: '{{count}} saat sonra g\u00f6nderilir',
+      sentAfterDays: '{{count}} g\u00fcn sonra g\u00f6nderilir',
+      editEmail: 'E-postay\u0131 d\u00fczenle',
+      editEmailDescription:
+        'Bu kurtarma e-postas\u0131n\u0131n g\u00f6nderim zaman\u0131n\u0131 ve i\u00e7eri\u011fini d\u00fczenleyin.',
+      enableEmail: 'Bu e-postay\u0131 etkinle\u015ftir',
+      sendAfterDays: 'G\u00f6nderim gecikmesi (g\u00fcn)',
+      sendAfterHours: 'G\u00f6nderim gecikmesi (saat)',
+      replyTo: 'Yan\u0131t e-posta adresi',
+      replyToPlaceholder: 'destek@ornek.com',
+      subject: 'Konu sat\u0131r\u0131',
+      body: 'E-posta g\u00f6vdesi',
+      saveEmail: 'E-postay\u0131 kaydet'
+    },
     paymentMethods: {
       title: '\u00d6deme y\u00f6ntemleri ayarlar\u0131',
       description:
@@ -440,6 +493,7 @@ export const tr = {
       popularIn: 'Yayg\u0131n oldu\u011fu yerler',
       enabled: 'Etkin',
       disabled: 'Devre d\u0131\u015f\u0131',
+      unavailable: 'Kullan\u0131m d\u0131\u015f\u0131',
       enabledOnly: 'Yaln\u0131zca etkin olanlar',
       empty: 'Bu filtrelerle e\u015fle\u015fen \u00f6deme y\u00f6ntemi yok.',
       toggle: '{method} y\u00f6ntemini de\u011fi\u015ftir',

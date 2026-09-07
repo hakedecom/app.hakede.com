@@ -344,7 +344,7 @@ export function BusinessSettingsPanel({
       closeArchiveDialog(false);
       try {
         await clerk.setActive({ organization: result.fallbackOrganizationId });
-        router.replace('/settings?tab=business');
+        router.replace('/dashboard/overview');
       } catch {
         router.replace('/dashboard/workspaces');
       }
@@ -525,14 +525,16 @@ export function BusinessSettingsPanel({
                   />
                 }
                 detail={
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    disabled={!canManage}
-                    onClick={() => setCharmOpen(true)}
-                  >
-                    {t('settings.business.edit')}
-                  </Button>
+                  settings.charmPricingEnabled ? (
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      disabled={!canManage}
+                      onClick={() => setCharmOpen(true)}
+                    >
+                      {t('settings.business.edit')}
+                    </Button>
+                  ) : null
                 }
               />
               <SettingRow

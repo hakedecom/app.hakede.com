@@ -239,6 +239,13 @@
       "when": 1788903600000,
       "tag": "0033_business_communication_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1788904200000,
+      "tag": "0034_business_recovery_settings",
+      "breakpoints": true
     }
   ]
 }

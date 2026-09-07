@@ -6,6 +6,7 @@ import { getOrganizationMemberships } from '@/features/auth/server/organization-
 import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
 import { DEFAULT_PPP_PRICES } from '@/features/settings/ppp-defaults';
 import { canActivatePaymentMethod, PAYMENT_METHOD_IDS } from '@/features/settings/payment-methods';
+import type { RecoverySettings } from '@/features/settings/recovery-settings.types';
 import { db } from '@/lib/db';
 import {
   authRateLimits,
@@ -15,6 +16,7 @@ import {
   businessCommunicationSettings,
   businessPaymentMethods,
   businessPppPrices,
+  businessRecoverySettings,
   businesses
 } from '@/lib/db/schema';
 import {
@@ -102,6 +104,7 @@ export interface BusinessCheckoutSettingsState {
   subscriptionGracePeriod: boolean;
   paymentMethods: Record<string, boolean>;
   communicationRecipients: Array<{ email: string; events: Record<string, boolean> }>;
+  recoverySettings: RecoverySettings | null;
   timezone: string;
   pppPrices: Record<string, number>;
   secondaryBrands: Array<{
@@ -116,7 +119,11 @@ export interface BusinessCheckoutSettingsState {
 
 const defaultSettings: Omit<
   BusinessCheckoutSettingsState,
-  'pppPrices' | 'secondaryBrands' | 'paymentMethods' | 'communicationRecipients'
+  | 'pppPrices'
+  | 'secondaryBrands'
+  | 'paymentMethods'
+  | 'communicationRecipients'
+  | 'recoverySettings'
 > = {
   businessId: null,
   businessPublicId: null,
@@ -154,6 +161,7 @@ function normalizeSettings(
   pppPrices: Array<typeof businessPppPrices.$inferSelect>,
   paymentMethods: Array<typeof businessPaymentMethods.$inferSelect>,
   communication: typeof businessCommunicationSettings.$inferSelect | undefined,
+  recovery: typeof businessRecoverySettings.$inferSelect | undefined,
   secondaryBrands: Array<typeof businessBrands.$inferSelect>
 ): BusinessCheckoutSettingsState {
   if (!settings) {
@@ -169,6 +177,7 @@ function normalizeSettings(
       pppPrices: { ...DEFAULT_PPP_PRICES },
       paymentMethods: {},
       communicationRecipients: communication?.recipients ?? [],
+      recoverySettings: parseRecoverySettings(recovery?.settings),
       secondaryBrands: secondaryBrands.map((brand) => ({
         id: brand.id,
         clerkOrgId: brand.clerkOrgId,
@@ -220,6 +229,7 @@ function normalizeSettings(
         .map((method) => [method.methodId, method.enabled])
     ),
     communicationRecipients: communication?.recipients ?? [],
+    recoverySettings: parseRecoverySettings(recovery?.settings),
     timezone: settings.timezone,
     pppPrices: {
       ...DEFAULT_PPP_PRICES,
@@ -288,6 +298,7 @@ export async function getBusinessCheckoutSettings(
       pppPrices: { ...DEFAULT_PPP_PRICES },
       paymentMethods: {},
       communicationRecipients: [],
+      recoverySettings: null,
       secondaryBrands: []
     };
 
@@ -304,28 +315,33 @@ export async function getBusinessCheckoutSettings(
       pppPrices: { ...DEFAULT_PPP_PRICES },
       paymentMethods: {},
       communicationRecipients: [],
+      recoverySettings: null,
       secondaryBrands: []
     };
   }
 
-  const [settings, pppPrices, paymentMethods, communication, secondaryBrands] = await Promise.all([
-    db.query.businessCheckoutSettings.findFirst({
-      where: eq(businessCheckoutSettings.businessId, business.id)
-    }),
-    db.query.businessPppPrices.findMany({
-      where: eq(businessPppPrices.businessId, business.id)
-    }),
-    db.query.businessPaymentMethods.findMany({
-      where: eq(businessPaymentMethods.businessId, business.id)
-    }),
-    db.query.businessCommunicationSettings.findFirst({
-      where: eq(businessCommunicationSettings.businessId, business.id)
-    }),
-    db.query.businessBrands.findMany({
-      where: and(eq(businessBrands.businessId, business.id), isNull(businessBrands.archivedAt)),
-      orderBy: (brands, { asc }) => [asc(brands.createdAt)]
-    })
-  ]);
+  const [settings, pppPrices, paymentMethods, communication, recovery, secondaryBrands] =
+    await Promise.all([
+      db.query.businessCheckoutSettings.findFirst({
+        where: eq(businessCheckoutSettings.businessId, business.id)
+      }),
+      db.query.businessPppPrices.findMany({
+        where: eq(businessPppPrices.businessId, business.id)
+      }),
+      db.query.businessPaymentMethods.findMany({
+        where: eq(businessPaymentMethods.businessId, business.id)
+      }),
+      db.query.businessCommunicationSettings.findFirst({
+        where: eq(businessCommunicationSettings.businessId, business.id)
+      }),
+      db.query.businessRecoverySettings.findFirst({
+        where: eq(businessRecoverySettings.businessId, business.id)
+      }),
+      db.query.businessBrands.findMany({
+        where: and(eq(businessBrands.businessId, business.id), isNull(businessBrands.archivedAt)),
+        orderBy: (brands, { asc }) => [asc(brands.createdAt)]
+      })
+    ]);
 
   return normalizeSettings(
     business,
@@ -333,6 +349,7 @@ export async function getBusinessCheckoutSettings(
     pppPrices,
     paymentMethods,
     communication,
+    recovery,
     secondaryBrands
   );
 }
@@ -359,6 +376,70 @@ export async function saveBusinessCommunicationRecipients(input: {
     });
   refreshSettings();
   return { ok: true as const };
+}
+
+const recoverySettingsSchema = z.object({
+  abandonedCartEnabled: z.boolean(),
+  dunningEnabled: z.boolean(),
+  paymentRetriesEnabled: z.boolean(),
+  discountEnabled: z.boolean(),
+  discountPercentage: z.number().int().min(1).max(100),
+  discountValidDays: z.number().int().min(1).max(365),
+  recoveryWindowDays: z.number().int().min(1).max(365),
+  emails: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(80),
+        group: z.enum([
+          'paymentFailed',
+          'checkoutIncomplete',
+          'subscriptionOnHold',
+          'subscriptionCancelled'
+        ]),
+        delayHours: z
+          .number()
+          .int()
+          .min(0)
+          .max(24 * 365),
+        enabled: z.boolean(),
+        replyTo: z
+          .string()
+          .trim()
+          .max(255)
+          .refine((value) => !value || z.email().safeParse(value).success),
+        subject: z.string().trim().min(1).max(255),
+        body: z.string().trim().min(1).max(20_000)
+      })
+    )
+    .min(1)
+    .max(20)
+});
+
+function parseRecoverySettings(value: unknown): RecoverySettings | null {
+  const parsed = recoverySettingsSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function saveBusinessRecoverySettings(input: RecoverySettings) {
+  const parsed = recoverySettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, code: 'INVALID_INPUT' as const };
+
+  const business = await getAuthorizedBusiness();
+  if (!business) return { ok: false as const, code: 'UNAUTHORIZED' as const };
+
+  try {
+    await db
+      .insert(businessRecoverySettings)
+      .values({ businessId: business.id, settings: parsed.data, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: businessRecoverySettings.businessId,
+        set: { settings: parsed.data, updatedAt: new Date() }
+      });
+    refreshSettings();
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, code: 'UNKNOWN' as const };
+  }
 }
 
 export async function updateBusinessCheckoutToggle(input: { key: string; enabled: boolean }) {

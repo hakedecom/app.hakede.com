@@ -409,6 +409,53 @@ export const en = {
         disputeLost: { title: 'Dispute Lost', description: 'Notifies when a dispute is lost.' }
       }
     },
+    recovery: {
+      title: 'Recovery settings',
+      description: 'Recover revenue with abandoned purchase and failed payment flows.',
+      draft: 'Draft',
+      savedState: 'Saved per business',
+      saved: 'Recovery settings saved.',
+      saveFailed: 'Recovery settings could not be saved.',
+      abandonedCart: {
+        title: 'Enable abandoned cart recovery',
+        description:
+          'Send reminder emails to customers who leave checkout before completing a purchase.'
+      },
+      dunning: {
+        title: 'Enable dunning',
+        description: 'Send email sequences to recover subscriptions after a failed renewal payment.'
+      },
+      paymentRetries: {
+        title: 'Enable payment retries',
+        description: 'Automatically retry failed subscription renewal payments.',
+        windowDays: 'Recovery window (days)'
+      },
+      discount: {
+        title: 'Give customers a discount code',
+        description: 'Draft configuration for when coupon generation is connected.',
+        percentage: 'Discount percentage (%)',
+        validDays: 'Valid for (days)'
+      },
+      save: 'Save',
+      groups: {
+        paymentFailed: 'Emails sent when payment fails',
+        checkoutIncomplete: 'Emails sent when checkout is incomplete',
+        subscriptionOnHold: 'Emails sent when subscription is on hold',
+        subscriptionCancelled: 'Emails sent when subscription is cancelled'
+      },
+      sentAfterHours: 'Sent after {{count}} hour(s)',
+      sentAfterDays: 'Sent after {{count}} day(s)',
+      editEmail: 'Edit email',
+      editEmailDescription: 'Configure when this recovery email is sent and edit its content.',
+      enableEmail: 'Enable this email',
+      sendAfterDays: 'Send after (days)',
+      sendAfterHours: 'Send after (hours)',
+      replyTo: 'Reply-to email',
+      replyToPlaceholder: 'support@example.com',
+      subject: 'Subject line',
+      body: 'Email body text',
+      saveEmail: 'Save email'
+    },
     paymentMethods: {
       title: 'Payment methods settings',
       description:
@@ -421,6 +468,7 @@ export const en = {
       popularIn: 'Popular in',
       enabled: 'Enabled',
       disabled: 'Disabled',
+      unavailable: 'Unavailable',
       enabledOnly: 'Enabled only',
       empty: 'No payment methods match these filters.',
       toggle: 'Toggle {method}',

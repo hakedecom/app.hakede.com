@@ -13,6 +13,7 @@ import {
   varchar
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { RecoverySettings } from '@/features/settings/recovery-settings.types';
 
 export const verificationTypeEnum = pgEnum('verification_type', [
   'product_information',
@@ -365,6 +366,18 @@ export const businessCommunicationSettings = pgTable('business_communication_set
     .$type<Array<{ email: string; events: Record<string, boolean> }>>()
     .notNull()
     .default([]),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** Recovery flow settings and editable email sequences for a business. */
+export const businessRecoverySettings = pgTable('business_recovery_settings', {
+  businessId: uuid('business_id')
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: 'cascade' }),
+  settings: jsonb('settings')
+    .$type<RecoverySettings>()
+    .notNull()
+    .default({} as RecoverySettings),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
 

@@ -13,6 +13,7 @@ import { BusinessSettingsPanel } from './business-settings-panel';
 import { SubscriptionSettingsPanel } from './subscription-settings-panel';
 import { PaymentMethodsSettingsPanel } from './payment-methods-settings-panel';
 import { CommunicationSettingsPanel } from './communication-settings-panel';
+import { RecoverySettingsPanel } from './recovery-settings-panel';
 import { useI18n } from '@/i18n/provider';
 import { useClerk, useUser } from '@clerk/nextjs';
 import { parseAsStringEnum, useQueryState } from 'nuqs';
@@ -117,12 +118,7 @@ export default function AccountSettingsPage({
   }
 
   return (
-    <div className='mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8'>
-      <div className='mb-6 flex flex-col gap-1'>
-        <h1 className='text-2xl font-semibold tracking-tight'>{t('settings.title')}</h1>
-        <p className='text-muted-foreground text-sm'>{t('settings.description')}</p>
-      </div>
-
+    <div className='mx-auto w-full max-w-[100rem] px-4 py-6 md:px-6 md:py-8'>
       <Tabs value={activeTab} onValueChange={(value) => void setTabParam(value as SettingTab)}>
         <TabsList
           variant='line'
@@ -279,6 +275,9 @@ export default function AccountSettingsPage({
             initialRecipients={businessSettings.communicationRecipients}
           />
         </TabsContent>
+        <TabsContent value='recovery'>
+          <RecoverySettingsPanel initialSettings={businessSettings.recoverySettings} />
+        </TabsContent>
 
         {SETTING_TABS.filter(
           (tab) =>
@@ -286,7 +285,8 @@ export default function AccountSettingsPage({
             tab !== 'business' &&
             tab !== 'subscriptions' &&
             tab !== 'paymentMethods' &&
-            tab !== 'communication'
+            tab !== 'communication' &&
+            tab !== 'recovery'
         ).map((tab) => (
           <TabsContent key={tab} value={tab}>
             <Card className='border-dashed'>
