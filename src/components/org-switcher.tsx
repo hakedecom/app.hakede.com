@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useClerk } from '@clerk/nextjs';
+import { useClerk, useOrganization } from '@clerk/nextjs';
 import { Icons } from '@/components/icons';
 import {
   DropdownMenu,
@@ -57,25 +57,59 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
   const { isMobile, state } = useSidebar();
   const router = useRouter();
   const clerk = useClerk();
+  const { organization } = useOrganization();
   const { t } = useI18n();
+  const [isRefreshPending, startRefreshTransition] = useTransition();
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchOverlayState, setSwitchOverlayState] = useState<SwitchOverlayState>('hidden');
   const [switchingOrganizationId, setSwitchingOrganizationId] = useState<string | null>(null);
   const [switchingOrganizationName, setSwitchingOrganizationName] = useState('');
+  const [hasRequestedRefresh, setHasRequestedRefresh] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
 
   useEffect(() => {
     if (
       !switchingOrganizationId ||
-      currentOrgId !== switchingOrganizationId ||
+      (currentOrgId !== switchingOrganizationId && organization?.id !== switchingOrganizationId) ||
+      isRefreshPending ||
+      !hasRequestedRefresh ||
       switchOverlayState !== 'visible'
     ) {
       return;
     }
 
-    // Keep the cover in place until the refreshed server layout exposes the target organization.
+    // Keep the cover in place until Clerk and the refreshed route both reflect the target organization.
     setSwitchOverlayState('leaving');
-  }, [currentOrgId, switchOverlayState, switchingOrganizationId]);
+  }, [
+    currentOrgId,
+    hasRequestedRefresh,
+    isRefreshPending,
+    organization?.id,
+    switchOverlayState,
+    switchingOrganizationId
+  ]);
+
+  useEffect(() => {
+    if (
+      !switchingOrganizationId ||
+      hasRequestedRefresh ||
+      organization?.id !== switchingOrganizationId ||
+      switchOverlayState !== 'visible'
+    ) {
+      return;
+    }
+
+    // Wait for Clerk's client state before refreshing, otherwise the request can use the prior org.
+    setHasRequestedRefresh(true);
+    startRefreshTransition(() => router.refresh());
+  }, [
+    hasRequestedRefresh,
+    organization?.id,
+    router,
+    startRefreshTransition,
+    switchOverlayState,
+    switchingOrganizationId
+  ]);
 
   useEffect(() => {
     if (switchOverlayState !== 'leaving') return;
@@ -146,12 +180,12 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
         memberships.find((membership) => membership.organization.id === organizationId)
           ?.organization.name ?? ''
       );
+      setHasRequestedRefresh(false);
       setSwitchOverlayState('entering');
       await waitForNextPaint();
       setSwitchOverlayState('visible');
       await waitForTransition(350);
       await clerk.setActive({ organization: organizationId });
-      router.refresh();
     } catch (error) {
       console.error('Failed to switch organization:', error);
       setSwitchingOrganizationId(null);
@@ -164,7 +198,7 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
       {switchOverlayState !== 'hidden' &&
         createPortal(
           <div
-            className={`fixed inset-0 z-[2147483647] flex items-center justify-center bg-white text-zinc-950 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`bg-background text-foreground fixed inset-0 z-[2147483647] flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               switchOverlayState === 'entering'
                 ? 'translate-y-full'
                 : switchOverlayState === 'leaving'
@@ -176,8 +210,8 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
             aria-label={t('orgSwitcher.switching', { name: switchingOrganizationName })}
           >
             <div className='flex flex-col items-center gap-4 text-center'>
-              <div className='flex size-12 items-center justify-center rounded-full border border-zinc-200'>
-                <Icons.spinner className='size-5 animate-spin' />
+              <div className='border-border flex size-12 items-center justify-center rounded-full border'>
+                <Icons.spinner className='text-muted-foreground size-5 animate-spin' />
               </div>
               <p className='text-base font-semibold'>
                 {t('orgSwitcher.switching', { name: switchingOrganizationName })}

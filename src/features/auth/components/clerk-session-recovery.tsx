@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useClerk } from '@clerk/nextjs';
 
 const STALE_SESSION_MESSAGE = 'No session was found with id';
+const CLERK_NETWORK_ERROR_MESSAGE = 'ClerkJS: Network error';
 const RECOVERY_URL = '/auth/session-revoked';
 
 function isStaleSessionError(reason: unknown): boolean {
@@ -12,6 +13,14 @@ function isStaleSessionError(reason: unknown): boolean {
   }
 
   return typeof reason === 'string' && reason.includes(STALE_SESSION_MESSAGE);
+}
+
+function isClerkNetworkError(reason: unknown): boolean {
+  if (reason instanceof Error) {
+    return reason.message.includes(CLERK_NETWORK_ERROR_MESSAGE);
+  }
+
+  return typeof reason === 'string' && reason.includes(CLERK_NETWORK_ERROR_MESSAGE);
 }
 
 /** Clears Clerk client state when a session was revoked by the server. */
@@ -33,9 +42,18 @@ export function ClerkSessionRecovery() {
     };
 
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      if (isClerkNetworkError(event.reason)) {
+        // Clerk retries session touches; do not turn a transient offline request into an app error.
+        event.preventDefault();
+        return;
+      }
       recover(event.reason, () => event.preventDefault());
     };
     const onError = (event: ErrorEvent) => {
+      if (isClerkNetworkError(event.error ?? event.message)) {
+        event.preventDefault();
+        return;
+      }
       recover(event.error ?? event.message, () => event.preventDefault());
     };
 
