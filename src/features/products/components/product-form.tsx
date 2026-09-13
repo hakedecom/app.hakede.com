@@ -1,17 +1,2206 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useOrganization } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FieldGroup } from '@/components/ui/field';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { useAppForm } from '@/lib/form';
-import { categoryOptions } from '@/features/products/constants/product-options';
-import { productSchema, type ProductFormValues } from '@/features/products/schemas/product';
-import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
-import { createProductMutation, updateProductMutation } from '../api/mutations';
-import type { Product } from '../api/types';
+import { createProductMutation } from '../api/mutations';
+import { productSchema, type ProductFormValues } from '../schemas/product';
+import type { Product, ProductMutationPayload } from '../api/types';
+import { CountryFlag } from '@/components/country-flag';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { useFieldContext, useFieldInvalid } from '@/lib/form-context';
+import { useI18n } from '@/i18n/provider';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet';
+import { Icons } from '@/components/icons';
+import { cn } from '@/lib/utils';
+import { PPP_COUNTRY_CODES } from '@/features/settings/ppp-defaults';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog';
+
+const taxOptions = [
+  { value: 'digital_products', label: 'Digital products' },
+  { value: 'saas', label: 'SaaS' },
+  { value: 'e_book', label: 'E-Book' },
+  { value: 'edtech', label: 'Edtech' }
+];
+const defaults: ProductFormValues = {
+  name: '',
+  brandId: '',
+  taxCategory: '',
+  description: '',
+  pricingType: 'one_time',
+  priceAmount: undefined,
+  currency: 'USD',
+  discountPercent: 0,
+  taxInclusive: false,
+  localizedPricing: false,
+  purchasingPowerParity: false,
+  cardOptional: false,
+  payWhatYouWant: false,
+  suggestedAmount: 0,
+  repeatCount: 1,
+  repeatInterval: 'month',
+  trialPeriodDays: 0,
+  trialAmount: undefined,
+  subscriptionPeriodCount: 1,
+  subscriptionPeriodInterval: 'Month',
+  associatedAddonIds: []
+};
+const paymentFrequencyIntervals = {
+  day: 'Day',
+  week: 'Week',
+  month: 'Month',
+  year: 'Year'
+} as const;
+const currencyOptions = [
+  ['USD', 'US', '$'],
+  ['GBP', 'GB', '£'],
+  ['EUR', 'EU', '€'],
+  ['INR', 'IN', '₹'],
+  ['AED', 'AE', 'د.إ'],
+  ['ALL', 'AL', 'Lek'],
+  ['AMD', 'AM', '֏'],
+  ['AUD', 'AU', '$'],
+  ['AWG', 'AW', 'ƒ'],
+  ['AZN', 'AZ', '₼'],
+  ['BAM', 'BA', 'KM'],
+  ['BDT', 'BD', '৳'],
+  ['BIF', 'BI', 'Fr'],
+  ['BMD', 'BM', '$'],
+  ['BND', 'BN', '$'],
+  ['BOB', 'BO', 'Bs'],
+  ['BRL', 'BR', 'R$'],
+  ['BSD', 'BS', '$'],
+  ['BWP', 'BW', 'P'],
+  ['BZD', 'BZ', '$'],
+  ['CAD', 'CA', '$'],
+  ['CHF', 'CH', 'Fr'],
+  ['CLP', 'CL', '$'],
+  ['CNY', 'CN', '¥'],
+  ['CRC', 'CR', '₡'],
+  ['CZK', 'CZ', 'Kč'],
+  ['DJF', 'DJ', 'Fr'],
+  ['DKK', 'DK', 'kr'],
+  ['DOP', 'DO', '$'],
+  ['EGP', 'EG', '£'],
+  ['ETB', 'ET', 'Br'],
+  ['FJD', 'FJ', '$'],
+  ['GEL', 'GE', '₾'],
+  ['GMD', 'GM', 'D'],
+  ['GNF', 'GN', 'Fr'],
+  ['GTQ', 'GT', 'Q'],
+  ['GYD', 'GY', '$'],
+  ['HKD', 'HK', '$'],
+  ['HNL', 'HN', 'L'],
+  ['HUF', 'HU', 'Ft'],
+  ['IDR', 'ID', 'Rp'],
+  ['ILS', 'IL', '₪'],
+  ['JPY', 'JP', '¥'],
+  ['KMF', 'KM', 'Fr'],
+  ['KRW', 'KR', '₩'],
+  ['KZT', 'KZ', '₸'],
+  ['LKR', 'LK', 'Rs'],
+  ['LRD', 'LR', '$'],
+  ['LSL', 'LS', 'L'],
+  ['MAD', 'MA', 'د.م.'],
+  ['MGA', 'MG', 'Ar'],
+  ['MKD', 'MK', 'ден'],
+  ['MOP', 'MO', 'MOP$'],
+  ['MUR', 'MU', '₨'],
+  ['MVR', 'MV', 'Rf'],
+  ['MWK', 'MW', 'MK'],
+  ['MXN', 'MX', '$'],
+  ['MYR', 'MY', 'RM'],
+  ['NGN', 'NG', '₦'],
+  ['NOK', 'NO', 'kr'],
+  ['NPR', 'NP', '₨'],
+  ['NZD', 'NZ', '$'],
+  ['PEN', 'PE', 'S/'],
+  ['PGK', 'PG', 'K'],
+  ['PHP', 'PH', '₱'],
+  ['PLN', 'PL', 'zł'],
+  ['PYG', 'PY', '₲'],
+  ['QAR', 'QA', 'ر.ق'],
+  ['RON', 'RO', 'lei'],
+  ['RSD', 'RS', 'дин'],
+  ['RWF', 'RW', 'Fr'],
+  ['SAR', 'SA', '﷼'],
+  ['SBD', 'SB', '$'],
+  ['SCR', 'SC', '₨'],
+  ['SEK', 'SE', 'kr'],
+  ['SGD', 'SG', '$'],
+  ['SZL', 'SZ', 'L'],
+  ['THB', 'TH', '฿'],
+  ['TOP', 'TO', 'T$'],
+  ['TRY', 'TR', '₺'],
+  ['TWD', 'TW', 'NT$'],
+  ['TZS', 'TZ', 'Sh'],
+  ['UYU', 'UY', '$U'],
+  ['VND', 'VN', '₫'],
+  ['VUV', 'VU', 'Vt'],
+  ['WST', 'WS', 'T'],
+  ['XAF', 'CM', 'Fr'],
+  ['XOF', 'SN', 'Fr'],
+  ['XPF', 'PF', 'Fr'],
+  ['ZAR', 'ZA', 'R'],
+  ['ZMW', 'ZM', 'ZK']
+] as const;
+
+function getCurrencySymbol(code: string): string {
+  if (!/^[A-Z]{3}$/.test(code)) return '$';
+
+  const symbolOverrides: Record<string, string> = {
+    AED: 'د.إ',
+    ALL: 'Lek',
+    AMD: '֏',
+    AWG: 'ƒ',
+    AZN: '₼',
+    BAM: 'KM',
+    BDT: '৳',
+    BOB: 'Bs',
+    BRL: 'R$',
+    CNY: '¥',
+    CZK: 'Kč',
+    EGP: '£',
+    GEL: '₾',
+    HUF: 'Ft',
+    IDR: 'Rp',
+    ILS: '₪',
+    JPY: '¥',
+    KRW: '₩',
+    KZT: '₸',
+    MAD: 'د.م.',
+    MOP: 'MOP$',
+    MUR: '₨',
+    NGN: '₦',
+    NPR: '₨',
+    PEN: 'S/',
+    PHP: '₱',
+    PLN: 'zł',
+    PYG: '₲',
+    QAR: 'ر.ق',
+    RON: 'lei',
+    RSD: 'дин',
+    SAR: '﷼',
+    THB: '฿',
+    TRY: '₺',
+    TWD: 'NT$',
+    UYU: '$U',
+    VND: '₫',
+    ZMW: 'ZK'
+  };
+  if (symbolOverrides[code]) return symbolOverrides[code];
+  const configuredSymbol = currencyOptions.find(([currency]) => currency === code)?.[2];
+  if (configuredSymbol && configuredSymbol !== code) return configuredSymbol;
+  return (
+    new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'narrowSymbol'
+    })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? code
+  );
+}
+type Brand = {
+  id: string;
+  name: string;
+  primary?: boolean;
+  logoDataUrl?: string | null;
+};
+
+type Addon = {
+  id: string;
+  name: string;
+  price: number;
+  currency: string;
+};
+
+function CurrencySelect({
+  onSymbolChange,
+  onCurrencyChange,
+  disabled = false,
+  className
+}: {
+  onSymbolChange: (symbol: string) => void;
+  onCurrencyChange?: (currency: string) => boolean;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const field = useFieldContext<string>();
+  const selected =
+    currencyOptions.find(([code]) => code === field.state.value) ?? currencyOptions[0];
+  return (
+    <div className={cn('h-10 min-w-[124px]', className)}>
+      <Select
+        value={field.state.value}
+        onValueChange={(value) => {
+          const next = currencyOptions.find(([code]) => code === value) ?? currencyOptions[0];
+          if (onCurrencyChange && !onCurrencyChange(next[0])) return;
+          field.handleChange(next[0]);
+          onSymbolChange(next[2]);
+        }}
+        disabled={disabled}
+      >
+        <SelectTrigger className='!h-full !min-h-10 w-full rounded-l-none !border-l !border-border-primary'>
+          <SelectValue>
+            <CountryFlag code={selected[1]} />
+            {selected[0]}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {currencyOptions.map(([code, country]) => (
+              <SelectItem key={code} value={code}>
+                <CountryFlag code={country} />
+                {code}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function PriceAmountField({
+  symbol,
+  disabled = false,
+  required = false
+}: {
+  symbol: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  const { t } = useI18n();
+  const field = useFieldContext<number | undefined>();
+  const isInvalid = useFieldInvalid();
+  const displayValue =
+    field.state.value === 0 && !field.state.meta.isTouched ? '' : (field.state.value ?? '');
+  return (
+    <Field data-invalid={isInvalid}>
+      <FieldLabel htmlFor={field.name}>
+        {t('pages.products.priceLabel')}
+        {required && ' *'}
+      </FieldLabel>
+      <p className='text-muted-foreground -mt-1 min-h-10 text-sm'>
+        {t('pages.products.priceDescription')}
+      </p>
+      <div className='relative'>
+        <span className='pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-light font-display'>
+          {symbol}
+        </span>
+        <Input
+          id={field.name}
+          name={field.name}
+          type='number'
+          min={0}
+          step={0.01}
+          inputMode='decimal'
+          placeholder={t('pages.products.pricePlaceholder')}
+          value={displayValue}
+          onBlur={field.handleBlur}
+          onChange={(event) =>
+            (() => {
+              const value = event.target.value === '' ? undefined : Number(event.target.value);
+              field.handleChange(value);
+              if (value !== undefined && value < 0) field.handleBlur();
+            })()
+          }
+          aria-invalid={isInvalid}
+          aria-required={required}
+          disabled={disabled}
+          className='h-10 w-full rounded-r-none border-r-0 pl-6 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+        />
+      </div>
+      <div className='min-h-5'>{isInvalid && <FieldError errors={field.state.meta.errors} />}</div>
+    </Field>
+  );
+}
+
+function SuggestedPriceField({ symbol }: { symbol: string }) {
+  const { t } = useI18n();
+  const field = useFieldContext<number>();
+  const isInvalid = useFieldInvalid();
+
+  return (
+    <Field data-invalid={isInvalid}>
+      <FieldLabel htmlFor={field.name}>{t('pages.products.suggestedPrice')}</FieldLabel>
+      <p className='text-muted-foreground -mt-1 text-sm'>
+        {t('pages.products.suggestedPriceDescription')}
+      </p>
+      <div className='relative'>
+        <span className='pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-light font-display'>
+          {symbol}
+        </span>
+        <Input
+          id={field.name}
+          name={field.name}
+          type='number'
+          min={0}
+          step={0.01}
+          inputMode='decimal'
+          placeholder='10.99'
+          value={field.state.value || ''}
+          onBlur={field.handleBlur}
+          onChange={(event) =>
+            field.handleChange(event.target.value === '' ? 0 : Number(event.target.value))
+          }
+          aria-invalid={isInvalid}
+          className='h-10 pl-6 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+        />
+      </div>
+      <div className='min-h-5'>{isInvalid && <FieldError errors={field.state.meta.errors} />}</div>
+    </Field>
+  );
+}
+
+function DiscountField({ disabled = false }: { disabled?: boolean }) {
+  const { t } = useI18n();
+  const field = useFieldContext<number | undefined>();
+  const isInvalid = useFieldInvalid();
+  return (
+    <Field data-invalid={isInvalid}>
+      <FieldLabel htmlFor={field.name}>{t('pages.products.discountLabel')}</FieldLabel>
+      <p className='text-muted-foreground -mt-1 min-h-10 text-sm'>
+        {t('pages.products.discountDescription')}
+      </p>
+      <div className='relative'>
+        <Input
+          id={field.name}
+          name={field.name}
+          type='number'
+          min={0}
+          step={0.01}
+          inputMode='decimal'
+          placeholder='10%'
+          value={field.state.value ?? ''}
+          onBlur={() => {
+            if (field.state.value === undefined) field.handleChange(0);
+            field.handleBlur();
+          }}
+          onChange={(event) =>
+            (() => {
+              const value = event.target.value === '' ? undefined : Number(event.target.value);
+              field.handleChange(value);
+              if (value !== undefined && (value < 0 || value > 100)) field.handleBlur();
+            })()
+          }
+          aria-invalid={isInvalid}
+          disabled={disabled}
+          className='h-10 pr-9 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+        />
+        <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm'>
+          %
+        </span>
+      </div>
+      <div className='min-h-5'>{isInvalid && <FieldError errors={field.state.meta.errors} />}</div>
+    </Field>
+  );
+}
+
+function DefaultDiscountField() {
+  const field = useFieldContext<number | undefined>();
+  const isInvalid = useFieldInvalid();
+
+  return (
+    <Field data-invalid={isInvalid}>
+      <div className='relative'>
+        <Input
+          id={field.name}
+          name={field.name}
+          type='number'
+          min={0}
+          step={1}
+          inputMode='numeric'
+          placeholder='10'
+          value={field.state.value || ''}
+          onBlur={field.handleBlur}
+          onChange={(event) =>
+            (() => {
+              const value = event.target.value === '' ? undefined : Number(event.target.value);
+              field.handleChange(value);
+              if (value !== undefined && (value < 0 || value > 100)) field.handleBlur();
+            })()
+          }
+          aria-invalid={isInvalid}
+          className='h-10 pr-9 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+        />
+        <span className='text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm'>
+          %
+        </span>
+      </div>
+      <div className='min-h-5'>{isInvalid && <FieldError errors={field.state.meta.errors} />}</div>
+    </Field>
+  );
+}
+
+function CheckboxField({
+  label,
+  disabled = false,
+  onChange
+}: {
+  label: string;
+  disabled?: boolean;
+  onChange?: (checked: boolean) => void;
+}) {
+  const field = useFieldContext<boolean>();
+  return (
+    <label className='flex items-center gap-2 text-sm'>
+      <Checkbox
+        checked={field.state.value}
+        disabled={disabled}
+        onCheckedChange={(checked) => {
+          const next = checked === true;
+          field.handleChange(next);
+          onChange?.(next);
+        }}
+      />
+      {label}
+    </label>
+  );
+}
+
+type LocalizedOverride = { country?: string; currency: string; amount: number };
+interface ProductFormLike {
+  Subscribe: (props: {
+    selector: (state: { values: ProductFormValues }) => unknown;
+    children: (value: ProductFormValues) => ReactNode;
+  }) => ReactNode;
+  AppField: (props: { name: keyof ProductFormValues; children: () => ReactNode }) => ReactNode;
+  setFieldValue: <K extends keyof ProductFormValues>(name: K, value: ProductFormValues[K]) => void;
+}
+
+function PricingFields({
+  form,
+  currencySymbol,
+  setCurrencySymbol,
+  pppAvailable,
+  overrides,
+  setOverrides,
+  onLocalizedModeChange
+}: {
+  form: ProductFormLike;
+  currencySymbol: string;
+  setCurrencySymbol: (value: string) => void;
+  pppAvailable: boolean;
+  overrides: LocalizedOverride[];
+  setOverrides: (value: LocalizedOverride[]) => void;
+  onLocalizedModeChange: (value: 'by_country' | 'by_currency') => void;
+}) {
+  const { t } = useI18n();
+  const [localizedMode, setLocalizedMode] = useState<'by_country' | 'by_currency'>('by_country');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
+  const [pendingLocalizedMode, setPendingLocalizedMode] = useState<
+    'by_country' | 'by_currency' | null
+  >(null);
+  const [country, setCountry] = useState('');
+  const [overrideCurrency, setOverrideCurrency] = useState('USD');
+  const [overrideAmount, setOverrideAmount] = useState('');
+  const [editOverrideCurrency, setEditOverrideCurrency] = useState('USD');
+  const [editOverrideAmount, setEditOverrideAmount] = useState('');
+  const countries = PPP_COUNTRY_CODES;
+  const isCurrencyMode = localizedMode === 'by_currency';
+  const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+  const selectedCurrency =
+    currencyOptions.find(([code]) => code === overrideCurrency) ?? currencyOptions[0];
+  const selectedEditCurrency =
+    currencyOptions.find(([code]) => code === editOverrideCurrency) ?? currencyOptions[0];
+  const editingOverride = editIndex === null ? undefined : overrides[editIndex];
+  const [subscriptionOptions, setSubscriptionOptions] = useState({
+    trialPeriod: false,
+    defaultDiscount: false,
+    cardOptional: false,
+    subscriptionPeriod: false,
+    associatedAddOns: false
+  });
+  const [addons, setAddons] = useState<Addon[]>([]);
+  const [addonSheetOpen, setAddonSheetOpen] = useState(false);
+  const [createAddonSheetOpen, setCreateAddonSheetOpen] = useState(false);
+  const [draftAddonIds, setDraftAddonIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!subscriptionOptions.associatedAddOns || addons.length > 0) return;
+    void fetch('/api/addons')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { items?: Addon[] } | null) => setAddons(data?.items ?? []));
+  }, [addons.length, subscriptionOptions.associatedAddOns]);
+
+  useEffect(() => {
+    if (!pppAvailable) {
+      form.setFieldValue('purchasingPowerParity', false);
+    }
+  }, [form, pppAvailable]);
+
+  return (
+    <form.Subscribe selector={(state) => state.values}>
+      {(values) => {
+        const isOneTime = values.pricingType === 'one_time';
+        const payWhatYouWant = isOneTime && values.payWhatYouWant;
+        const localized = values.localizedPricing;
+        const baseCurrency = values.currency;
+        return (
+          <>
+            <div className='grid gap-5 md:grid-cols-2'>
+              <div className='space-y-1'>
+                <div className='flex items-start'>
+                  <div className='flex-1'>
+                    <form.AppField
+                      name='priceAmount'
+                      children={() => (
+                        <PriceAmountField
+                          symbol={currencySymbol}
+                          disabled={payWhatYouWant}
+                          required={!payWhatYouWant}
+                        />
+                      )}
+                    />
+                  </div>
+                  <form.AppField
+                    name='currency'
+                    children={() => (
+                      <CurrencySelect
+                        onSymbolChange={setCurrencySymbol}
+                        className='mt-[71px]'
+                        onCurrencyChange={(nextCurrency) => {
+                          const conflicts =
+                            localized &&
+                            isCurrencyMode &&
+                            overrides.some((item) => item.currency === nextCurrency);
+                          if (conflicts) {
+                            toast.error(t('pages.products.localizedCurrencyMustDiffer'));
+                            return false;
+                          }
+                          return true;
+                        }}
+                        disabled={payWhatYouWant}
+                      />
+                    )}
+                  />
+                </div>
+              </div>
+              {values.pricingType !== 'one_time' ? (
+                <Field>
+                  <FieldLabel>{t('pages.products.repeatPaymentLabel')} *</FieldLabel>
+                  <p className='text-muted-foreground -mt-1 min-h-10 text-sm'>
+                    {t('pages.products.repeatPaymentDescription', {
+                      amount: `${currencySymbol}${Number(values.priceAmount ?? 0)}`,
+                      count: values.repeatCount,
+                      interval:
+                        values.repeatInterval === 'day'
+                          ? t('pages.products.day')
+                          : values.repeatInterval === 'week'
+                            ? t('pages.products.week')
+                            : values.repeatInterval === 'year'
+                              ? t('pages.products.year')
+                              : t('pages.products.month')
+                    })}
+                    {values.pricingType === 'usage' && (
+                      <span> + {t('pages.products.meterCharges')}</span>
+                    )}
+                  </p>
+                  <div className='flex h-10'>
+                    <Input
+                      type='number'
+                      min={1}
+                      value={values.repeatCount}
+                      onChange={(event) =>
+                        form.setFieldValue(
+                          'repeatCount',
+                          Math.max(1, Number(event.target.value) || 1)
+                        )
+                      }
+                      className='h-full min-w-0 flex-1 rounded-r-none border-r-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                    />
+                    <Select
+                      value={values.repeatInterval}
+                      onValueChange={(value) =>
+                        form.setFieldValue(
+                          'repeatInterval',
+                          value as ProductFormValues['repeatInterval']
+                        )
+                      }
+                    >
+                      <SelectTrigger className='!h-full !min-h-10 w-36 rounded-l-none'>
+                        <SelectValue>
+                          {values.repeatInterval === 'day'
+                            ? t('pages.products.day')
+                            : values.repeatInterval === 'week'
+                              ? t('pages.products.week')
+                              : values.repeatInterval === 'year'
+                                ? t('pages.products.year')
+                                : t('pages.products.month')}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='day'>{t('pages.products.day')}</SelectItem>
+                        <SelectItem value='week'>{t('pages.products.week')}</SelectItem>
+                        <SelectItem value='month'>{t('pages.products.month')}</SelectItem>
+                        <SelectItem value='year'>{t('pages.products.year')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </Field>
+              ) : (
+                <form.AppField
+                  name='discountPercent'
+                  children={() => <DiscountField disabled={payWhatYouWant} />}
+                />
+              )}
+            </div>
+            <div className='grid gap-3'>
+              <form.AppField
+                name='taxInclusive'
+                children={() => <CheckboxField label={t('pages.products.taxInclusivePricing')} />}
+              />
+              <form.AppField
+                name='localizedPricing'
+                children={() => (
+                  <CheckboxField
+                    label={t('pages.products.localizedPricing')}
+                    onChange={(checked) => {
+                      if (checked) return;
+                      setOverrides([]);
+                      setLocalizedMode('by_country');
+                      onLocalizedModeChange('by_country');
+                      setPendingLocalizedMode(null);
+                      setSheetOpen(false);
+                      setEditIndex(null);
+                      setDeleteIndex(null);
+                      setCountry('');
+                      setOverrideCurrency('USD');
+                      setOverrideAmount('');
+                      setEditOverrideCurrency('USD');
+                      setEditOverrideAmount('');
+                    }}
+                  />
+                )}
+              />
+            </div>
+            {localized && (
+              <div className='space-y-3 pl-1'>
+                <div className='grid gap-3 sm:grid-cols-2'>
+                  {(['by_country', 'by_currency'] as const).map((mode) => (
+                    <button
+                      type='button'
+                      key={mode}
+                      onClick={() => {
+                        if (mode !== localizedMode && overrides.length > 0) {
+                          setPendingLocalizedMode(mode);
+                          return;
+                        }
+                        setLocalizedMode(mode);
+                        onLocalizedModeChange(mode);
+                      }}
+                      className={cn(
+                        'rounded-lg border p-3 text-left text-sm',
+                        localizedMode === mode && 'border-primary ring-1 ring-primary'
+                      )}
+                    >
+                      <span className='font-medium'>
+                        {mode === 'by_country'
+                          ? t('pages.products.byCountry')
+                          : t('pages.products.byCurrency')}
+                      </span>
+                      <span
+                        className={cn(
+                          'ml-auto float-right mt-0.5 size-4 rounded-full border',
+                          localizedMode === mode &&
+                            'border-primary bg-primary ring-4 ring-primary/20'
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+                {(localizedMode === 'by_country' || localizedMode === 'by_currency') && (
+                  <>
+                    <Button
+                      type='button'
+                      variant='secondary'
+                      className='w-full'
+                      onClick={() => setSheetOpen(true)}
+                    >
+                      <Icons.add className='mr-2 h-4 w-4' />
+                      {isCurrencyMode
+                        ? t('pages.products.addCurrencyOverride')
+                        : t('pages.products.addCountryOverride')}
+                    </Button>
+                    {overrides.length > 0 && (
+                      <div className='flex flex-wrap gap-2'>
+                        {overrides.map((item) => {
+                          const currency = currencyOptions.find(([code]) => code === item.currency);
+                          return (
+                            <span
+                              key={`${item.country}-${item.currency}`}
+                              className='flex items-center gap-2 rounded border px-3 py-1.5 text-sm'
+                            >
+                              {item.country ?? item.currency}
+                              <CountryFlag
+                                code={item.country ?? currency?.[1] ?? 'US'}
+                                className='order-first'
+                              />
+                            </span>
+                          );
+                        })}
+                        <button
+                          type='button'
+                          className='px-1.5 text-sm text-primary underline underline-offset-4'
+                          onClick={() => setSheetOpen(true)}
+                        >
+                          + {t('pages.products.addMore')}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            <div>
+              <form.AppField
+                name='purchasingPowerParity'
+                children={() => (
+                  <CheckboxField
+                    label={t('pages.products.purchasingPowerParity')}
+                    disabled={!pppAvailable || payWhatYouWant}
+                  />
+                )}
+              />
+              {values.purchasingPowerParity && pppAvailable && (
+                <div className='mt-3 ml-8'>
+                  <div className='flex items-center justify-between rounded-lg border px-4 py-3 text-sm'>
+                    <span>
+                      {t('pages.products.pppCountries', {
+                        count: PPP_COUNTRY_CODES.length
+                      })}
+                    </span>
+                    <a
+                      href='/settings?tab=business'
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='text-primary inline-flex items-center underline underline-offset-4'
+                    >
+                      {t('pages.products.pppEdit')}
+                      <Icons.chevronRight className='ml-1 size-4' />
+                    </a>
+                  </div>
+                  <p className='text-muted-foreground mt-2 text-sm'>
+                    {t('pages.products.pppDescription')}
+                  </p>
+                </div>
+              )}
+            </div>
+            {values.pricingType !== 'one_time' && (
+              <div className='space-y-3'>
+                {values.pricingType === 'recurring' && (
+                  <SubscriptionOption
+                    label={t('pages.products.trialPeriod')}
+                    checked={subscriptionOptions.trialPeriod}
+                    onCheckedChange={(checked) => {
+                      setSubscriptionOptions((current) => ({
+                        ...current,
+                        trialPeriod: checked
+                      }));
+                      form.setFieldValue('trialPeriodDays', checked ? 7 : 0);
+                    }}
+                  />
+                )}
+                {values.pricingType === 'recurring' && subscriptionOptions.trialPeriod && (
+                  <div className='grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+                    <Field className='min-w-0'>
+                      <FieldLabel>{t('pages.products.trialDuration')}</FieldLabel>
+                      <p className='text-muted-foreground -mt-1 min-h-10 text-sm'>
+                        {t('pages.products.trialDurationDescription')}
+                      </p>
+                      <div className='relative w-full'>
+                        <Input
+                          type='number'
+                          min={1}
+                          value={values.trialPeriodDays || ''}
+                          onChange={(event) =>
+                            form.setFieldValue(
+                              'trialPeriodDays',
+                              Math.max(1, Number(event.target.value) || 1)
+                            )
+                          }
+                          placeholder={t('pages.products.trialPeriodPlaceholder')}
+                          className='pr-14 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                        />
+                        <span className='text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm'>
+                          {t('pages.products.days')}
+                        </span>
+                      </div>
+                    </Field>
+                    <Field className='min-w-0'>
+                      <FieldLabel>{t('pages.products.trialAmount')}</FieldLabel>
+                      <p className='text-muted-foreground -mt-1 min-h-10 text-sm'>
+                        {t('pages.products.trialAmountDescription')}
+                      </p>
+                      <div className='relative w-full'>
+                        <span className='pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-light font-display'>
+                          {currencySymbol}
+                        </span>
+                        <Input
+                          type='number'
+                          min={0}
+                          step={0.01}
+                          value={values.trialAmount ?? ''}
+                          onChange={(event) =>
+                            form.setFieldValue(
+                              'trialAmount',
+                              event.target.value === '' ? undefined : Number(event.target.value)
+                            )
+                          }
+                          placeholder='0.00'
+                          className='pl-6 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                        />
+                      </div>
+                    </Field>
+                  </div>
+                )}
+                <SubscriptionOption
+                  label={t('pages.products.defaultDiscount')}
+                  checked={subscriptionOptions.defaultDiscount}
+                  onCheckedChange={(checked) => {
+                    setSubscriptionOptions((current) => ({
+                      ...current,
+                      defaultDiscount: checked
+                    }));
+                    if (checked && values.discountPercent === 0)
+                      form.setFieldValue('discountPercent', 10);
+                    if (!checked) form.setFieldValue('discountPercent', 0);
+                  }}
+                />
+                {subscriptionOptions.defaultDiscount && (
+                  <div className='max-w-sm'>
+                    <form.AppField
+                      name='discountPercent'
+                      children={() => <DefaultDiscountField />}
+                    />
+                  </div>
+                )}
+                {values.pricingType === 'recurring' && (
+                  <SubscriptionOption
+                    label={t('pages.products.cardOptionalAtZeroPrice')}
+                    checked={subscriptionOptions.cardOptional}
+                    onCheckedChange={(checked) => {
+                      setSubscriptionOptions((current) => ({
+                        ...current,
+                        cardOptional: checked
+                      }));
+                      form.setFieldValue('cardOptional', checked);
+                    }}
+                  />
+                )}
+                <SubscriptionOption
+                  label={t('pages.products.subscriptionPeriod')}
+                  checked={subscriptionOptions.subscriptionPeriod}
+                  onCheckedChange={(checked) => {
+                    setSubscriptionOptions((current) => ({
+                      ...current,
+                      subscriptionPeriod: checked
+                    }));
+                    if (checked) {
+                      form.setFieldValue('subscriptionPeriodCount', 1);
+                      form.setFieldValue('subscriptionPeriodInterval', 'Month');
+                    }
+                  }}
+                />
+                {subscriptionOptions.subscriptionPeriod && (
+                  <div className='flex h-10'>
+                    <Input
+                      type='number'
+                      min={1}
+                      value={values.subscriptionPeriodCount}
+                      onChange={(event) =>
+                        form.setFieldValue(
+                          'subscriptionPeriodCount',
+                          Math.max(1, Number(event.target.value) || 1)
+                        )
+                      }
+                      className='h-full min-w-0 flex-1 rounded-r-none border-r-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                    />
+                    <Select
+                      value={values.subscriptionPeriodInterval}
+                      onValueChange={(value) =>
+                        form.setFieldValue(
+                          'subscriptionPeriodInterval',
+                          value as ProductFormValues['subscriptionPeriodInterval']
+                        )
+                      }
+                    >
+                      <SelectTrigger className='!h-full !min-h-10 w-36 rounded-l-none'>
+                        <SelectValue>
+                          {values.subscriptionPeriodInterval === 'Day'
+                            ? t('pages.products.day')
+                            : values.subscriptionPeriodInterval === 'Week'
+                              ? t('pages.products.week')
+                              : values.subscriptionPeriodInterval === 'Year'
+                                ? t('pages.products.year')
+                                : t('pages.products.month')}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='Day'>{t('pages.products.day')}</SelectItem>
+                        <SelectItem value='Week'>{t('pages.products.week')}</SelectItem>
+                        <SelectItem value='Month'>{t('pages.products.month')}</SelectItem>
+                        <SelectItem value='Year'>{t('pages.products.year')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                {values.pricingType === 'recurring' && (
+                  <SubscriptionOption
+                    label={t('pages.products.associatedAddOns')}
+                    checked={subscriptionOptions.associatedAddOns}
+                    onCheckedChange={(checked) =>
+                      setSubscriptionOptions((current) => ({
+                        ...current,
+                        associatedAddOns: checked
+                      }))
+                    }
+                    separated
+                  />
+                )}
+                {values.pricingType === 'recurring' && subscriptionOptions.associatedAddOns && (
+                  <div className='ml-8 space-y-3'>
+                    {values.associatedAddonIds.length === 0 ? (
+                      <div className='flex items-center justify-between rounded-lg border px-3 py-3'>
+                        <div>
+                          <p className='text-sm font-medium'>{t('pages.products.selectAddOns')}</p>
+                          <p className='text-muted-foreground mt-1 text-xs'>
+                            {t('pages.products.addOnsLimit')}
+                          </p>
+                        </div>
+                        <Button
+                          type='button'
+                          variant='secondary'
+                          size='icon'
+                          onClick={() => {
+                            setDraftAddonIds(values.associatedAddonIds);
+                            setAddonSheetOpen(true);
+                          }}
+                          aria-label={t('pages.products.selectAddOns')}
+                        >
+                          <Icons.add />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className='grid gap-2 sm:grid-cols-2'>
+                          {values.associatedAddonIds.map((addonId) => {
+                            const addon = addons.find((item) => item.id === addonId);
+                            if (!addon) return null;
+                            return (
+                              <div
+                                key={addon.id}
+                                className='flex items-center justify-between rounded-lg border px-3 py-3'
+                              >
+                                <div className='min-w-0'>
+                                  <p className='truncate text-sm font-medium'>{addon.name}</p>
+                                  <p className='text-muted-foreground mt-1 text-xs'>
+                                    {addon.currency} {(addon.price / 100).toFixed(2)}
+                                  </p>
+                                </div>
+                                <Button
+                                  type='button'
+                                  variant='secondary'
+                                  size='icon'
+                                  onClick={() =>
+                                    form.setFieldValue(
+                                      'associatedAddonIds',
+                                      values.associatedAddonIds.filter((id) => id !== addon.id)
+                                    )
+                                  }
+                                  aria-label={t('pages.products.removeAddOn')}
+                                >
+                                  <Icons.trash className='size-4' />
+                                </Button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <Button
+                          type='button'
+                          variant='secondary'
+                          onClick={() => {
+                            setDraftAddonIds(values.associatedAddonIds);
+                            setAddonSheetOpen(true);
+                          }}
+                        >
+                          <Icons.add className='mr-2 size-4' />
+                          {t('pages.products.addMoreAddOns')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+                <Sheet open={addonSheetOpen} onOpenChange={setAddonSheetOpen}>
+                  <SheetContent className='w-full gap-0 overflow-y-auto p-0 sm:!max-w-xl'>
+                    <SheetHeader className='border-b px-6 py-5'>
+                      <SheetTitle>{t('pages.products.selectAddOns')}</SheetTitle>
+                      <SheetDescription>{t('pages.products.addOnsLimit')}</SheetDescription>
+                    </SheetHeader>
+                    <div className='flex-1 space-y-4 px-6 py-6'>
+                      <Button
+                        type='button'
+                        variant='secondary'
+                        className='w-full'
+                        onClick={() => setCreateAddonSheetOpen(true)}
+                      >
+                        {t('pages.products.createAddOn')}
+                      </Button>
+                      <div className='space-y-2'>
+                        <p className='text-sm font-medium'>{t('pages.products.addAddOns')}</p>
+                        <Select
+                          onValueChange={(value) => {
+                            if (typeof value !== 'string') return;
+                            if (draftAddonIds.length < 10 && !draftAddonIds.includes(value)) {
+                              setDraftAddonIds((current) => [...current, value]);
+                            }
+                          }}
+                        >
+                          <SelectTrigger className='w-full'>
+                            <SelectValue placeholder={t('pages.products.addAddOns')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {addons
+                                .filter((addon) => !draftAddonIds.includes(addon.id))
+                                .map((addon) => (
+                                  <SelectItem key={addon.id} value={addon.id}>
+                                    {addon.name} - {addon.currency} {(addon.price / 100).toFixed(2)}
+                                  </SelectItem>
+                                ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className='space-y-2'>
+                        {draftAddonIds.map((addonId) => {
+                          const addon = addons.find((item) => item.id === addonId);
+                          if (!addon) return null;
+                          return (
+                            <div
+                              key={addon.id}
+                              className='flex items-center justify-between rounded-lg border px-3 py-3'
+                            >
+                              <div>
+                                <p className='text-sm font-medium'>{addon.name}</p>
+                                <p className='text-muted-foreground mt-1 text-xs'>
+                                  {addon.currency} {(addon.price / 100).toFixed(2)}
+                                </p>
+                              </div>
+                              <Button
+                                type='button'
+                                variant='secondary'
+                                size='icon'
+                                onClick={() =>
+                                  setDraftAddonIds((current) =>
+                                    current.filter((id) => id !== addon.id)
+                                  )
+                                }
+                                aria-label={t('pages.products.removeAddOn')}
+                              >
+                                <Icons.trash className='size-4' />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <SheetFooter className='border-t px-6 py-4'>
+                      <div className='flex w-full gap-2'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          className='flex-1'
+                          onClick={() => setAddonSheetOpen(false)}
+                        >
+                          {t('common.cancel')}
+                        </Button>
+                        <Button
+                          type='button'
+                          className='flex-1'
+                          onClick={() => {
+                            form.setFieldValue('associatedAddonIds', draftAddonIds);
+                            setAddonSheetOpen(false);
+                          }}
+                        >
+                          {t('pages.products.saveAddOns')}
+                        </Button>
+                      </div>
+                    </SheetFooter>
+                  </SheetContent>
+                </Sheet>
+                <CreateAddonSheet
+                  open={createAddonSheetOpen}
+                  onOpenChange={setCreateAddonSheetOpen}
+                  onCreated={(addon) => {
+                    setAddons((current) => [...current, addon]);
+                    setDraftAddonIds((current) => [...current, addon.id]);
+                  }}
+                />
+              </div>
+            )}
+            {values.pricingType === 'usage' && (
+              <div className='border-t pt-5'>
+                <p className='mb-3 text-sm font-medium'>{t('pages.products.associatedMeters')} *</p>
+                <div className='flex items-center justify-between rounded-lg border px-3 py-3'>
+                  <div>
+                    <p className='text-sm'>{t('pages.products.selectMeter')}</p>
+                    <p className='text-muted-foreground mt-1 text-xs'>
+                      {t('pages.products.meterLimit')}
+                    </p>
+                  </div>
+                  <Button type='button' variant='ghost' size='icon' disabled>
+                    <Icons.add />
+                  </Button>
+                </div>
+              </div>
+            )}
+            {values.pricingType === 'one_time' && (
+              <div className='border-t pt-4'>
+                <form.AppField
+                  name='payWhatYouWant'
+                  children={() => <CheckboxField label={t('pages.products.payWhatYouWant')} />}
+                />
+              </div>
+            )}
+            {payWhatYouWant && (
+              <div className='grid gap-5 rounded-lg border px-5 py-4 md:grid-cols-2'>
+                <Field>
+                  <FieldLabel>{t('pages.products.minimumPrice')}</FieldLabel>
+                  <p className='text-muted-foreground -mt-1 text-sm'>
+                    {t('pages.products.minimumPriceDescription')}
+                  </p>
+                  <div className='flex h-10'>
+                    <div className='relative min-w-0 flex-1'>
+                      <span className='pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-light font-display'>
+                        {currencySymbol}
+                      </span>
+                      <Input
+                        type='number'
+                        min={0}
+                        step={0.01}
+                        inputMode='decimal'
+                        placeholder='0'
+                        value={values.priceAmount ?? ''}
+                        onChange={(event) =>
+                          form.setFieldValue(
+                            'priceAmount',
+                            event.target.value === '' ? undefined : Number(event.target.value)
+                          )
+                        }
+                        className='h-full rounded-r-none border-r-0 pl-6 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                      />
+                    </div>
+                    <form.AppField
+                      name='currency'
+                      children={() => (
+                        <CurrencySelect
+                          onSymbolChange={setCurrencySymbol}
+                          className='min-w-[124px]'
+                        />
+                      )}
+                    />
+                  </div>
+                </Field>
+                <form.AppField
+                  name='suggestedAmount'
+                  children={() => <SuggestedPriceField symbol={currencySymbol} />}
+                />
+              </div>
+            )}
+            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+              <SheetContent className='w-full gap-0 overflow-y-auto p-0 sm:!max-w-xl'>
+                <SheetHeader className='border-b px-6 py-5'>
+                  <SheetTitle>{t('pages.products.localizedPricingTitle')}</SheetTitle>
+                  <SheetDescription>
+                    {t('pages.products.localizedPricingDescription')}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className='space-y-6 px-6 py-8'>
+                  <div className='space-y-3'>
+                    <div className='text-sm font-medium'>
+                      {isCurrencyMode
+                        ? t('pages.products.addCurrencyOverride')
+                        : t('pages.products.addCountryOverride')}
+                    </div>
+                    {!isCurrencyMode && (
+                      <Field>
+                        <Select
+                          value={country}
+                          onValueChange={(value) => {
+                            const next = value ?? '';
+                            setCountry(next);
+                            if (isCurrencyMode) setOverrideCurrency(next || 'USD');
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue>
+                              {country ? (
+                                <>
+                                  <CountryFlag
+                                    code={isCurrencyMode ? selectedCurrency[1] : country}
+                                  />
+                                  {isCurrencyMode ? country : countryNames.of(country)}
+                                </>
+                              ) : (
+                                <span className='text-muted-foreground'>
+                                  {isCurrencyMode
+                                    ? t('pages.products.selectCurrency')
+                                    : t('pages.products.selectCountry')}
+                                </span>
+                              )}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {isCurrencyMode
+                              ? currencyOptions
+                                  .filter(
+                                    ([code]) => !overrides.some((item) => item.currency === code)
+                                  )
+                                  .map(([code, flag]) => (
+                                    <SelectItem key={code} value={code}>
+                                      <CountryFlag code={flag} />
+                                      {code}
+                                    </SelectItem>
+                                  ))
+                              : countries
+                                  .filter(
+                                    (code) => !overrides.some((item) => item.country === code)
+                                  )
+                                  .map((code) => (
+                                    <SelectItem key={code} value={code}>
+                                      <CountryFlag code={code} />
+                                      {countryNames.of(code)}
+                                    </SelectItem>
+                                  ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    )}
+                    <div className='flex gap-2'>
+                      {isCurrencyMode && (
+                        <Field className='min-w-0 flex-1'>
+                          <Select
+                            value={country}
+                            onValueChange={(value) => {
+                              const next = value ?? '';
+                              setCountry(next);
+                              setOverrideCurrency(next || 'USD');
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue>
+                                {country ? (
+                                  <>
+                                    <CountryFlag code={selectedCurrency[1]} />
+                                    {country}
+                                  </>
+                                ) : (
+                                  <span className='text-muted-foreground'>
+                                    {t('pages.products.selectCurrency')}
+                                  </span>
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {currencyOptions
+                                .filter(
+                                  ([code]) =>
+                                    code !== baseCurrency &&
+                                    !overrides.some((item) => item.currency === code)
+                                )
+                                .map(([code, flag]) => (
+                                  <SelectItem key={code} value={code}>
+                                    <CountryFlag code={flag} />
+                                    {code}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                      )}
+                      {!isCurrencyMode && (
+                        <Field className='min-w-0 flex-1'>
+                          <Select
+                            value={overrideCurrency}
+                            onValueChange={(value) => setOverrideCurrency(value ?? 'USD')}
+                          >
+                            <SelectTrigger>
+                              <SelectValue>
+                                <CountryFlag code={selectedCurrency[1]} />
+                                {selectedCurrency[0]}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {currencyOptions.map(([code, flag]) => (
+                                <SelectItem key={code} value={code}>
+                                  <CountryFlag code={flag} />
+                                  {code}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                      )}
+                      <Field className='w-32'>
+                        <div className='relative'>
+                          <span className='pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground'>
+                            {getCurrencySymbol(overrideCurrency)}
+                          </span>
+                          <Input
+                            type='number'
+                            min={0}
+                            placeholder='0.00'
+                            value={overrideAmount}
+                            onChange={(event) => setOverrideAmount(event.target.value)}
+                            className='pl-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                          />
+                        </div>
+                      </Field>
+                      <Button
+                        type='button'
+                        variant='secondary'
+                        onClick={() => {
+                          if (
+                            !overrideAmount ||
+                            !country ||
+                            (isCurrencyMode && country === baseCurrency)
+                          )
+                            return;
+                          const exists = isCurrencyMode
+                            ? overrides.some((item) => item.currency === country)
+                            : overrides.some((item) => item.country === country);
+                          if (exists) return;
+                          setOverrides([
+                            ...overrides,
+                            isCurrencyMode
+                              ? {
+                                  currency: country,
+                                  amount: Number(overrideAmount)
+                                }
+                              : {
+                                  country,
+                                  currency: overrideCurrency,
+                                  amount: Number(overrideAmount)
+                                }
+                          ]);
+                          setCountry('');
+                          setOverrideAmount('');
+                        }}
+                      >
+                        {t('pages.products.add')}
+                      </Button>
+                    </div>
+                    <p className='text-muted-foreground text-sm'>
+                      {isCurrencyMode
+                        ? t('pages.products.currencyPriceDescription')
+                        : t('pages.products.countryPriceDescription')}
+                    </p>
+                  </div>
+                  {overrides.length > 0 && (
+                    <div className='space-y-3'>
+                      <div className='text-sm font-medium'>
+                        {isCurrencyMode
+                          ? t('pages.products.currencyOverrides')
+                          : t('pages.products.countryOverrides')}
+                      </div>
+                      <div className='overflow-hidden rounded-xl border'>
+                        <div className='grid grid-cols-[1fr_1fr_auto] bg-muted px-4 py-3 text-sm text-muted-foreground'>
+                          <span>
+                            {isCurrencyMode
+                              ? t('pages.products.currency')
+                              : t('pages.products.country')}
+                          </span>
+                          <span>{t('pages.products.amount')}</span>
+                          <span>{t('pages.products.actions')}</span>
+                        </div>
+                        {overrides.map((item, index) => {
+                          const currency = currencyOptions.find(([code]) => code === item.currency);
+                          return (
+                            <div
+                              key={`${item.country}-${item.currency}`}
+                              className='grid grid-cols-[1fr_1fr_auto] items-center gap-2 border-t px-4 py-3 text-sm'
+                            >
+                              <span className='flex items-center gap-2 font-medium'>
+                                <CountryFlag code={item.country ?? currency?.[1] ?? 'US'} />
+                                {item.country ? countryNames.of(item.country) : item.currency}
+                              </span>
+                              <span>
+                                {getCurrencySymbol(item.currency)} {item.amount}
+                              </span>
+                              <span className='flex gap-2'>
+                                <Button
+                                  type='button'
+                                  variant='secondary'
+                                  size='icon'
+                                  onClick={() => {
+                                    setEditIndex(index);
+                                    setCountry(item.country ?? '');
+                                    setEditOverrideCurrency(item.currency);
+                                    setEditOverrideAmount(String(item.amount));
+                                  }}
+                                >
+                                  <Icons.edit className='h-4 w-4' />
+                                </Button>
+                                <Button
+                                  type='button'
+                                  variant='outline'
+                                  size='icon'
+                                  onClick={() => setDeleteIndex(index)}
+                                >
+                                  <Icons.trash className='h-4 w-4' />
+                                </Button>
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
+            <Dialog open={editIndex !== null} onOpenChange={(open) => !open && setEditIndex(null)}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
+                    {t('pages.products.editCountryPriceTitle', {
+                      country: editingOverride
+                        ? isCurrencyMode
+                          ? editingOverride.currency
+                          : (countryNames.of(editingOverride.country ?? '') ??
+                            editingOverride.country ??
+                            '')
+                        : ''
+                    })}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {t('pages.products.editCountryPriceDescription')}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className='flex gap-2'>
+                  <Field className='min-w-0 flex-1'>
+                    <Select
+                      value={editOverrideCurrency}
+                      onValueChange={(value) => setEditOverrideCurrency(value ?? 'USD')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue>
+                          <CountryFlag code={selectedEditCurrency[1]} />
+                          {selectedEditCurrency[0]}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {currencyOptions.map(([code, flag]) => (
+                          <SelectItem key={code} value={code}>
+                            <CountryFlag code={flag} />
+                            {code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field className='w-32'>
+                    <div className='relative'>
+                      <span className='pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground'>
+                        {getCurrencySymbol(editOverrideCurrency)}
+                      </span>
+                      <Input
+                        className='pl-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]'
+                        type='number'
+                        min={0}
+                        value={editOverrideAmount}
+                        onChange={(event) => setEditOverrideAmount(event.target.value)}
+                      />
+                    </div>
+                  </Field>
+                </div>
+                <DialogFooter>
+                  <Button type='button' variant='secondary' onClick={() => setEditIndex(null)}>
+                    {t('pages.products.cancel')}
+                  </Button>
+                  <Button
+                    type='button'
+                    onClick={() => {
+                      if (editIndex === null || !editOverrideAmount) return;
+                      const duplicate = overrides.some(
+                        (item, index) =>
+                          index !== editIndex &&
+                          (isCurrencyMode
+                            ? item.currency === editOverrideCurrency
+                            : item.country === country)
+                      );
+                      if (duplicate) return;
+                      setOverrides(
+                        overrides.map((item, index) =>
+                          index === editIndex
+                            ? {
+                                ...item,
+                                currency: editOverrideCurrency,
+                                amount: Number(editOverrideAmount)
+                              }
+                            : item
+                        )
+                      );
+                      setEditIndex(null);
+                      setCountry('');
+                      setEditOverrideAmount('');
+                    }}
+                  >
+                    {t('pages.products.update')}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog
+              open={deleteIndex !== null}
+              onOpenChange={(open) => !open && setDeleteIndex(null)}
+            >
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t('pages.products.deleteCountryPriceTitle')}</DialogTitle>
+                  <DialogDescription>
+                    {t('pages.products.deleteCountryPriceDescription')}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button type='button' variant='secondary' onClick={() => setDeleteIndex(null)}>
+                    {t('pages.products.cancel')}
+                  </Button>
+                  <Button
+                    type='button'
+                    variant='destructive'
+                    onClick={() => {
+                      if (deleteIndex !== null)
+                        setOverrides(overrides.filter((_, index) => index !== deleteIndex));
+                      setDeleteIndex(null);
+                    }}
+                  >
+                    {t('pages.products.delete')}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog
+              open={pendingLocalizedMode !== null}
+              onOpenChange={(open) => !open && setPendingLocalizedMode(null)}
+            >
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
+                    {t(
+                      pendingLocalizedMode === 'by_country'
+                        ? 'pages.products.switchToCountryPricingTitle'
+                        : 'pages.products.switchPricingModeTitle'
+                    )}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {t(
+                      pendingLocalizedMode === 'by_country'
+                        ? 'pages.products.switchToCountryPricingDescription'
+                        : 'pages.products.switchPricingModeDescription'
+                    )}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    onClick={() => setPendingLocalizedMode(null)}
+                  >
+                    {t('pages.products.cancel')}
+                  </Button>
+                  <Button
+                    type='button'
+                    onClick={() => {
+                      if (pendingLocalizedMode === null) return;
+                      setOverrides([]);
+                      setLocalizedMode(pendingLocalizedMode);
+                      onLocalizedModeChange(pendingLocalizedMode);
+                      setPendingLocalizedMode(null);
+                      setCountry('');
+                      setOverrideAmount('');
+                    }}
+                  >
+                    {t(
+                      pendingLocalizedMode === 'by_country'
+                        ? 'pages.products.switchToCountryPricingConfirm'
+                        : 'pages.products.switchPricingModeConfirm'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        );
+      }}
+    </form.Subscribe>
+  );
+}
+
+function SubscriptionOption({
+  label,
+  checked,
+  onCheckedChange,
+  separated = false
+}: {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  separated?: boolean;
+}) {
+  return (
+    <label className={cn('flex items-center gap-2 text-sm', separated && 'border-t pt-5')}>
+      <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />
+      {label}
+      <Icons.info className='text-muted-foreground size-3.5' />
+    </label>
+  );
+}
+
+function CreateAddonSheet({
+  open,
+  onOpenChange,
+  onCreated
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (addon: Addon) => void;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [currency, setCurrency] = useState('USD');
+  const [taxCategory, setTaxCategory] = useState('digital_products');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  function reset() {
+    setName('');
+    setDescription('');
+    setPrice('');
+    setCurrency('USD');
+    setTaxCategory('digital_products');
+    setImageFile(null);
+    setImagePreview('');
+    setError('');
+  }
+
+  function close() {
+    if (!isSaving) {
+      onOpenChange(false);
+      reset();
+    }
+  }
+
+  async function toBase64(file: File): Promise<string> {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
+
+  async function submit() {
+    const trimmedName = name.trim();
+    const trimmedDescription = description.trim();
+    const numericPrice = Number(price);
+    if (trimmedName.length < 1 || trimmedName.length > 15) {
+      setError(t('pages.products.addOnNameValidation'));
+      return;
+    }
+    if (trimmedDescription.length < 1 || trimmedDescription.length > 100) {
+      setError(t('pages.products.addOnDescriptionValidation'));
+      return;
+    }
+    if (price.trim() === '' || !Number.isFinite(numericPrice) || numericPrice < 0) {
+      setError(t('pages.products.addOnPriceValidation'));
+      return;
+    }
+    if (imageFile && imageFile.size > 3 * 1024 * 1024) {
+      setError(t('pages.products.addOnImageValidation'));
+      return;
+    }
+    setError('');
+    setIsSaving(true);
+    try {
+      const response = await fetch('/api/addons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          description: trimmedDescription,
+          price: Math.round(numericPrice * 100),
+          currency,
+          tax_category: taxCategory,
+          image_data: imageFile ? await toBase64(imageFile) : undefined,
+          image_content_type: imageFile?.type
+        })
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        throw new Error(payload?.error?.message ?? t('pages.products.addOnCreateError'));
+      }
+      const addon = (await response.json()) as Addon;
+      onCreated(addon);
+      close();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error ? submitError.message : t('pages.products.addOnCreateError')
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : close())}>
+      <SheetContent className='w-full gap-0 overflow-y-auto p-0 sm:!max-w-md'>
+        <SheetHeader className='border-b px-6 py-5'>
+          <SheetTitle>{t('pages.products.newAddOn')}</SheetTitle>
+          <SheetDescription>{t('pages.products.newAddOnDescription')}</SheetDescription>
+        </SheetHeader>
+        <div className='flex-1 space-y-5 overflow-y-auto px-6 py-6'>
+          <div className='space-y-2'>
+            <label className='text-sm font-medium'>
+              {t('pages.products.addOnName')} <span className='text-destructive'>*</span>
+            </label>
+            <p className='text-muted-foreground text-sm'>{t('pages.products.addOnNameHint')}</p>
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder={t('pages.products.addOnNamePlaceholder')}
+              maxLength={15}
+            />
+          </div>
+          <div className='space-y-2'>
+            <label className='text-sm font-medium'>
+              {t('pages.products.addOnDescription')} <span className='text-destructive'>*</span>
+            </label>
+            <p className='text-muted-foreground text-sm'>
+              {t('pages.products.addOnDescriptionHint')}
+            </p>
+            <div className='overflow-hidden rounded-lg border'>
+              <textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder={t('pages.products.addOnDescriptionPlaceholder')}
+                maxLength={100}
+                className='min-h-32 w-full resize-none p-3 text-sm outline-none'
+              />
+            </div>
+          </div>
+          <div className='space-y-2'>
+            <label className='text-sm font-medium'>
+              {t('pages.products.addOnPrice')} <span className='text-destructive'>*</span>
+            </label>
+            <p className='text-muted-foreground text-sm'>{t('pages.products.addOnPriceHint')}</p>
+            <div className='flex h-10 w-full'>
+              <div className='relative min-w-0 flex-1'>
+                <span className='pointer-events-none absolute left-2 top-1/2 -translate-y-1/2'>
+                  {getCurrencySymbol(currency)}
+                </span>
+                <Input
+                  type='number'
+                  min={0}
+                  step={0.01}
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  placeholder={t('pages.products.addOnPricePlaceholder')}
+                  className={cn(
+                    '!h-10 rounded-r-none border-r-0 pl-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]',
+                    getCurrencySymbol(currency).length > 2 && 'pl-12'
+                  )}
+                />
+              </div>
+              <Select
+                value={currency}
+                onValueChange={(value) => typeof value === 'string' && setCurrency(value)}
+              >
+                <SelectTrigger className='!h-10 !min-h-10 w-32 rounded-l-none'>
+                  <SelectValue>
+                    <span className='flex items-center gap-2'>
+                      <CountryFlag
+                        code={currencyOptions.find(([code]) => code === currency)?.[1] ?? 'US'}
+                      />
+                      {currency}
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {currencyOptions.map(([code, flag]) => (
+                    <SelectItem key={code} value={code}>
+                      <CountryFlag code={flag} />
+                      {code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className='space-y-2'>
+            <label className='text-sm font-medium'>
+              {t('pages.products.taxCategoryLabel')} <span className='text-destructive'>*</span>
+            </label>
+            <p className='text-muted-foreground text-sm'>
+              {t('pages.products.addOnTaxCategoryHint')}
+            </p>
+            <Select
+              value={taxCategory}
+              onValueChange={(value) => typeof value === 'string' && setTaxCategory(value)}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue>{t(`pages.products.taxOptions.${taxCategory}`)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {taxOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {t(`pages.products.taxOptions.${option.value}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className='space-y-2'>
+            <label className='text-sm font-medium'>{t('pages.products.addOnImage')}</label>
+            <p className='text-muted-foreground text-sm'>{t('pages.products.addOnImageHint')}</p>
+            <label className='flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed text-sm text-primary'>
+              <input
+                type='file'
+                accept='image/png,image/jpeg'
+                className='hidden'
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setImageFile(file);
+                  setImagePreview(URL.createObjectURL(file));
+                }}
+              />
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt={t('pages.products.addOnImage')}
+                  className='h-24 rounded object-contain'
+                />
+              ) : (
+                <>
+                  <Icons.upload className='mb-2 size-5' />
+                  <span>{t('pages.products.addOnUpload')}</span>
+                  <span className='text-muted-foreground mt-1 text-xs'>
+                    {t('pages.products.addOnUploadHint')}
+                  </span>
+                </>
+              )}
+            </label>
+          </div>
+          {error && <p className='text-destructive text-sm'>{error}</p>}
+        </div>
+        <SheetFooter className='border-t px-6 py-4'>
+          <div className='flex w-full gap-2'>
+            <Button
+              type='button'
+              variant='outline'
+              className='flex-1'
+              onClick={close}
+              disabled={isSaving}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type='button'
+              className='flex-1'
+              onClick={() => void submit()}
+              disabled={isSaving}
+            >
+              {t('pages.products.createAddOnSubmit')}
+            </Button>
+          </div>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ProductPreview({
+  values,
+  brands,
+  imagePreview,
+  organizationLogoUrl,
+  t
+}: {
+  values: ProductFormValues;
+  brands: Brand[];
+  imagePreview: string;
+  organizationLogoUrl?: string | null;
+  t: (key: string) => string;
+}) {
+  const currency = values.currency || 'USD';
+  const symbol = getCurrencySymbol(currency);
+  const payWhatYouWant = values.pricingType === 'one_time' && values.payWhatYouWant;
+  const isRecurring = values.pricingType === 'recurring';
+  const minimumAmount = Number(values.priceAmount ?? 0);
+  const amount = payWhatYouWant ? Number(values.suggestedAmount ?? 0) : minimumAmount;
+  const discount = Number(values.discountPercent ?? 0);
+  const discountedAmount = amount * (1 - discount / 100);
+  const discountAmount = amount - discountedAmount;
+  const taxRate = 0.1;
+  const taxAmount = values.taxInclusive
+    ? discountedAmount - discountedAmount / (1 + taxRate)
+    : discountedAmount * taxRate;
+  const subtotal = values.taxInclusive ? amount - taxAmount : amount;
+  const total = values.taxInclusive ? discountedAmount : discountedAmount + taxAmount;
+  const taxInclusiveLabel = values.taxInclusive ? t('pages.products.previewTaxIncluded') : '';
+  const selectedBrand =
+    brands.find((brand) => brand.id === values.brandId) ?? brands.find((brand) => brand.primary);
+  const brandLogoUrl = selectedBrand?.logoDataUrl ?? organizationLogoUrl;
+  const formatAmount = (value: number) => symbol + value.toFixed(2);
+  const hasDescription = Boolean(values.description.trim());
+  const hasTrial = isRecurring && values.trialPeriodDays > 0;
+  const trialAmount = Number(values.trialAmount ?? 0);
+  const trialTotal = values.taxInclusive ? trialAmount : trialAmount * (1 + taxRate);
+  const trialEndDate = new Date();
+  trialEndDate.setDate(trialEndDate.getDate() + values.trialPeriodDays);
+  const formattedTrialEndDate = new Intl.DateTimeFormat('en-GB').format(trialEndDate);
+  const intervalLabel =
+    values.repeatInterval === 'day'
+      ? t('pages.products.day')
+      : values.repeatInterval === 'week'
+        ? t('pages.products.week')
+        : values.repeatInterval === 'year'
+          ? t('pages.products.year')
+          : t('pages.products.month');
+
+  return (
+    <Card className='h-fit min-h-[478px] lg:sticky lg:top-20'>
+      <CardHeader className='gap-2 px-5 py-5'>
+        <CardTitle className='text-sm'>{t('pages.products.previewTitle')}</CardTitle>
+        <CardDescription className='text-xs leading-4'>
+          {t('pages.products.previewDescription')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className='border-t p-0'>
+        <div className='flex items-center justify-between gap-3 px-5 py-4 text-xs'>
+          <div className='flex min-w-0 items-center gap-2'>
+            {brandLogoUrl ? (
+              <img src={brandLogoUrl} alt='' className='size-7 rounded object-cover' />
+            ) : (
+              <div className='bg-muted size-7 rounded' />
+            )}
+            <span className='truncate font-medium'>
+              {selectedBrand?.name || t('pages.products.previewBrand')}
+            </span>
+          </div>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='h-7 px-2 text-[10px]'
+            disabled
+          >
+            {t('pages.products.payIn')} {currency}
+            <Icons.chevronDown data-icon='inline-end' />
+          </Button>
+        </div>
+        <div
+          className={cn(
+            'border-t px-5 py-5',
+            hasDescription ? 'flex items-start gap-4' : 'flex items-center gap-4'
+          )}
+        >
+          {imagePreview && (
+            <img
+              src={imagePreview}
+              alt={t('pages.products.productPreview')}
+              className='size-16 rounded-lg object-cover'
+            />
+          )}
+          {payWhatYouWant ? (
+            <div className='min-w-0 flex-1'>
+              <p className='text-muted-foreground text-xs'>
+                {values.name || t('pages.products.previewProductName')}
+              </p>
+              <p className='mt-1 text-base font-semibold'>{formatAmount(discountedAmount)}</p>
+              <p className='text-muted-foreground mt-5 text-[10px]'>
+                {t('pages.products.previewSetPrice')} ({formatAmount(minimumAmount)}{' '}
+                {t('pages.products.previewMinimum')})
+              </p>
+              <div className='mt-1 flex h-8 items-center justify-between rounded-md border text-xs'>
+                <span className='pl-3'>{symbol} 3</span>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-full rounded-l-none border-y-0 border-r-0 px-2 text-[10px]'
+                  disabled
+                >
+                  {t('pages.products.previewEdit')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className={cn('min-w-0', hasDescription && 'flex-1')}>
+              <div className={cn(hasDescription && 'flex items-start justify-between gap-3')}>
+                <div className='min-w-0'>
+                  <p className='text-muted-foreground text-xs'>
+                    {values.name || t('pages.products.previewProductName')}
+                  </p>
+                  {hasDescription && (
+                    <p className='text-muted-foreground mt-1 truncate text-[10px]'>
+                      {values.description}
+                    </p>
+                  )}
+                </div>
+                {hasDescription && (
+                  <div className='shrink-0 text-xs font-medium'>
+                    {discount > 0 && (
+                      <span className='text-muted-foreground mr-2 line-through'>
+                        {formatAmount(amount)}
+                      </span>
+                    )}
+                    <span>
+                      {formatAmount(discountedAmount)}
+                      {isRecurring && (
+                        <span className='text-muted-foreground ml-1 font-normal'>
+                          / {intervalLabel}
+                        </span>
+                      )}
+                    </span>
+                    {taxInclusiveLabel && (
+                      <span className='text-muted-foreground ml-1 font-normal'>
+                        {taxInclusiveLabel}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {!hasDescription && (
+                <div className='mt-1 text-sm font-semibold'>
+                  {discount > 0 && (
+                    <span className='text-muted-foreground mr-2 text-xs line-through'>
+                      {formatAmount(amount)}
+                    </span>
+                  )}
+                  <span>
+                    {formatAmount(discountedAmount)}
+                    {isRecurring && (
+                      <span className='text-muted-foreground ml-1 text-xs font-normal'>
+                        / {intervalLabel}
+                      </span>
+                    )}
+                  </span>
+                  {taxInclusiveLabel && (
+                    <span className='text-muted-foreground ml-1 text-xs font-normal'>
+                      {taxInclusiveLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className='flex items-center justify-between gap-3 border-t px-5 py-3'>
+          <span className='text-muted-foreground text-[10px]'>
+            {t('pages.products.previewDiscount')}
+          </span>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='h-7 px-2 text-[10px]'
+            disabled
+          >
+            {t('pages.products.previewDiscountAction')}
+          </Button>
+        </div>
+        <div className='grid gap-3 border-t px-5 py-5 text-xs'>
+          <div className='flex justify-between'>
+            <span className='text-muted-foreground'>{t('pages.products.previewSubtotal')}</span>
+            <span>{formatAmount(subtotal)}</span>
+          </div>
+          {discount > 0 && (
+            <div className='flex justify-between'>
+              <span className='text-muted-foreground'>
+                {t('pages.products.previewDiscountAmount')}
+              </span>
+              <span>
+                -{formatAmount(discountAmount)} ({discount}%)
+              </span>
+            </div>
+          )}
+          <div className='flex justify-between'>
+            <span className='text-muted-foreground'>{t('pages.products.previewTax')}</span>
+            <span>{formatAmount(taxAmount)}</span>
+          </div>
+          <div className='flex justify-between font-semibold'>
+            <span>
+              {hasTrial
+                ? t('pages.products.previewTotalAfterTrial')
+                : t('pages.products.previewTotal')}
+            </span>
+            <span>{formatAmount(total)}</span>
+          </div>
+          {hasTrial && (
+            <div className='mt-1 border-t pt-4'>
+              <div className='flex justify-between'>
+                <div>
+                  <p className='font-medium'>
+                    {values.trialPeriodDays}{' '}
+                    {trialAmount > 0
+                      ? t('pages.products.previewDayPaidTrial')
+                      : t('pages.products.previewDayFreeTrial')}
+                  </p>
+                  <p className='text-muted-foreground mt-1 text-[10px]'>
+                    {t('pages.products.previewTrialEnds')} {formattedTrialEndDate}
+                  </p>
+                </div>
+                <span>{formatAmount(trialTotal)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function ProductForm({
   initialData,
@@ -21,144 +2210,426 @@ export default function ProductForm({
   pageTitle: string;
 }) {
   const router = useRouter();
-  const isEdit = !!initialData;
-
-  const createMutation = useMutation({
+  const { t } = useI18n();
+  const { organization } = useOrganization();
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [imageName, setImageName] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [countryOverrides, setCountryOverrides] = useState<LocalizedOverride[]>([]);
+  const [pppAvailable, setPppAvailable] = useState(false);
+  const [localizedPricingMode, setLocalizedPricingMode] = useState<'by_country' | 'by_currency'>(
+    'by_country'
+  );
+  const mutation = useMutation({
     ...createProductMutation,
     onSuccess: () => {
-      toast.success('Product created');
+      toast.success(t('pages.products.productCreated'));
       router.push('/dashboard/product');
     },
-    onError: () => {
-      toast.error("Couldn't create product. Try again.");
-    }
+    onError: () => toast.error(t('pages.products.createProductError'))
   });
 
-  const updateMutation = useMutation({
-    ...updateProductMutation,
-    onSuccess: () => {
-      toast.success('Product updated');
-      router.push('/dashboard/product');
-    },
-    onError: () => {
-      toast.error("Couldn't update product. Try again.");
+  useEffect(() => {
+    void fetch('/api/business/brands')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { items?: Brand[] } | null) => {
+        const apiBrands = data?.items ?? [];
+        const primaryBrand = apiBrands.find((brand) => brand.primary);
+        setBrands([
+          {
+            id: '__primary_business__',
+            name: organization?.name ?? primaryBrand?.name ?? t('pages.products.primaryBusiness'),
+            primary: true,
+            logoDataUrl: primaryBrand?.logoDataUrl
+          },
+          ...apiBrands.filter((brand) => !brand.primary)
+        ]);
+      });
+  }, [organization?.name]);
+
+  useEffect(() => {
+    void fetch('/api/business/settings')
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        (
+          settings: {
+            adaptiveCurrencyEnabled?: boolean;
+            pppPrices?: Record<string, number>;
+          } | null
+        ) => {
+          const count = Object.keys(settings?.pppPrices ?? {}).length;
+          setPppAvailable(Boolean(settings?.adaptiveCurrencyEnabled) && count > 0);
+        }
+      )
+      .catch(() => {
+        setPppAvailable(false);
+      });
+  }, []);
+
+  async function uploadImage(file: File): Promise<void> {
+    setImageUploading(true);
+    setImageError('');
+    try {
+      if (
+        !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+        file.size > 3 * 1024 * 1024
+      )
+        throw new Error(t('pages.products.imageValidation'));
+      setImageFile(file);
+      setImageName(file.name);
+      setImagePreview(URL.createObjectURL(file));
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : t('pages.products.imageUploadError'));
+    } finally {
+      setImageUploading(false);
     }
-  });
+  }
+
+  async function fileToBase64(file: File): Promise<string> {
+    const buffer = await file.arrayBuffer();
+    let binary = '';
+    for (const byte of new Uint8Array(buffer)) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
 
   const form = useAppForm({
-    defaultValues: {
-      image: undefined,
-      name: initialData?.name ?? '',
-      category: initialData?.category ?? '',
-      price: initialData?.price,
-      description: initialData?.description ?? ''
-    } as ProductFormValues,
-    validators: {
-      onSubmit: productSchema
-    },
-    onSubmit: ({ value }) => {
-      const payload = {
-        name: value.name,
-        category: value.category,
-        price: value.price!,
-        description: value.description
-      };
+    defaultValues: defaults,
+    validators: { onSubmit: productSchema },
+    onSubmit: async ({ value }) => {
+      const hasBaseCurrencyConflict =
+        value.localizedPricing &&
+        localizedPricingMode === 'by_currency' &&
+        countryOverrides.some((item) => item.currency === value.currency);
 
-      if (isEdit) {
-        updateMutation.mutate({ id: initialData.id, values: payload });
-      } else {
-        createMutation.mutate(payload);
+      if (hasBaseCurrencyConflict) {
+        toast.error(t('pages.products.localizedCurrencyMustDiffer'));
+        return;
       }
+
+      const imageData = imageFile ? await fileToBase64(imageFile) : undefined;
+      const payload: ProductMutationPayload = {
+        name: value.name,
+        brand_id:
+          value.brandId && value.brandId !== '__primary_business__' ? value.brandId : undefined,
+        tax_category: value.taxCategory,
+        description: value.description,
+        metadata: {},
+        addon_ids: value.pricingType === 'recurring' ? value.associatedAddonIds : [],
+        country_prices:
+          localizedPricingMode === 'by_country'
+            ? countryOverrides.filter(
+                (
+                  item
+                ): item is {
+                  country: string;
+                  currency: string;
+                  amount: number;
+                } => Boolean(item.country)
+              )
+            : undefined,
+        currency_prices:
+          localizedPricingMode === 'by_currency'
+            ? countryOverrides.map(({ currency, amount }) => ({
+                currency,
+                amount
+              }))
+            : undefined,
+        image_data: imageData,
+        image_content_type: imageFile?.type,
+        price: {
+          type: value.pricingType,
+          currency: value.currency,
+          amount: Math.round((value.priceAmount ?? 0) * 100),
+          discount_percent: value.discountPercent ?? 0,
+          tax_inclusive: Boolean(value.taxInclusive),
+          purchasing_power_parity: Boolean(value.purchasingPowerParity),
+          card_optional: value.pricingType === 'recurring' && Boolean(value.cardOptional),
+          pay_what_you_want: value.payWhatYouWant,
+          suggested_amount: Math.round(value.suggestedAmount * 100),
+          payment_frequency_count:
+            value.pricingType === 'recurring' ? value.repeatCount : undefined,
+          payment_frequency_interval:
+            value.pricingType === 'recurring'
+              ? paymentFrequencyIntervals[value.repeatInterval]
+              : undefined,
+          subscription_period_count:
+            value.pricingType === 'recurring' ? value.subscriptionPeriodCount : undefined,
+          subscription_period_interval:
+            value.pricingType === 'recurring' ? value.subscriptionPeriodInterval : undefined,
+          trial_period_days: value.trialPeriodDays,
+          trial_amount:
+            value.trialAmount === undefined ? undefined : Math.round(value.trialAmount * 100),
+          pricing_mode: value.localizedPricing ? localizedPricingMode : undefined
+        }
+      };
+      mutation.mutate(payload);
     }
   });
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
-
+  const select = (
+    name: 'brandId' | 'taxCategory',
+    label: string,
+    options: { value: string; label: string }[],
+    required = false
+  ) => (
+    <form.AppField
+      name={name}
+      children={(field) => (
+        <field.SelectField
+          label={label}
+          required={required}
+          options={options}
+          placeholder={t('pages.products.selectField', { label })}
+        />
+      )}
+    />
+  );
+  const checkbox = (
+    name: 'taxInclusive' | 'localizedPricing' | 'purchasingPowerParity' | 'payWhatYouWant',
+    label: string
+  ) => <form.AppField name={name} children={() => <CheckboxField label={label} />} />;
   return (
-    <Card className='mx-auto w-full max-w-3xl'>
-      <CardHeader>
-        <CardTitle className='text-left text-2xl font-bold'>{pageTitle}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form
-          className='space-y-8'
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            <form.AppField
-              name='image'
-              children={(field) => (
-                <field.FileUploadField
-                  label='Product Image'
-                  description='Upload a product image'
-                  maxSize={5 * 1024 * 1024}
-                  maxFiles={4}
-                />
-              )}
-            />
-
-            <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+    <div className='mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]'>
+      <div className='min-w-0 space-y-5'>
+        <Card>
+          <CardHeader>
+            <CardTitle>{pageTitle}</CardTitle>
+            <CardDescription>{t('pages.products.createDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup className='gap-5'>
               <form.AppField
                 name='name'
                 children={(field) => (
-                  <field.TextField label='Product Name' required placeholder='Enter product name' />
-                )}
-              />
-
-              <form.AppField
-                name='category'
-                children={(field) => (
-                  <field.SelectField
-                    label='Category'
-                    required
-                    options={categoryOptions}
-                    placeholder='Select category'
-                  />
-                )}
-              />
-
-              <form.AppField
-                name='price'
-                children={(field) => (
                   <field.TextField
-                    label='Price'
+                    label={t('pages.products.productNameLabel')}
                     required
-                    type='number'
-                    min={0}
-                    step={0.01}
-                    placeholder='Enter price'
+                    placeholder={t('pages.products.productNamePlaceholder')}
                   />
                 )}
               />
-            </div>
-
+              {select(
+                'brandId',
+                t('pages.products.brandLabel'),
+                brands.map((b) => ({
+                  value: b.id,
+                  label: `${b.name} — ${b.primary ? t('pages.products.businessPrimaryBrand') : t('pages.products.secondaryBrand')}`
+                }))
+              )}
+              {select(
+                'taxCategory',
+                t('pages.products.taxCategoryLabel'),
+                taxOptions.map((option) => ({
+                  ...option,
+                  label: t(`pages.products.taxOptions.${option.value}`)
+                })),
+                true
+              )}
+            </FieldGroup>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pages.products.mediaDescriptionTitle')}</CardTitle>
+            <CardDescription>{t('pages.products.mediaDescriptionDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className='space-y-5'>
             <form.AppField
               name='description'
               children={(field) => (
                 <field.TextareaField
-                  label='Description'
-                  required
-                  placeholder='Enter product description'
-                  maxLength={500}
-                  rows={4}
+                  label={t('pages.products.productDescriptionLabel')}
+                  placeholder={t('pages.products.productDescriptionPlaceholder')}
+                  rows={5}
+                  maxLength={5000}
                 />
               )}
             />
-          </FieldGroup>
-
-          <div className='flex justify-end gap-2'>
-            <Button type='button' variant='outline' onClick={() => router.back()}>
-              Cancel
-            </Button>
-            <LoadingButton loading={isPending} type='submit'>
-              {isEdit ? 'Update Product' : 'Add Product'}
-            </LoadingButton>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+            <div className='space-y-2'>
+              <label className='text-sm font-medium'>{t('pages.products.productImage')}</label>
+              <p className='text-muted-foreground text-xs'>
+                {t('pages.products.productImageDescription')}
+              </p>
+              <Input
+                ref={fileInputRef}
+                type='file'
+                accept='image/png,image/jpeg,image/webp'
+                disabled={imageUploading}
+                className='hidden'
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void uploadImage(file);
+                }}
+              />
+              {imageName ? (
+                <div className='flex items-center gap-3 rounded-lg border p-4'>
+                  <img
+                    src={imagePreview}
+                    alt={t('pages.products.productPreview')}
+                    className='size-20 rounded-lg object-cover'
+                  />
+                  <div className='min-w-0 flex-1'>
+                    <p className='truncate text-sm'>{imageName}</p>
+                    <p className='text-muted-foreground text-xs'>
+                      {imageFile ? (imageFile.size / 1024).toFixed(1) + ' KB' : ''}
+                    </p>
+                  </div>
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    size='icon'
+                    onClick={() => {
+                      setImageFile(null);
+                      setImageName('');
+                      setImagePreview('');
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                    aria-label={t('pages.products.removeImage')}
+                  >
+                    <Icons.trash />
+                  </Button>
+                </div>
+              ) : (
+                <button
+                  type='button'
+                  className='flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-lg border text-sm'
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={imageUploading}
+                >
+                  <span className='bg-muted flex size-9 items-center justify-center rounded-full'>
+                    <Icons.upload />
+                  </span>
+                  <span>
+                    {imageUploading
+                      ? t('pages.products.preparingImage')
+                      : t('pages.products.uploadImage')}
+                  </span>
+                  <span className='text-muted-foreground text-xs'>
+                    {t('pages.products.imageRequirements')}
+                  </span>
+                </button>
+              )}
+              {imageError && <p className='text-destructive text-xs'>{imageError}</p>}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pages.products.pricingTitle')}</CardTitle>
+            <CardDescription>{t('pages.products.pricingDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className='space-y-5'>
+            <form.Subscribe selector={(state) => state.values.pricingType}>
+              {(pricingType) => (
+                <div className='grid gap-3 md:grid-cols-3'>
+                  {[
+                    [
+                      'one_time',
+                      t('pages.products.oneTime'),
+                      t('pages.products.oneTimeDescription')
+                    ],
+                    [
+                      'recurring',
+                      t('pages.products.subscription'),
+                      t('pages.products.subscriptionDescription')
+                    ],
+                    [
+                      'usage',
+                      t('pages.products.usageBasedBilling'),
+                      t('pages.products.usageDescription')
+                    ]
+                  ].map(([value, label, description]) => (
+                    <button
+                      type='button'
+                      key={value}
+                      onClick={() =>
+                        form.setFieldValue('pricingType', value as ProductFormValues['pricingType'])
+                      }
+                      className={cn(
+                        'rounded-lg border px-4 py-3 text-left transition-colors',
+                        pricingType === value && 'border-primary ring-1 ring-primary'
+                      )}
+                    >
+                      <div className='flex items-start justify-between gap-3'>
+                        <div className='font-medium'>{label}</div>
+                        <span
+                          className={cn(
+                            'mt-0.5 size-4 shrink-0 rounded-full border',
+                            pricingType === value &&
+                              'border-primary bg-primary ring-4 ring-primary/20'
+                          )}
+                        />
+                      </div>
+                      <div className='text-muted-foreground mt-1 text-sm'>{description}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </form.Subscribe>
+            <PricingFields
+              form={form as unknown as ProductFormLike}
+              currencySymbol={currencySymbol}
+              setCurrencySymbol={setCurrencySymbol}
+              pppAvailable={pppAvailable}
+              overrides={countryOverrides}
+              setOverrides={setCountryOverrides}
+              onLocalizedModeChange={setLocalizedPricingMode}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pages.products.entitlementsTitle')}</CardTitle>
+            <CardDescription>{t('pages.products.entitlementsDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className='flex flex-wrap gap-2'>
+              {[
+                'entitlementDiscord',
+                'entitlementGithub',
+                'entitlementTelegram',
+                'entitlementLicense',
+                'entitlementFeatureFlag',
+                'entitlementDigitalFiles',
+                'entitlementNotion',
+                'entitlementFramer'
+              ].map((item) => (
+                <span key={item} className='rounded border px-3 py-1.5 text-sm'>
+                  {t(`pages.products.${item}`)}
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <div className='flex justify-end gap-2'>
+          <Button type='button' variant='outline' onClick={() => router.back()}>
+            {t('pages.products.cancel')}
+          </Button>
+          <LoadingButton
+            loading={mutation.isPending}
+            type='button'
+            onClick={() => void form.handleSubmit()}
+          >
+            {t('pages.products.addProduct')}
+          </LoadingButton>
+        </div>
+      </div>
+      <form.Subscribe selector={(state) => state.values}>
+        {(values) => (
+          <ProductPreview
+            values={values}
+            brands={brands}
+            imagePreview={imagePreview}
+            organizationLogoUrl={organization?.imageUrl}
+            t={t}
+          />
+        )}
+      </form.Subscribe>
+    </div>
   );
 }

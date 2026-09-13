@@ -1,51 +1,239 @@
 'use client';
 
 import { DataTable } from '@/components/ui/table/data-table';
-import { DataTableToolbar } from '@/components/ui/table/data-table-toolbar';
 import { useDataTable } from '@/hooks/use-data-table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { getSortingStateParser } from '@/lib/parsers';
 import { productsQueryOptions } from '../../api/queries';
-import { columns } from './columns';
+import { getColumns } from './columns';
+import { Card, CardContent } from '@/components/ui/card';
+import { useI18n } from '@/i18n/provider';
+import { DataTableViewOptions } from '@/components/ui/table/data-table-view-options';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Icons } from '@/components/icons';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { useEffect, useState } from 'react';
+import { useOrganization } from '@clerk/nextjs';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
-const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
+interface BrandFilterOption {
+  id: string;
+  name: string;
+  primary?: boolean;
+}
 
 export function ProductTable() {
-  const [params] = useQueryStates({
+  const { t } = useI18n();
+  const { organization } = useOrganization();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [brands, setBrands] = useState<BrandFilterOption[]>([]);
+  const columns = getColumns(t);
+  const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
+  const [params, setParams] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),
     name: parseAsString,
     category: parseAsString,
+    productType: parseAsString,
+    brandId: parseAsString,
     sort: getSortingStateParser(columnIds).withDefault([])
   });
+
+  const [draftType, setDraftType] = useState(params.productType ?? '');
+  const [draftBrand, setDraftBrand] = useState(params.brandId ?? '');
+
+  useEffect(() => {
+    setDraftType(params.productType ?? '');
+    setDraftBrand(params.brandId ?? '');
+  }, [params.brandId, params.productType]);
+
+  useEffect(() => {
+    void fetch('/api/business/brands')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { items?: BrandFilterOption[] } | null) => {
+        setBrands([
+          {
+            id: '__primary_business__',
+            name: organization?.name ?? t('pages.products.primaryBusiness'),
+            primary: true
+          },
+          ...(data?.items ?? []).filter((brand) => !brand.primary)
+        ]);
+      })
+      .catch(() => {
+        setBrands([
+          {
+            id: '__primary_business__',
+            name: organization?.name ?? t('pages.products.primaryBusiness'),
+            primary: true
+          }
+        ]);
+      });
+  }, [organization?.name]);
 
   const filters = {
     page: params.page,
     limit: params.perPage,
     ...(params.name && { search: params.name }),
     ...(params.category && { categories: params.category }),
+    ...(params.productType && {
+      productType: params.productType as 'one_time' | 'subscription' | 'usage'
+    }),
+    ...(params.brandId && { brandId: params.brandId }),
     ...(params.sort.length > 0 && { sort: JSON.stringify(params.sort) })
   };
 
   const { data } = useSuspenseQuery(productsQueryOptions(filters));
 
-  const pageCount = Math.ceil(data.total_products / params.perPage);
+  const pageCount = Math.ceil(data.total / params.perPage);
 
   const { table } = useDataTable({
-    data: data.products,
+    data: data.items,
     columns,
     pageCount,
     shallow: true,
     debounceMs: 500,
     initialState: {
-      columnPinning: { right: ['actions'] }
+      columnPinning: { right: ['actions'] },
+      columnVisibility: { actions: data.items.length > 0 }
     }
   });
 
+  useEffect(() => {
+    table.setColumnVisibility((current) => ({
+      ...current,
+      actions: data.items.length > 0
+    }));
+  }, [data.items.length, table]);
+
+  const active = data.items.filter((item) => item.status === 'active').length;
+  const archived = data.items.filter((item) => item.status === 'archived').length;
   return (
-    <DataTable table={table}>
-      <DataTableToolbar table={table} />
-    </DataTable>
+    <div className='space-y-5'>
+      <div className='flex items-center justify-between gap-3'>
+        <DataTableViewOptions
+          table={table}
+          label={t('pages.products.editColumns')}
+          searchPlaceholder={t('pages.products.searchColumns')}
+          emptyMessage={t('pages.products.noColumns')}
+        />
+        <div className='flex items-center gap-2'>
+          <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <PopoverTrigger
+              render={
+                <Button variant='outline'>
+                  <Icons.adjustments className='mr-2' />
+                  {t('pages.products.filters')}
+                </Button>
+              }
+            />
+            <PopoverContent align='end' className='w-64 p-4'>
+              <div className='text-sm font-medium text-muted-foreground'>
+                {t('pages.products.filterBy')}
+              </div>
+              <div className='h-px bg-border' />
+              <div className='space-y-2'>
+                <div className='text-sm text-muted-foreground'>{t('pages.products.type')}</div>
+                <RadioGroup value={draftType} onValueChange={setDraftType} className='gap-2'>
+                  <label className='flex cursor-pointer items-center gap-2 text-sm'>
+                    <RadioGroupItem value='one_time' />
+                    <span>{t('pages.products.oneTime')}</span>
+                  </label>
+                  <label className='flex cursor-pointer items-center gap-2 text-sm'>
+                    <RadioGroupItem value='subscription' />
+                    <span>{t('pages.products.recurring')}</span>
+                  </label>
+                </RadioGroup>
+              </div>
+              <div className='space-y-2'>
+                <div className='text-sm text-muted-foreground'>{t('pages.products.brand')}</div>
+                <RadioGroup
+                  value={draftBrand}
+                  onValueChange={setDraftBrand}
+                  className='max-h-40 gap-2 overflow-y-auto'
+                >
+                  {brands.map((brand) => (
+                    <label key={brand.id} className='flex cursor-pointer items-start gap-2 text-sm'>
+                      <RadioGroupItem value={brand.id} className='mt-0.5' />
+                      <span className='leading-5'>{brand.name}</span>
+                    </label>
+                  ))}
+                </RadioGroup>
+              </div>
+              <div className='flex gap-3 pt-1'>
+                <Button
+                  variant='secondary'
+                  className='flex-1'
+                  onClick={() => {
+                    setDraftType('');
+                    setDraftBrand('');
+                    void setParams({
+                      productType: null,
+                      brandId: null,
+                      page: 1
+                    });
+                    setFiltersOpen(false);
+                  }}
+                >
+                  {t('pages.products.clear')}
+                </Button>
+                <Button
+                  className='flex-1'
+                  onClick={() => {
+                    void setParams({
+                      productType: draftType || null,
+                      brandId: draftBrand || null,
+                      page: 1
+                    });
+                    setFiltersOpen(false);
+                  }}
+                >
+                  {t('pages.products.apply')}
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Link
+            href='/dashboard/product/create'
+            className={cn(buttonVariants(), 'text-xs md:text-sm')}
+          >
+            <Icons.add className='mr-2 h-4 w-4' />
+            {t('pages.products.addNew')}
+          </Link>
+        </div>
+      </div>
+      <div className='grid gap-4 md:grid-cols-3'>
+        {[
+          [t('pages.products.allProducts'), data.total],
+          [t('pages.products.activeProducts'), active],
+          [t('pages.products.archivedProducts'), archived]
+        ].map(([label, value]) => (
+          <Card key={label as string} className='h-[122px]'>
+            <CardContent className='flex h-full flex-col justify-center px-6 py-4'>
+              <div className='text-muted-foreground text-sm'>{label}</div>
+              <div className='mt-1 text-3xl font-semibold'>{value}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <DataTable
+        table={table}
+        fitContent
+        tableClassName='w-full min-w-0 table-fixed'
+        emptyMessage={t('pages.products.noResults')}
+        paginationLabels={{
+          rowsPerPage: t('pages.products.rowsPerPage'),
+          page: t('pages.products.page'),
+          total: (count) => t('pages.products.total', { count }),
+          selected: (count) => t('pages.products.selected', { count })
+        }}
+      />
+      <div className='flex justify-end'>
+        <Button variant='outline'>{t('pages.products.viewArchived')}</Button>
+      </div>
+    </div>
   );
 }

@@ -1,27 +1,51 @@
-import * as z from 'zod';
+import { z } from 'zod';
 
-const MAX_FILE_SIZE = 5_000_000;
-const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+export const productSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Product name is required').max(255),
+    brandId: z.string().optional(),
+    taxCategory: z
+      .union([z.literal(''), z.enum(['digital_products', 'saas', 'e_book', 'edtech'])])
+      .refine((value): boolean => value !== '', 'Tax category is required'),
+    description: z.string().max(5000),
+    pricingType: z.enum(['one_time', 'recurring', 'usage']),
+    priceAmount: z.number().min(0, 'Price must be a positive number.').optional(),
+    currency: z.string().length(3),
+    discountPercent: z
+      .number()
+      .min(0, 'Discount must be a positive number.')
+      .max(100, 'Discount must be 100 or less')
+      .optional(),
+    taxInclusive: z.boolean(),
+    localizedPricing: z.boolean(),
+    purchasingPowerParity: z.boolean(),
+    cardOptional: z.boolean(),
+    payWhatYouWant: z.boolean(),
+    suggestedAmount: z.number().min(0),
+    repeatCount: z.number().int().positive(),
+    repeatInterval: z.enum(['day', 'week', 'month', 'year']),
+    trialPeriodDays: z.number().int().min(0),
+    trialAmount: z.number().min(0).optional(),
+    subscriptionPeriodCount: z.number().int().positive(),
+    subscriptionPeriodInterval: z.enum(['Day', 'Week', 'Month', 'Year']),
+    associatedAddonIds: z.array(z.string())
+  })
+  .superRefine((values, context) => {
+    if (!values.payWhatYouWant && values.priceAmount === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['priceAmount'],
+        message: 'Price is required'
+      });
+    }
 
-export const productSchema = z.object({
-  image: z
-    .any()
-    .refine((files) => files?.length == 1, 'Image is required.')
-    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, 'Max file size is 5MB.')
-    .refine(
-      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
-      '.jpg, .jpeg, .png and .webp files are accepted.'
-    ),
-  name: z.string().min(2, 'Product name must be at least 2 characters.'),
-  category: z.string().min(1, 'Please select a category'),
-  price: z.number({ message: 'Price is required' }),
-  description: z.string().min(10, 'Description must be at least 10 characters.')
-});
+    if (values.payWhatYouWant && values.suggestedAmount <= (values.priceAmount ?? 0)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['suggestedAmount'],
+        message: 'Suggested price must be greater than minimum price'
+      });
+    }
+  });
 
-export type ProductFormValues = {
-  image: File[] | undefined;
-  name: string;
-  category: string;
-  price: number | undefined;
-  description: string;
-};
+export type ProductFormValues = z.infer<typeof productSchema>;

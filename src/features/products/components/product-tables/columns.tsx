@@ -1,82 +1,87 @@
 'use client';
-import { Badge } from '@/components/ui/badge';
 import { DataTableColumnHeader } from '@/components/ui/table/data-table-column-header';
 import type { Product } from '../../api/types';
-import { Column, ColumnDef } from '@tanstack/react-table';
+import type { Column, ColumnDef } from '@tanstack/react-table';
 import { Icons } from '@/components/icons';
-import Image from 'next/image';
 import { CellAction } from './cell-action';
-import { CATEGORY_OPTIONS } from './options';
 
-export const columns: ColumnDef<Product>[] = [
-  {
-    accessorKey: 'photo_url',
-    header: 'IMAGE',
-    cell: ({ row }) => {
-      return (
-        <div className='relative aspect-square'>
-          <Image
-            src={row.getValue('photo_url')}
-            alt={row.getValue('name')}
-            fill
-            sizes='80px'
-            className='rounded-lg'
-          />
-        </div>
-      );
-    }
-  },
-  {
-    id: 'name',
-    accessorKey: 'name',
-    header: ({ column }: { column: Column<Product, unknown> }) => (
-      <DataTableColumnHeader column={column} title='Name' />
-    ),
-    cell: ({ cell }) => <div>{cell.getValue<Product['name']>()}</div>,
-    meta: {
-      label: 'Name',
-      placeholder: 'Search products...',
-      variant: 'text',
-      icon: Icons.text
+export function getColumns(t: (key: string) => string): ColumnDef<Product>[] {
+  return [
+    {
+      id: 'name',
+      accessorKey: 'name',
+      size: 220,
+      header: ({ column }: { column: Column<Product, unknown> }) => (
+        <DataTableColumnHeader column={column} title={t('pages.products.productName')} />
+      ),
+      cell: ({ cell }) => <div>{cell.getValue<Product['name']>()}</div>,
+      meta: {
+        label: t('pages.products.productName'),
+        placeholder: t('pages.products.search'),
+        variant: 'text',
+        icon: Icons.text
+      },
+      enableColumnFilter: true
     },
-    enableColumnFilter: true
-  },
-  {
-    id: 'category',
-    accessorKey: 'category',
-    enableSorting: false,
-    header: ({ column }: { column: Column<Product, unknown> }) => (
-      <DataTableColumnHeader column={column} title='Category' />
-    ),
-    cell: ({ cell }) => {
-      const status = cell.getValue<Product['category']>();
-      const Icon = status === 'active' ? Icons.circleCheck : Icons.xCircle;
-
-      return (
-        <Badge variant='outline' className='capitalize'>
-          <Icon />
-          {status}
-        </Badge>
-      );
+    {
+      id: 'category',
+      accessorKey: 'tax_category',
+      size: 220,
+      enableSorting: false,
+      header: ({ column }: { column: Column<Product, unknown> }) => (
+        <DataTableColumnHeader column={column} title={t('pages.products.taxCategory')} />
+      ),
+      cell: ({ cell }) => {
+        const value = String(cell.getValue());
+        return <div>{t(`pages.products.taxOptions.${value}`) || value}</div>;
+      },
+      enableColumnFilter: true,
+      meta: {
+        label: t('pages.products.taxCategory'),
+        variant: 'multiSelect',
+        options: []
+      }
     },
-    enableColumnFilter: true,
-    meta: {
-      label: 'categories',
-      variant: 'multiSelect',
-      options: CATEGORY_OPTIONS
-    }
-  },
-  {
-    accessorKey: 'price',
-    header: 'PRICE'
-  },
-  {
-    accessorKey: 'description',
-    header: 'DESCRIPTION'
-  },
+    {
+      accessorKey: 'created_at',
+      size: 220,
+      header: ({ column }: { column: Column<Product, unknown> }) => (
+        <DataTableColumnHeader column={column} title={t('pages.products.createdOn')} />
+      ),
+      cell: ({ cell }) => new Date(cell.getValue<string>()).toLocaleString(),
+      meta: { label: t('pages.products.createdOn') }
+    },
+    {
+      accessorKey: 'price',
+      size: 150,
+      header: t('pages.products.price'),
+      cell: ({ cell, row }) =>
+        `${row.original.currency} ${Number(cell.getValue<number>()).toFixed(2)}`,
+      meta: { label: t('pages.products.price') }
+    },
+    {
+      accessorKey: 'product_type',
+      size: 220,
+      header: t('pages.products.pricingType'),
+      cell: ({ cell }) => {
+        const labels: Record<string, string> = {
+          one_time: t('pages.products.oneTime'),
+          subscription: t('pages.products.subscription'),
+          usage_based: t('pages.products.usage')
+        };
+        const value = String(cell.getValue());
+        return <span className='rounded border px-2 py-1 text-xs'>{labels[value] ?? value}</span>;
+      },
+      meta: { label: t('pages.products.pricingType') }
+    },
 
-  {
-    id: 'actions',
-    cell: ({ row }) => <CellAction data={row.original} />
-  }
-];
+    {
+      id: 'actions',
+      size: 56,
+      minSize: 56,
+      maxSize: 56,
+      header: t('common.actions'),
+      cell: ({ row }) => <CellAction data={row.original} />
+    }
+  ];
+}

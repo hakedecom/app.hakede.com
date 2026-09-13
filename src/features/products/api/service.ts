@@ -27,7 +27,6 @@
 // Current: Mock (in-memory fake data for demo/prototyping)
 // ============================================================
 
-import { fakeProducts } from '@/constants/mock-api';
 import type {
   ProductFilters,
   ProductsResponse,
@@ -36,21 +35,46 @@ import type {
 } from './types';
 
 export async function getProducts(filters: ProductFilters): Promise<ProductsResponse> {
-  return fakeProducts.getProducts(filters);
+  const params = new URLSearchParams();
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  if (filters.search) params.set('search', filters.search);
+  if (filters.categories) params.set('tax_category', filters.categories);
+  if (filters.productType) params.set('product_type', filters.productType);
+  if (filters.brandId) params.set('brand_id', filters.brandId);
+  const response = await fetch(`/api/products?${params.toString()}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load products (HTTP ${response.status})`);
+  return response.json() as Promise<ProductsResponse>;
 }
 
-export async function getProductById(id: number): Promise<ProductByIdResponse> {
-  return fakeProducts.getProductById(id) as Promise<ProductByIdResponse>;
+export async function getProductById(id: string): Promise<ProductByIdResponse> {
+  const response = await fetch(`/api/products/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load product (HTTP ${response.status})`);
+  return response.json() as Promise<ProductByIdResponse>;
 }
 
 export async function createProduct(data: ProductMutationPayload) {
-  return fakeProducts.createProduct(data);
+  const response = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error(`Could not create product (HTTP ${response.status})`);
+  return response.json();
 }
 
-export async function updateProduct(id: number, data: ProductMutationPayload) {
-  return fakeProducts.updateProduct(id, data);
+export async function updateProduct(id: string, data: ProductMutationPayload) {
+  const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error(`Could not update product (HTTP ${response.status})`);
+  return response.json();
 }
 
-export async function deleteProduct(id: number) {
-  return fakeProducts.deleteProduct(id);
+export async function deleteProduct(id: string) {
+  const response = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error(`Could not archive product (HTTP ${response.status})`);
+  return response.json();
 }

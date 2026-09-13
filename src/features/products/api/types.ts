@@ -1,4 +1,18 @@
-export type { Product } from '@/constants/mock-api';
+export interface Product {
+  id: string;
+  name: string;
+  description: string | null;
+  product_type: 'one_time' | 'subscription' | 'usage';
+  status: 'draft' | 'active' | 'archived';
+  tax_category: string;
+  brand_id: string | null;
+  brand_name: string | null;
+  price: number;
+  currency: string;
+  discount_percent: number;
+  created_at: string;
+  updated_at: string;
+}
 
 export type ProductFilters = {
   page?: number;
@@ -6,28 +20,44 @@ export type ProductFilters = {
   categories?: string;
   search?: string;
   sort?: string;
+  productType?: 'one_time' | 'subscription' | 'usage';
+  brandId?: string;
 };
 
 export type ProductsResponse = {
-  success: boolean;
-  time: string;
-  message: string;
-  total_products: number;
-  offset: number;
-  limit: number;
-  products: import('@/constants/mock-api').Product[];
+  items: Product[];
+  total: number;
 };
 
-export type ProductByIdResponse = {
-  success: boolean;
-  time: string;
-  message: string;
-  product: import('@/constants/mock-api').Product;
-};
+export type ProductByIdResponse = Product;
 
 export type ProductMutationPayload = {
   name: string;
-  category: string;
-  price: number;
-  description: string;
+  brand_id?: string;
+  tax_category: string;
+  description?: string;
+  price: {
+    type: 'one_time' | 'recurring' | 'usage';
+    currency: string;
+    amount: number;
+    discount_percent?: number;
+    tax_inclusive?: boolean;
+    purchasing_power_parity?: boolean;
+    card_optional?: boolean;
+    payment_frequency_count?: number;
+    payment_frequency_interval?: 'Day' | 'Week' | 'Month' | 'Year';
+    subscription_period_count?: number;
+    subscription_period_interval?: 'Day' | 'Week' | 'Month' | 'Year';
+    trial_period_days?: number;
+    trial_amount?: number;
+    suggested_amount?: number;
+    pay_what_you_want?: boolean;
+    pricing_mode?: 'by_country' | 'by_currency';
+  };
+  metadata?: Record<string, string>;
+  addon_ids?: string[];
+  country_prices?: Array<{ country: string; currency: string; amount: number }>;
+  currency_prices?: Array<{ currency: string; amount: number }>;
+  image_data?: string;
+  image_content_type?: string;
 };
