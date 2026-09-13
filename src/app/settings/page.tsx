@@ -2,15 +2,16 @@ import AccountSettingsPage from '@/features/settings/components/account-settings
 import { getLocalTotpStatus } from '@/features/security/local-totp';
 import { getBusinessCheckoutSettings } from '@/features/settings/business-settings';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
-import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema';
 import {
   getDeviceGrantCookieName,
   getSessionSecurityGate,
-  isSessionGuardEnabled
+  isDeviceGrantEnvelopeValid,
+  isSessionGuardEnabled,
+  parseDeviceGrant,
+  revokeCurrentSession
 } from '@/features/security/server';
 import { auth } from '@clerk/nextjs/server';
-import { eq } from 'drizzle-orm';
+import { internalApiRequest } from '@/lib/internal-api';
 import type { Metadata } from 'next';
 import { unstable_noStore as noStore } from 'next/cache';
 import { cookies, headers } from 'next/headers';
@@ -30,15 +31,23 @@ export default async function SettingsPage() {
 
   if (authObject.sessionId) {
     const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+    const deviceGrant = cookieStore.get(getDeviceGrantCookieName())?.value;
     const gate = await getSessionSecurityGate({
       clerkUserId: authObject.userId,
       sessionId: authObject.sessionId,
-      deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+      deviceGrant,
       headers: requestHeaders
     });
 
     if (!gate.allowed && gate.reason === 'device') {
-      redirect('/security/device-check?returnTo=/settings');
+      const grantMatchesSession = Boolean(
+        deviceGrant && parseDeviceGrant(deviceGrant, authObject.sessionId)
+      );
+      if (!deviceGrant || (!grantMatchesSession && isDeviceGrantEnvelopeValid(deviceGrant))) {
+        redirect('/security/device-check?returnTo=/settings');
+      }
+      await revokeCurrentSession(authObject.sessionId);
+      redirect('/auth/session-revoked');
     }
 
     if (!gate.allowed && gate.reason === 'totp') {
@@ -50,20 +59,20 @@ export default async function SettingsPage() {
     }
   }
 
-  const [user, totpState, businessSettings] = await Promise.all([
-    db.query.users.findFirst({
-      columns: { phNumber: true },
-      where: eq(users.clerkId, authObject.userId)
-    }),
+  const [meResponse, totpState, businessSettings] = await Promise.all([
+    internalApiRequest('/me'),
     getLocalTotpStatus(authObject.userId),
     getBusinessCheckoutSettings(authObject.orgId ?? null)
   ]);
+
+  if (!meResponse.ok) throw new Error(`Could not load user profile (HTTP ${meResponse.status})`);
+  const me = (await meResponse.json()) as { phone_number?: string | null };
 
   return (
     <>
       {isSessionGuardEnabled() ? <DeviceGrantRefresher /> : null}
       <AccountSettingsPage
-        initialPhoneNumber={user?.phNumber ?? null}
+        initialPhoneNumber={me.phone_number ?? null}
         localTotpEnabled={totpState.enabled}
         businessSettings={businessSettings}
         canManageBusiness={authObject.orgRole === 'org:admin'}

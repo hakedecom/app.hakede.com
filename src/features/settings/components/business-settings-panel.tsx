@@ -74,6 +74,7 @@ import {
   updateVisaRapidDisputeThreshold
 } from '@/features/settings/business-settings';
 import { DEFAULT_PPP_PRICES, PPP_COUNTRY_CODES } from '@/features/settings/ppp-defaults';
+import type { RecoverySettings } from '@/features/settings/recovery-settings.types';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
 import { useClerk, useOrganization, useUser } from '@clerk/nextjs';
@@ -131,7 +132,11 @@ interface BusinessSettingsState {
   billUsageAtPause: boolean;
   subscriptionGracePeriod: boolean;
   paymentMethods: Record<string, boolean>;
-  communicationRecipients: Array<{ email: string; events: Record<string, boolean> }>;
+  communicationRecipients: Array<{
+    email: string;
+    events: Record<string, boolean>;
+  }>;
+  recoverySettings: RecoverySettings | null;
   timezone: string;
   pppPrices: Record<string, number>;
   secondaryBrands: Array<{
@@ -272,7 +277,42 @@ export function BusinessSettingsPanel({
   function updateToggle(key: ToggleKey, enabled: boolean) {
     startTransition(async () => {
       const result = await updateBusinessCheckoutToggle({ key, enabled });
-      if (handleResult(result)) setSettings((current) => ({ ...current, [key]: enabled }));
+      if (!result.ok) {
+        handleResult(result);
+        return;
+      }
+
+      // PPP and Charm Pricing depend on Adaptive Currency. Turning the parent
+      // Dependent Adaptive Currency settings must also be disabled when the
+      // parent feature is turned off.
+      if (key === 'adaptiveCurrencyEnabled' && !enabled) {
+        for (const dependentKey of [
+          'adaptiveCurrencyFeesInclusive',
+          'charmPricingEnabled'
+        ] as const) {
+          const dependentResult = await updateBusinessCheckoutToggle({
+            key: dependentKey,
+            enabled: false
+          });
+          if (!dependentResult.ok) {
+            handleResult(dependentResult);
+            return;
+          }
+        }
+      }
+
+      if (handleResult({ ok: true })) {
+        setSettings((current) => ({
+          ...current,
+          [key]: enabled,
+          ...(key === 'adaptiveCurrencyEnabled' && !enabled
+            ? {
+                adaptiveCurrencyFeesInclusive: false,
+                charmPricingEnabled: false
+              }
+            : {})
+        }));
+      }
     });
   }
 
@@ -346,7 +386,7 @@ export function BusinessSettingsPanel({
         await clerk.setActive({ organization: result.fallbackOrganizationId });
         router.replace('/dashboard/overview');
       } catch {
-        router.replace('/dashboard/workspaces');
+        router.replace('/dashboard/overview');
       }
     });
   }
@@ -480,19 +520,21 @@ export function BusinessSettingsPanel({
                   />
                 }
               />
-              <SettingRow
-                title={t('settings.business.adaptiveCurrencyFeesInclusive')}
-                description={t('settings.business.adaptiveCurrencyFeesInclusiveDescription')}
-                control={
-                  <SettingSwitch
-                    checked={settings.adaptiveCurrencyFeesInclusive}
-                    disabled={!canManage || isPending}
-                    onCheckedChange={(checked) =>
-                      updateToggle('adaptiveCurrencyFeesInclusive', checked)
-                    }
-                  />
-                }
-              />
+              {settings.adaptiveCurrencyEnabled && (
+                <SettingRow
+                  title={t('settings.business.adaptiveCurrencyFeesInclusive')}
+                  description={t('settings.business.adaptiveCurrencyFeesInclusiveDescription')}
+                  control={
+                    <SettingSwitch
+                      checked={settings.adaptiveCurrencyFeesInclusive}
+                      disabled={!canManage || isPending}
+                      onCheckedChange={(checked) =>
+                        updateToggle('adaptiveCurrencyFeesInclusive', checked)
+                      }
+                    />
+                  }
+                />
+              )}
               <SettingRow
                 title={t('settings.business.purchasingPowerParity')}
                 description={t('settings.business.purchasingPowerParityDescription')}
@@ -500,7 +542,7 @@ export function BusinessSettingsPanel({
                   <Button
                     variant='outline'
                     size='sm'
-                    disabled={!canManage}
+                    disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
                     onClick={() => setPppOpen(true)}
                   >
                     {t('settings.business.edit')}
@@ -519,17 +561,17 @@ export function BusinessSettingsPanel({
                 description={t('settings.business.charmPricingDescription')}
                 control={
                   <SettingSwitch
-                    checked={settings.charmPricingEnabled}
-                    disabled={!canManage || isPending}
+                    checked={settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled}
+                    disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
                     onCheckedChange={(checked) => updateToggle('charmPricingEnabled', checked)}
                   />
                 }
                 detail={
-                  settings.charmPricingEnabled ? (
+                  settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled ? (
                     <Button
                       variant='outline'
                       size='sm'
-                      disabled={!canManage}
+                      disabled={!canManage || isPending}
                       onClick={() => setCharmOpen(true)}
                     >
                       {t('settings.business.edit')}
@@ -855,7 +897,9 @@ export function BusinessSettingsPanel({
           </div>
           <div className='space-y-1.5'>
             <AlertDialogTitle className='text-base font-semibold'>
-              {t('settings.business.archiveBrandTitle', { name: brandToArchive?.name ?? '-' })}
+              {t('settings.business.archiveBrandTitle', {
+                name: brandToArchive?.name ?? '-'
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription className='leading-5'>
               {t('settings.business.archiveBrandDescription')}
@@ -1276,7 +1320,10 @@ function PppPricingSheet({
                             200,
                             Math.max(1, Number.parseInt(event.target.value, 10) || 1)
                           );
-                          setPrices((current) => ({ ...current, [code]: next }));
+                          setPrices((current) => ({
+                            ...current,
+                            [code]: next
+                          }));
                         }}
                       />
                       <span className='text-muted-foreground absolute top-1/2 right-2 -translate-y-1/2 text-xs'>
@@ -1460,7 +1507,10 @@ function CharmPricingSheet({
                     onChange={(event) => {
                       const value = event.target.value;
                       const parsedValue = Number(value);
-                      setStepInputs((current) => ({ ...current, [range]: value }));
+                      setStepInputs((current) => ({
+                        ...current,
+                        [range]: value
+                      }));
                       setSteps((current) => ({
                         ...current,
                         [range]: Number.isInteger(parsedValue) ? parsedValue : 0

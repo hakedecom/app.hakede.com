@@ -51,6 +51,10 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [confirmSavedOpen, setConfirmSavedOpen] = useState(false);
   const [disableOpen, setDisableOpen] = useState(false);
+  const [disableStepUpOpen, setDisableStepUpOpen] = useState(false);
+  const [disableMethod, setDisableMethod] = useState<'totp' | 'recovery'>('totp');
+  const [disableOtpCode, setDisableOtpCode] = useState('');
+  const [disableRecoveryCode, setDisableRecoveryCode] = useState('');
   const [setupSecret, setSetupSecret] = useState('');
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -153,16 +157,31 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
     }
   }
 
+  function resetDisableState() {
+    setDisableMethod('totp');
+    setDisableOtpCode('');
+    setDisableRecoveryCode('');
+  }
+
   async function handleDisable() {
     setIsDisabling(true);
     try {
-      const result = await disableLocalTotp();
+      const result = await disableLocalTotp(
+        disableMethod === 'totp' ? { token: disableOtpCode } : { recoveryCode: disableRecoveryCode }
+      );
       if (!result.ok) {
-        toast.error(t('settings.security.totp.errors.disableFailed'));
+        toast.error(
+          result.code === 'RATE_LIMITED'
+            ? t('auth.totp.errors.rateLimited')
+            : result.code === 'INVALID_CODE'
+              ? t('auth.totp.errors.generic')
+              : t('settings.security.totp.errors.disableFailed')
+        );
         return;
       }
 
-      setDisableOpen(false);
+      setDisableStepUpOpen(false);
+      resetDisableState();
       toast.success(t('settings.security.totp.disabledToast'));
       router.refresh();
     } finally {
@@ -199,8 +218,10 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
               <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 variant='destructive'
-                onClick={handleDisable}
-                disabled={isDisabling}
+                onClick={() => {
+                  setDisableOpen(false);
+                  setDisableStepUpOpen(true);
+                }}
               >
                 {t('settings.security.totp.disable')}
               </AlertDialogAction>
@@ -212,6 +233,77 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
           {t('settings.security.totp.enable')}
         </Button>
       )}
+
+      <Dialog
+        open={disableStepUpOpen}
+        onOpenChange={(nextOpen) => {
+          setDisableStepUpOpen(nextOpen);
+          if (!nextOpen) resetDisableState();
+        }}
+      >
+        <DialogContent className='max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('auth.totp.authenticatorTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('settings.security.totp.disableConfirmDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className='flex flex-col gap-4'>
+            {disableMethod === 'totp' ? (
+              <InputOTP
+                maxLength={6}
+                value={disableOtpCode}
+                onChange={setDisableOtpCode}
+                containerClassName='justify-center'
+                aria-label={t('auth.totp.codeLabel')}
+              >
+                <InputOTPGroup>
+                  <InputOTPSlot index={0} />
+                  <InputOTPSlot index={1} />
+                  <InputOTPSlot index={2} />
+                </InputOTPGroup>
+                <InputOTPSeparator />
+                <InputOTPGroup>
+                  <InputOTPSlot index={3} />
+                  <InputOTPSlot index={4} />
+                  <InputOTPSlot index={5} />
+                </InputOTPGroup>
+              </InputOTP>
+            ) : (
+              <Input
+                value={disableRecoveryCode}
+                onChange={(event) => setDisableRecoveryCode(event.target.value)}
+                placeholder={t('auth.totp.recoveryPlaceholder')}
+                autoComplete='one-time-code'
+                aria-label={t('auth.totp.tabs.recovery')}
+              />
+            )}
+            <Button
+              type='button'
+              variant='link'
+              className='self-center'
+              onClick={() =>
+                setDisableMethod((current) => (current === 'totp' ? 'recovery' : 'totp'))
+              }
+            >
+              {disableMethod === 'totp'
+                ? t('auth.totp.useRecovery')
+                : t('auth.totp.useAuthenticator')}
+            </Button>
+            <LoadingButton
+              loading={isDisabling}
+              onClick={handleDisable}
+              disabled={
+                disableMethod === 'totp' ? disableOtpCode.length !== 6 : !disableRecoveryCode.trim()
+              }
+              variant='destructive'
+              className='w-full'
+            >
+              {t('settings.security.totp.disable')}
+            </LoadingButton>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={setupOpen}
@@ -265,7 +357,10 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
                       unoptimized
                     />
                   ) : (
-                    <div className='bg-muted size-48 animate-pulse rounded-xl' />
+                    <div className='bg-muted text-muted-foreground flex size-48 flex-col items-center justify-center gap-3 rounded-xl text-center text-sm'>
+                      <Icons.spinner className='size-6 animate-spin' />
+                      <span>{t('settings.security.totp.qrGenerating')}</span>
+                    </div>
                   )}
                 </div>
 
@@ -290,9 +385,16 @@ export function LocalTotpManager({ enabled }: LocalTotpManagerProps) {
                       <Icons.copy />
                     </Button>
                   </div>
-                  <p className='text-muted-foreground mt-3 text-center text-sm'>
-                    {t('settings.security.totp.manualKeyHint')}
-                  </p>
+                  <div className='text-muted-foreground mt-3 flex min-h-5 items-center justify-center gap-2 text-center text-sm'>
+                    {isBootstrapping ? (
+                      <>
+                        <Icons.spinner className='size-4 animate-spin' />
+                        <span>{t('settings.security.totp.secretGenerating')}</span>
+                      </>
+                    ) : (
+                      t('settings.security.totp.manualKeyHint')
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

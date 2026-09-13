@@ -1,13 +1,5 @@
 'use server';
 
-import { upsertUserRecord } from '@/lib/db/sync';
-import { db } from '@/lib/db';
-import {
-  sessionSecurityContexts,
-  userTotpFactors,
-  userTotpRecoveryCodes,
-  users
-} from '@/lib/db/schema';
 import { captureServerSecurityEvent, reportServerError } from '@/lib/error-reporting';
 import {
   beginLocalTotpEnrollment,
@@ -17,11 +9,11 @@ import {
 import { assertCurrentRequestSessionSecurity } from '@/features/security/server';
 import { createSystemNotification } from '@/features/notifications/server';
 import { getServerI18n } from '@/i18n/server';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { internalApiRequest } from '@/lib/internal-api';
 
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
 const allowedProfileImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -99,22 +91,23 @@ export async function updatePersonalDetails(formData: FormData) {
   }
 
   try {
-    const clerk = await clerkClient();
-    await clerk.users.updateUser(userId, {
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName
+    const imageBytes =
+      image instanceof File && image.size > 0
+        ? Buffer.from(await image.arrayBuffer()).toString('base64')
+        : '';
+    const response = await internalApiRequest('/me', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        phoneNumber: phone?.number ?? '',
+        removeProfileImage: parsed.data.removeProfileImage,
+        profileImageData:
+          imageBytes && image instanceof File ? `data:${image.type};base64,${imageBytes}` : '',
+        profileImageType: image instanceof File ? image.type : ''
+      })
     });
-
-    if (image instanceof File && image.size > 0) {
-      await clerk.users.updateUserProfileImage(userId, { file: image });
-    } else if (parsed.data.removeProfileImage) {
-      await clerk.users.deleteUserProfileImage(userId);
-    }
-
-    await upsertUserRecord({
-      clerkId: userId,
-      phoneNumber: phone?.number ?? null
-    });
+    if (!response.ok) return { ok: false, code: 'UNKNOWN' as const };
 
     return { ok: true as const, phoneNumber: phone?.number ?? null };
   } catch (error) {
@@ -123,39 +116,32 @@ export async function updatePersonalDetails(formData: FormData) {
   }
 }
 
-export async function disableLocalTotp() {
+export async function disableLocalTotp(input: { token?: string; recoveryCode?: string } = {}) {
   const { userId, sessionId } = await auth();
   if (!userId || !sessionId) return { ok: false as const };
-  if (
-    !(await assertCurrentRequestSessionSecurity({
-      clerkUserId: userId,
-      sessionId,
-      headers: await headers()
-    }))
-  ) {
-    return { ok: false as const };
-  }
-
-  const user = await db.query.users.findFirst({
-    where: eq(users.clerkId, userId)
-  });
-  if (!user) return { ok: false as const };
 
   try {
     const { t } = await getServerI18n();
 
-    await db.transaction(async (tx) => {
-      await tx.delete(userTotpRecoveryCodes).where(eq(userTotpRecoveryCodes.userId, user.id));
-      await tx.delete(userTotpFactors).where(eq(userTotpFactors.userId, user.id));
-      await tx
-        .update(sessionSecurityContexts)
-        .set({ totpVerifiedAt: null, totpFactorVersion: null })
-        .where(eq(sessionSecurityContexts.userId, user.id));
+    const response = await internalApiRequest('/security/totp/disable', {
+      method: 'POST',
+      body: JSON.stringify(input)
     });
+    if (!response.ok) {
+      return {
+        ok: false as const,
+        code:
+          response.status === 429
+            ? ('RATE_LIMITED' as const)
+            : response.status === 422
+              ? ('INVALID_CODE' as const)
+              : ('UNKNOWN' as const)
+      };
+    }
 
-    await Promise.all([
+    const sideEffects = await Promise.allSettled([
       createSystemNotification({
-        userId: user.id,
+        userId: userId,
         title: t('settings.security.totp.disabledNoticeTitle'),
         body: t('settings.security.totp.disabledNoticeBody'),
         href: '/settings'
@@ -165,6 +151,11 @@ export async function disableLocalTotp() {
         sessionIdPresent: true
       })
     ]);
+    for (const effect of sideEffects) {
+      if (effect.status === 'rejected') {
+        reportServerError(effect.reason, 'settings.totp.disable.side-effect');
+      }
+    }
 
     return { ok: true as const };
   } catch (error) {
@@ -194,13 +185,11 @@ export async function beginLocalTotpSetup() {
   }
 
   try {
-    const clerk = await clerkClient();
-    const clerkUser = await clerk.users.getUser(userId);
-    const accountName =
-      clerkUser.primaryEmailAddress?.emailAddress ??
-      clerkUser.emailAddresses[0]?.emailAddress ??
-      clerkUser.username ??
-      userId;
+    const profileResponse = await internalApiRequest('/me');
+    const profile = profileResponse.ok
+      ? ((await profileResponse.json()) as { email?: string })
+      : {};
+    const accountName = profile.email ?? userId;
     const setup = await beginLocalTotpEnrollment({
       clerkUserId: userId,
       accountName
