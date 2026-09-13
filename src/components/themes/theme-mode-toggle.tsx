@@ -1,64 +1,43 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+import { Icons } from '@/components/icons';
 import * as React from 'react';
 import { useTheme } from './theme-provider';
-import { Icons } from '@/components/icons';
-import { Kbd } from '@/components/ui/kbd';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useI18n } from '@/i18n/provider';
-import { startThemeTransition } from '@/lib/theme-transition';
 
 export function ThemeModeToggle() {
-  const { setTheme, resolvedTheme } = useTheme();
-  const { t } = useI18n();
-
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === 'dark';
   const handleThemeToggle = React.useCallback(
-    (e?: React.MouseEvent) => {
-      const newMode = resolvedTheme === 'dark' ? 'light' : 'dark';
-      startThemeTransition(() => setTheme(newMode), e);
-    },
-    [resolvedTheme, setTheme]
-  );
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const nextTheme = isDark ? 'light' : 'dark';
+      const root = document.documentElement;
+      const documentWithTransition = document as Document & {
+        startViewTransition?: (callback: () => void) => unknown;
+      };
 
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key?.toLowerCase() !== 'd' || !e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        target?.isContentEditable
-      ) {
+      if (!documentWithTransition.startViewTransition) {
+        setTheme(nextTheme);
         return;
       }
-      e.preventDefault();
-      handleThemeToggle();
-    };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleThemeToggle]);
+      root.style.setProperty('--x', `${event.clientX}px`);
+      root.style.setProperty('--y', `${event.clientY}px`);
+      documentWithTransition.startViewTransition.call(document, () => setTheme(nextTheme));
+    },
+    [isDark, setTheme]
+  );
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant='secondary'
-            size='icon'
-            className='group/toggle size-8'
-            onClick={handleThemeToggle}
-          />
-        }
-      >
-        <Icons.brightness />
-        <span className='sr-only'>{t('common.toggleTheme')}</span>
-      </TooltipTrigger>
-      <TooltipContent>
-        {t('common.toggleTheme')} <Kbd>⌘⇧D</Kbd> <Kbd>D D</Kbd>
-      </TooltipContent>
-    </Tooltip>
+    <Button
+      type='button'
+      variant='ghost'
+      size='icon'
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      onClick={handleThemeToggle}
+    >
+      <Icons.brightness />
+    </Button>
   );
 }

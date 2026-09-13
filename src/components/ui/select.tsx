@@ -76,6 +76,11 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
+        collisionAvoidance={{
+          side: 'none',
+          align: 'none',
+          fallbackAxisSide: 'none'
+        }}
         className='isolate z-50'
       >
         <SelectPrimitive.Popup

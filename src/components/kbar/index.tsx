@@ -3,16 +3,25 @@
 import { Kbd } from '@/components/ui/kbd';
 import { getNavGroups } from '@/config/nav-config';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
-import { useI18n } from '@/i18n/provider';
+import type { Messages, TranslationValues } from '@/i18n';
+import { translate } from '@/i18n/translate';
 import { KBarAnimator, KBarPortal, KBarPositioner, KBarProvider, KBarSearch } from 'kbar';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import RenderResults from './render-result';
-import useThemeSwitching from './use-theme-switching';
 
-export default function KBar({ children }: { children: React.ReactNode }) {
+export default function KBar({
+  children,
+  messages
+}: {
+  children: React.ReactNode;
+  messages: Messages;
+}) {
   const router = useRouter();
-  const { t } = useI18n();
+  const t = useMemo(
+    () => (key: string, values?: TranslationValues) => translate(messages, key, values),
+    [messages]
+  );
   const filteredGroups = useFilteredNavGroups(getNavGroups(t));
 
   const actions = useMemo(() => {
@@ -53,15 +62,18 @@ export default function KBar({ children }: { children: React.ReactNode }) {
 
   return (
     <KBarProvider actions={actions}>
-      <KBarComponent>{children}</KBarComponent>
+      <KBarComponent t={t}>{children}</KBarComponent>
     </KBarProvider>
   );
 }
 
-const KBarComponent = ({ children }: { children: React.ReactNode }) => {
-  const { t } = useI18n();
-  useThemeSwitching();
-
+const KBarComponent = ({
+  children,
+  t
+}: {
+  children: React.ReactNode;
+  t: (key: string, values?: TranslationValues) => string;
+}) => {
   return (
     <>
       <KBarPortal>

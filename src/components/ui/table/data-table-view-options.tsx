@@ -18,9 +18,17 @@ import * as React from 'react';
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>;
+  label?: string;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
 }
 
-export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps<TData>) {
+export function DataTableViewOptions<TData>({
+  table,
+  label = 'View',
+  searchPlaceholder = 'Search columns...',
+  emptyMessage = 'No columns found.'
+}: DataTableViewOptionsProps<TData>) {
   const columns = React.useMemo(
     () =>
       table
@@ -37,19 +45,19 @@ export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps
             aria-label='Toggle columns'
             variant='outline'
             size='sm'
-            className='ml-auto hidden h-8 lg:flex'
+            className='hidden h-8 lg:flex'
           />
         }
       >
         <Icons.adjustments />
-        View
+        {label}
         <Icons.chevronsUpDown className='ml-auto opacity-50' />
       </PopoverTrigger>
       <PopoverContent align='end' className='w-44 p-0'>
         <Command>
-          <CommandInput placeholder='Search columns...' />
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>No columns found.</CommandEmpty>
+            <CommandEmpty>{emptyMessage}</CommandEmpty>
             <CommandGroup>
               {columns.map((column) => (
                 <CommandItem

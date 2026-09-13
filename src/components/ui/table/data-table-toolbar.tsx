@@ -14,12 +14,16 @@ import { Icons } from '@/components/icons';
 
 interface DataTableToolbarProps<TData> extends React.ComponentProps<'div'> {
   table: Table<TData>;
+  labels?: { reset: string; view: string; searchColumns?: string; noColumns?: string };
+  showView?: boolean;
 }
 
 export function DataTableToolbar<TData>({
   table,
   children,
   className,
+  labels = { reset: 'Reset', view: 'View' },
+  showView = true,
   ...props
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
@@ -46,20 +50,27 @@ export function DataTableToolbar<TData>({
         ))}
         {isFiltered && (
           <Button
-            aria-label='Reset filters'
+            aria-label={labels.reset}
             variant='outline'
             size='sm'
             className='border-dashed'
             onClick={onReset}
           >
             <Icons.close />
-            Reset
+            {labels.reset}
           </Button>
         )}
       </div>
       <div className='flex items-center gap-2'>
         {children}
-        <DataTableViewOptions table={table} />
+        {showView && (
+          <DataTableViewOptions
+            table={table}
+            label={labels.view}
+            searchPlaceholder={labels.searchColumns}
+            emptyMessage={labels.noColumns}
+          />
+        )}
       </div>
     </div>
   );

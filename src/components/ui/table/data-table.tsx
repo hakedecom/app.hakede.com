@@ -11,21 +11,44 @@ import {
   TableRow
 } from '@/components/ui/table';
 import { getCommonPinningStyles } from '@/lib/data-table';
+import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface DataTableProps<TData> extends React.ComponentProps<'div'> {
   table: TanstackTable<TData>;
   actionBar?: React.ReactNode;
+  emptyMessage?: string;
+  fitContent?: boolean;
+  tableClassName?: string;
+  paginationLabels?: {
+    rowsPerPage: string;
+    page: string;
+    total: (count: number) => string;
+    selected: (count: number) => string;
+  };
 }
 
-export function DataTable<TData>({ table, actionBar, children }: DataTableProps<TData>) {
+export function DataTable<TData>({
+  table,
+  actionBar,
+  emptyMessage = 'No results.',
+  fitContent = false,
+  tableClassName,
+  paginationLabels,
+  children
+}: DataTableProps<TData>) {
   return (
-    <div className='flex flex-1 flex-col space-y-4'>
+    <div className={cn('flex flex-col space-y-4', !fitContent && 'flex-1')}>
       {children}
-      <div className='relative flex flex-1'>
-        <div className='absolute inset-0 flex overflow-hidden rounded-lg border'>
+      <div className={cn('relative flex', !fitContent && 'flex-1')}>
+        <div
+          className={cn(
+            'flex overflow-hidden rounded-lg border',
+            fitContent ? 'relative w-full' : 'absolute inset-0'
+          )}
+        >
           <ScrollArea className='h-full w-full'>
-            <Table>
+            <Table className={cn('w-max min-w-full table-auto', tableClassName)}>
               <TableHeader className='bg-muted sticky top-0 z-10'>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -63,8 +86,11 @@ export function DataTable<TData>({ table, actionBar, children }: DataTableProps<
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={table.getAllColumns().length} className='h-24 text-center'>
-                      No results.
+                    <TableCell
+                      colSpan={table.getVisibleLeafColumns().length}
+                      className='h-24 text-center'
+                    >
+                      {emptyMessage}
                     </TableCell>
                   </TableRow>
                 )}
@@ -75,7 +101,7 @@ export function DataTable<TData>({ table, actionBar, children }: DataTableProps<
         </div>
       </div>
       <div className='flex flex-col gap-2.5'>
-        <DataTablePagination table={table} />
+        <DataTablePagination table={table} labels={paginationLabels} />
         {actionBar && table.getFilteredSelectedRowModel().rows.length > 0 && actionBar}
       </div>
     </div>
