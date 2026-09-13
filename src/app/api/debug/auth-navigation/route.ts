@@ -13,7 +13,7 @@ const ALLOWED_NAVIGATION_TYPES = new Set(['navigate', 'reload', 'back_forward', 
 
 export async function POST(request: Request) {
   if (process.env.NODE_ENV !== 'development') {
-    return new NextResponse(null, { status: 404 });
+    return new NextResponse(null, { status: 204 });
   }
 
   const payload = await request.json().catch(() => null);

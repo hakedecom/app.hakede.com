@@ -1,44 +1,29 @@
-// ============================================================
-// Route Handler — Single Product (get + update)
-// ============================================================
-// See src/app/api/products/route.ts for pattern documentation.
-// ============================================================
-
-import { fakeProducts } from '@/constants/mock-api';
+import { internalApiRequest } from '@/lib/internal-api';
 import { NextRequest, NextResponse } from 'next/server';
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest, { params }: Params) {
+async function proxy(request: NextRequest, { params }: Params, method?: string) {
   const { id } = await params;
-  const data = await fakeProducts.getProductById(Number(id));
-
-  if (!data.success) {
-    return NextResponse.json(data, { status: 404 });
-  }
-
-  return NextResponse.json(data);
+  const response = await internalApiRequest(`/products/${encodeURIComponent(id)}`, {
+    method: method ?? request.method,
+    ...(method !== 'DELETE' && {
+      body: await request.text(),
+      headers: { 'Content-Type': 'application/json' }
+    })
+  });
+  return new NextResponse(await response.text(), {
+    status: response.status,
+    headers: { 'content-type': 'application/json' }
+  });
 }
 
-export async function PUT(request: NextRequest, { params }: Params) {
-  const { id } = await params;
-  const body = await request.json();
-  const data = await fakeProducts.updateProduct(Number(id), body);
-
-  if (!data.success) {
-    return NextResponse.json(data, { status: 404 });
-  }
-
-  return NextResponse.json(data);
+export async function GET(request: NextRequest, context: Params) {
+  return proxy(request, context, 'GET');
 }
-
-export async function DELETE(request: NextRequest, { params }: Params) {
-  const { id } = await params;
-  const data = await fakeProducts.deleteProduct(Number(id));
-
-  if (!data.success) {
-    return NextResponse.json(data, { status: 404 });
-  }
-
-  return NextResponse.json(data);
+export async function PATCH(request: NextRequest, context: Params) {
+  return proxy(request, context, 'PATCH');
+}
+export async function DELETE(request: NextRequest, context: Params) {
+  return proxy(request, context, 'DELETE');
 }

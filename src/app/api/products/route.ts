@@ -3,9 +3,6 @@
 // ============================================================
 // Used with Pattern 2 (Route Handlers + ORM) or Pattern 3 (BFF).
 //
-// Fullstack (ORM): Replace fakeProducts calls with your ORM
-//   const products = await db.query.products.findMany({ ... })
-//
 // BFF (proxy): Replace with fetch to your external backend
 //   const res = await fetch(`${BACKEND_URL}/products?${searchParams}`, {
 //     headers: { Authorization: `Bearer ${token}` }
@@ -15,31 +12,25 @@
 // Current: Mock (in-memory fake data for demo/prototyping)
 // ============================================================
 
-import { fakeProducts } from '@/constants/mock-api';
+import { internalApiRequest } from '@/lib/internal-api';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
-
-  const page = Number(searchParams.get('page') ?? 1);
-  const limit = Number(searchParams.get('limit') ?? 10);
-  const categories = searchParams.get('categories') ?? undefined;
-  const search = searchParams.get('search') ?? undefined;
-  const sort = searchParams.get('sort') ?? undefined;
-
-  const data = await fakeProducts.getProducts({
-    page,
-    limit,
-    categories,
-    search,
-    sort
+  const response = await internalApiRequest(`/products${request.nextUrl.search}`);
+  return new NextResponse(await response.text(), {
+    status: response.status,
+    headers: { 'content-type': 'application/json' }
   });
-
-  return NextResponse.json(data);
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const data = await fakeProducts.createProduct(body);
-  return NextResponse.json(data, { status: 201 });
+  const response = await internalApiRequest('/products', {
+    method: 'POST',
+    body: await request.text(),
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return new NextResponse(await response.text(), {
+    status: response.status,
+    headers: { 'content-type': 'application/json' }
+  });
 }
