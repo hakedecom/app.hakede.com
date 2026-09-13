@@ -18,13 +18,14 @@ import {
 import {
   getDeviceGrantCookieName,
   getSessionSecurityGate,
-  isSessionGuardEnabled
+  isDeviceGrantEnvelopeValid,
+  isSessionGuardEnabled,
+  parseDeviceGrant,
+  revokeCurrentSession
 } from '@/features/security/server';
 import type { UserNotification } from '@/features/notifications/types';
-import { db } from '@/lib/db';
-import { businesses, verificationCases } from '@/lib/db/schema';
+import { internalApiRequest } from '@/lib/internal-api';
 import { auth } from '@clerk/nextjs/server';
-import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
@@ -38,6 +39,13 @@ export const metadata: Metadata = {
   }
 };
 
+function isExpectedUnauthorized(error: unknown) {
+  return (
+    error instanceof Error &&
+    (/HTTP (401|403)\b/.test(error.message) || error.message === 'Unauthorized')
+  );
+}
+
 async function loadNotificationState(clerkUserId: string | null | undefined) {
   if (!clerkUserId) {
     return { notifications: [] as UserNotification[], unreadCount: 0 };
@@ -47,28 +55,25 @@ async function loadNotificationState(clerkUserId: string | null | undefined) {
     return await getUserNotifications(clerkUserId, 5);
   } catch (error) {
     // Notifications must never block the rest of the dashboard.
-    console.error('Failed to load user notifications', error);
+    if (!isExpectedUnauthorized(error)) {
+      console.error('Failed to load user notifications', error);
+    }
     return { notifications: [] as UserNotification[], unreadCount: 0 };
   }
 }
 
-async function loadVerificationNavigationState(clerkOrgId: string | null | undefined) {
-  if (!clerkOrgId) return true;
-
+async function loadVerificationNavigationState() {
   try {
-    const verificationNavigationRows = await db
-      .select({
-        businessType: businesses.businessType,
-        type: verificationCases.type,
-        status: verificationCases.status
-      })
-      .from(businesses)
-      .leftJoin(verificationCases, eq(verificationCases.businessId, businesses.id))
-      .where(eq(businesses.clerkId, clerkOrgId));
+    const response = await internalApiRequest('/dashboard/context');
+    if (!response.ok) return true;
+    const context = (await response.json()) as {
+      business?: { business_type?: string | null } | null;
+      verification_cases?: Array<{ type: string | null; status: string | null }>;
+    };
 
     return shouldShowVerificationNavigation(
-      verificationNavigationRows[0]?.businessType ?? null,
-      verificationNavigationRows.map(({ type, status }) => ({ type, status }))
+      context.business?.business_type ?? null,
+      context.verification_cases ?? []
     );
   } catch (error) {
     // Keep the verification entry available if this optional navigation read fails.
@@ -85,13 +90,15 @@ async function loadOrganizationMemberships(
   try {
     return await getOrganizationMemberships(clerkUserId);
   } catch (error) {
-    console.error('Failed to fetch Clerk organization memberships', error);
+    if (!isExpectedUnauthorized(error)) {
+      console.error('Failed to fetch Clerk organization memberships', error);
+    }
     return [];
   }
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [authObject, cookieStore, requestHeaders, { t }] = await Promise.all([
+  const [authObject, cookieStore, requestHeaders, { messages, t }] = await Promise.all([
     auth(),
     cookies(),
     headers(),
@@ -108,16 +115,24 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const sidebarStateCookie = cookieStore.get('sidebar_state')?.value;
   const defaultOpen = sidebarStateCookie ? sidebarStateCookie === 'true' : true;
   const sessionGuardEnabled = isSessionGuardEnabled();
+  const deviceGrant = cookieStore.get(getDeviceGrantCookieName())?.value;
 
   const gate = await getSessionSecurityGate({
     clerkUserId: authObject.userId,
     sessionId: authObject.sessionId,
-    deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+    deviceGrant,
     headers: requestHeaders
   });
 
   if (!gate.allowed && gate.reason === 'device') {
-    redirect(`/security/device-check?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+    const grantMatchesSession = Boolean(
+      deviceGrant && parseDeviceGrant(deviceGrant, authObject.sessionId)
+    );
+    if (!deviceGrant || (!grantMatchesSession && isDeviceGrantEnvelopeValid(deviceGrant))) {
+      redirect(`/security/device-check?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+    }
+    await revokeCurrentSession(authObject.sessionId);
+    redirect('/auth/session-revoked');
   }
 
   if (!gate.allowed && gate.reason === 'totp') {
@@ -129,7 +144,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
   const [notificationState, showVerificationLink, organizationMemberships] = await Promise.all([
     loadNotificationState(authObject.userId),
-    loadVerificationNavigationState(authObject.orgId),
+    loadVerificationNavigationState(),
     loadOrganizationMemberships(authObject.userId)
   ]);
   // Clerk's active organization is authoritative immediately after onboarding.
@@ -138,7 +153,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const shouldRequireOnboarding = !authObject.orgId && organizationMemberships.length === 0;
 
   return (
-    <KBar>
+    <KBar messages={messages}>
       {sessionGuardEnabled ? <DeviceGrantRefresher /> : null}
       <SidebarProvider defaultOpen={defaultOpen}>
         <a

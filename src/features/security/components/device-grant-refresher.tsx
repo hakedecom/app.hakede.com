@@ -14,7 +14,13 @@ export function DeviceGrantRefresher() {
       try {
         await establishDeviceGrant({ allowEnrollment: false });
       } catch {
-        if (!cancelled) window.location.assign('/security/device-check');
+        if (cancelled) return;
+        await fetch('/api/security/device/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        }).catch(() => undefined);
+        if (!cancelled) window.location.assign('/auth/session-revoked');
       }
     }
 

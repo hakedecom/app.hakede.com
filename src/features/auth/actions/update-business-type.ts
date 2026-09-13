@@ -7,10 +7,7 @@ import {
   businessTypeValues,
   type BusinessType
 } from '@/features/auth/constants/onboarding-options';
-import { eq } from 'drizzle-orm';
-import { db } from '@/lib/db';
-import { businesses, verificationCases } from '@/lib/db/schema';
-import { upsertBusinessRecord } from '@/lib/db/sync';
+import { internalApiRequest } from '@/lib/internal-api';
 import { z } from 'zod';
 
 const updateBusinessTypeSchema = z.object({
@@ -41,29 +38,15 @@ export async function updateBusinessType(input: {
     };
   }
 
-  const business = await db.query.businesses.findFirst({
-    where: eq(businesses.clerkId, authObject.orgId)
+  const response = await internalApiRequest('/onboarding/business-type', {
+    method: 'POST',
+    body: JSON.stringify(parsed.data)
   });
-
-  if (business?.businessType) {
-    const cases = await db.query.verificationCases.findMany({
-      where: eq(verificationCases.businessId, business.id)
-    });
-    if (
-      cases.some(
-        (verificationCase) =>
-          verificationCase.status === 'pending' || verificationCase.status === 'approved'
-      )
-    )
-      return { error: 'Verification started' };
+  if (!response.ok) {
+    return {
+      error: response.status === 409 ? 'Verification started' : 'Could not update business type'
+    };
   }
-
-  await upsertBusinessRecord({
-    clerkId: authObject.orgId,
-    businessType: parsed.data.businessType
-  });
-
-  return {
-    businessType: parsed.data.businessType
-  };
+  const result = (await response.json()) as { business_type?: BusinessType };
+  return { businessType: result.business_type };
 }

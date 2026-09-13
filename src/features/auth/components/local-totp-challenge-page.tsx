@@ -7,7 +7,10 @@ import { getLocalTotpGateState, sanitizeDashboardReturnTo } from '@/features/sec
 import {
   getDeviceGrantCookieName,
   getSessionSecurityGate,
-  isSessionGuardEnabled
+  isDeviceGrantEnvelopeValid,
+  isSessionGuardEnabled,
+  parseDeviceGrant,
+  revokeCurrentSession
 } from '@/features/security/server';
 
 type LocalTotpChallengePageProps = {
@@ -19,23 +22,28 @@ export async function LocalTotpChallengePage({ method, returnTo }: LocalTotpChal
   noStore();
   const { userId, sessionId } = await auth.protect();
   const target = sanitizeDashboardReturnTo(returnTo);
-  const challengePath = method === 'totp' ? '/2fa' : '/2fa/backup';
 
   if (!sessionId) redirect('/auth/sign-in');
 
   const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
   if (isSessionGuardEnabled()) {
+    const deviceGrant = cookieStore.get(getDeviceGrantCookieName())?.value;
     const gate = await getSessionSecurityGate({
       clerkUserId: userId,
       sessionId,
-      deviceGrant: cookieStore.get(getDeviceGrantCookieName())?.value,
+      deviceGrant,
       headers: requestHeaders
     });
 
     if (!gate.allowed && gate.reason === 'device') {
-      redirect(
-        `/security/device-check?returnTo=${encodeURIComponent(`${challengePath}?returnTo=${target}`)}`
-      );
+      const grantMatchesSession = Boolean(deviceGrant && parseDeviceGrant(deviceGrant, sessionId));
+      if (!deviceGrant || (!grantMatchesSession && isDeviceGrantEnvelopeValid(deviceGrant))) {
+        redirect(
+          `/security/device-check?returnTo=${encodeURIComponent(`${method === 'totp' ? '/2fa' : '/2fa/backup'}?returnTo=${target}`)}`
+        );
+      }
+      await revokeCurrentSession(sessionId);
+      redirect('/auth/session-revoked');
     }
 
     if (!gate.allowed && gate.reason === 'revoked') redirect('/auth/session-revoked');

@@ -2,13 +2,9 @@
 
 import 'server-only';
 
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { onboardingSchema, type OnboardingSchemaValues } from '@/features/auth/schemas/onboarding';
-import {
-  upsertBusinessMembershipRecord,
-  upsertBusinessRecord,
-  upsertUserRecord
-} from '@/lib/db/sync';
+import { internalApiRequest } from '@/lib/internal-api';
 
 export interface CompleteOnboardingResult {
   error?: string;
@@ -48,47 +44,15 @@ export async function completeOnboarding(
   }
 
   const values = parsed.data;
-  const client = await clerkClient();
-  const memberships = await client.users.getOrganizationMembershipList({
-    userId: authObject.userId,
-    limit: 1
+  const response = await internalApiRequest('/onboarding', {
+    method: 'POST',
+    body: JSON.stringify(values)
   });
-
-  if (memberships.data.length > 0) {
+  if (!response.ok) {
     return {
-      organizationId: memberships.data[0]?.organization.id
+      error: response.status === 422 ? 'Invalid form data' : 'Could not complete onboarding'
     };
   }
-
-  await client.users.updateUser(authObject.userId, {
-    firstName: values.firstName,
-    lastName: values.lastName
-  });
-
-  const organization = await client.organizations.createOrganization({
-    name: values.businessName,
-    createdBy: authObject.userId
-  });
-
-  await Promise.all([
-    upsertUserRecord({
-      clerkId: authObject.userId,
-      referralSource: values.referralSource
-    }),
-    upsertBusinessRecord({
-      clerkId: organization.id,
-      websiteUrl: values.websiteUrl,
-      productCategory: values.productCategory,
-      countryCode: values.countryCode
-    }),
-    upsertBusinessMembershipRecord({
-      clerkUserId: authObject.userId,
-      clerkOrgId: organization.id,
-      role: 'org:admin'
-    })
-  ]);
-
-  return {
-    organizationId: organization.id
-  };
+  const result = (await response.json()) as { organization_id?: string };
+  return { organizationId: result.organization_id };
 }
