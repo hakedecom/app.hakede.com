@@ -8,6 +8,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: 'Hakede' };
 }
 
+function isExpectedUnauthorized(error: unknown) {
+  return error instanceof Error && /HTTP 401\b/.test(error.message);
+}
+
 export default async function Page() {
   const { userId } = await auth();
   let notificationState: { notifications: UserNotification[]; unreadCount: number } = {
@@ -19,7 +23,9 @@ export default async function Page() {
     try {
       notificationState = await getUserNotifications(userId);
     } catch (error) {
-      console.error('Failed to load user notifications', error);
+      if (!isExpectedUnauthorized(error)) {
+        console.error('Failed to load user notifications', error);
+      }
     }
   }
 
