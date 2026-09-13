@@ -27,21 +27,6 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           items: []
         },
         {
-          title: t('nav.items.workspaces'),
-          url: '/dashboard/workspaces',
-          icon: 'workspace',
-          isActive: false,
-          items: []
-        },
-        {
-          title: t('nav.items.teams'),
-          url: '/dashboard/workspaces/team',
-          icon: 'teams',
-          isActive: false,
-          items: [],
-          access: { requireOrg: true }
-        },
-        {
           title: t('nav.items.product'),
           url: '/dashboard/product',
           icon: 'product',
@@ -50,8 +35,8 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           items: []
         },
         {
-          title: t('nav.items.users'),
-          url: '/dashboard/users',
+          title: t('nav.items.customers'),
+          url: '/customers',
           icon: 'teams',
           shortcut: ['u', 'u'],
           isActive: false,
@@ -104,6 +89,16 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           icon: 'palette',
           isActive: false,
           items: []
+        },
+        {
+          title: t('nav.items.developer'),
+          url: '#',
+          icon: 'code',
+          isActive: true,
+          items: [
+            { title: t('nav.items.apiKeys'), url: '/developer/api-keys', icon: 'key' },
+            { title: t('nav.items.webhooks'), url: '/developer/webhooks', icon: 'code' }
+          ]
         }
       ]
     },
