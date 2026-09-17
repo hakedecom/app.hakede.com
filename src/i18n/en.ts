@@ -808,11 +808,12 @@ export const en = {
     products: {
       metadataTitle: 'Dashboard: Products',
       title: 'Products',
-      description: 'Manage products (React Query + nuqs table pattern.)',
+      description: 'Manage your product catalog, pricing options, and tax details.',
       addNew: 'Add New',
       createTitle: 'Create New Product',
       createDescription: 'Fill in the details below to add a new product.',
       editTitle: 'Edit Product',
+      editDescription: 'Update the existing product details below.',
       allProducts: 'All Products',
       activeProducts: 'Active Products',
       archivedProducts: 'Archived Products',
@@ -975,8 +976,11 @@ export const en = {
       entitlementNotion: 'Notion Template',
       entitlementFramer: 'Framer Template',
       addProduct: 'Add product',
+      updateProduct: 'Update product',
       productCreated: 'Product created',
+      productUpdated: 'Product updated',
       createProductError: "Couldn't create product. Try again.",
+      updateProductError: "Couldn't update product. Try again.",
       previewTitle: 'Preview',
       previewDescription:
         'See the payment page your customers land on when they click your payment link.',
@@ -1606,6 +1610,7 @@ export const en = {
       toast: {
         submitted: 'Your bank details were submitted for review.',
         failed: 'The bank verification application could not be submitted. Please try again.',
+        validation: 'Please check the bank information fields.',
         prerequisite: 'Your identity verification must be approved before adding a bank account.'
       }
     },

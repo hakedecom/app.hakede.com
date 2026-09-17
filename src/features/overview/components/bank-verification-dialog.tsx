@@ -163,10 +163,16 @@ export function BankVerificationDialog({
     startSubmitting(async () => {
       const result = await submitBankVerification(values);
       if (!result.success) {
+        const validationDetails =
+          result.error === 'invalid' && result.fields?.length
+            ? ` (${result.fields.join(', ')})`
+            : '';
         toast.error(
           result.error === 'prerequisite'
             ? t('verification.bankForm.toast.prerequisite')
-            : t('verification.bankForm.toast.failed'),
+            : result.error === 'invalid'
+              ? `${t('verification.bankForm.toast.validation')}${validationDetails}`
+              : t('verification.bankForm.toast.failed'),
           { position: 'bottom-right' }
         );
         return;
@@ -179,15 +185,17 @@ export function BankVerificationDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type='button'
-        variant={isReviewMode ? 'outline' : 'default'}
-        className='h-8 rounded-lg px-3.5 text-sm'
-        disabled={!canStartSubmission || (!isReviewMode && !canSubmitVerification(caseStatus))}
-        onClick={openDialog}
-      >
-        {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
-      </Button>
+      {!isReviewMode && (
+        <Button
+          type='button'
+          variant='default'
+          className='h-8 rounded-lg px-3.5 text-sm'
+          disabled={!canStartSubmission || !canSubmitVerification(caseStatus)}
+          onClick={openDialog}
+        >
+          {t('verification.actions.submit')}
+        </Button>
+      )}
       <DialogContent
         showCloseButton={false}
         className='!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'
@@ -581,7 +589,12 @@ function AddressBlock({
         <SelectTrigger className='w-full rounded-none border-0 shadow-none focus-visible:ring-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[-2px]'>
           <SelectValue placeholder={statePlaceholder} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent
+          side={scope === 'bank' ? 'top' : 'bottom'}
+          align='start'
+          sideOffset={0}
+          alignItemWithTrigger={scope !== 'bank'}
+        >
           {turkeyProvinces.map((province) => (
             <SelectItem key={province} value={province}>
               {province}

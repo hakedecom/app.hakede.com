@@ -174,15 +174,17 @@ export function IdentityVerificationDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type='button'
-        variant={isReviewMode ? 'outline' : 'default'}
-        className='h-8 rounded-lg px-3.5 text-sm'
-        disabled={!canStartSubmission || (!isReviewMode && !canSubmitVerification(caseStatus))}
-        onClick={() => setOpen(true)}
-      >
-        {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
-      </Button>
+      {!isReviewMode && (
+        <Button
+          type='button'
+          variant='default'
+          className='h-8 rounded-lg px-3.5 text-sm'
+          disabled={!canStartSubmission || !canSubmitVerification(caseStatus)}
+          onClick={() => setOpen(true)}
+        >
+          {t('verification.actions.submit')}
+        </Button>
+      )}
       <DialogContent
         showCloseButton={false}
         className='!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'

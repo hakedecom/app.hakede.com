@@ -855,11 +855,13 @@ export const tr = {
     products: {
       metadataTitle: 'Panel: Ürünler',
       title: 'Ürünler',
-      description: 'Ürünleri yönetin (React Query + nuqs tablo yapısı.)',
+      description:
+        'Ürün kataloğunuzu, fiyatlandırma seçeneklerinizi ve vergi bilgilerinizi yönetin.',
       addNew: 'Yeni Ekle',
       createTitle: 'Yeni Ürün Oluştur',
       createDescription: 'Yeni bir ürün eklemek için aşağıdaki bilgileri doldurun.',
       editTitle: 'Ürünü Düzenle',
+      editDescription: 'Mevcut ürün bilgilerini güncelleyin.',
       allProducts: 'Tüm Ürünler',
       activeProducts: 'Aktif Ürünler',
       archivedProducts: 'Arşivlenen Ürünler',
@@ -1024,8 +1026,11 @@ export const tr = {
       entitlementNotion: 'Notion Şablonu',
       entitlementFramer: 'Framer Şablonu',
       addProduct: 'Ürün ekle',
+      updateProduct: 'Ürünü güncelle',
       productCreated: 'Ürün oluşturuldu',
+      productUpdated: 'Ürün güncellendi',
       createProductError: 'Ürün oluşturulamadı. Tekrar deneyin.',
+      updateProductError: 'Ürün güncellenemedi. Tekrar deneyin.',
       previewTitle: 'Önizleme',
       previewDescription:
         'Müşterileriniz ödeme bağlantınıza tıkladığında gideceği ödeme sayfasını görün.',
@@ -1658,6 +1663,7 @@ export const tr = {
       toast: {
         submitted: 'Banka bilgileriniz incelemeye gönderildi.',
         failed: 'Banka doğrulama başvurusu gönderilemedi. Lütfen tekrar deneyin.',
+        validation: 'Lütfen banka bilgileri alanlarını kontrol edin.',
         prerequisite: 'Banka hesabı eklemeden önce kimlik doğrulamanızın onaylanması gerekir.'
       }
     },

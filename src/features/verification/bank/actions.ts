@@ -10,7 +10,11 @@ import { cookies, headers } from 'next/headers';
 
 export type SubmitBankVerificationResult =
   | { success: true }
-  | { success: false; error: 'unauthorized' | 'invalid' | 'locked' | 'prerequisite' | 'failed' };
+  | {
+      success: false;
+      error: 'unauthorized' | 'invalid' | 'locked' | 'prerequisite' | 'failed';
+      fields?: string[];
+    };
 
 export async function submitBankVerification(
   input: BankVerificationDraft
@@ -32,7 +36,17 @@ export async function submitBankVerification(
     return { success: false, error: 'unauthorized' };
   }
   const parsed = bankVerificationSubmissionSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: 'invalid' };
+  if (!parsed.success) {
+    console.warn(
+      '[BankVerification] validation failed:',
+      parsed.error.issues.map((issue) => issue.path.join('.'))
+    );
+    return {
+      success: false,
+      error: 'invalid',
+      fields: parsed.error.issues.map((issue) => issue.path.join('.'))
+    };
+  }
 
   try {
     const response = await internalApiRequest('/verification/bank/submit', {
