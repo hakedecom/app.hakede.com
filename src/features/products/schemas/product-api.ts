@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+const priceSchema = z
+  .object({
+    type: z.enum(['one_time', 'recurring', 'usage']),
+    currency: z.string().regex(/^[A-Z]{3}$/, 'Currency must be a 3-letter ISO code'),
+    amount: z.number().int().min(0).max(100_000_000),
+    discount_percent: z.number().min(0).max(100).optional(),
+    tax_inclusive: z.boolean().optional(),
+    purchasing_power_parity: z.boolean().optional(),
+    card_optional: z.boolean().optional(),
+    payment_frequency_count: z.number().int().positive().max(120).optional(),
+    payment_frequency_interval: z.enum(['Day', 'Week', 'Month', 'Year']).optional(),
+    subscription_period_count: z.number().int().positive().max(120).optional(),
+    subscription_period_interval: z.enum(['Day', 'Week', 'Month', 'Year']).optional(),
+    trial_period_days: z.number().int().min(0).max(3650).optional(),
+    trial_amount: z.number().int().min(0).max(100_000_000).optional(),
+    suggested_amount: z.number().int().min(0).max(100_000_000).optional(),
+    pay_what_you_want: z.boolean().optional(),
+    pricing_mode: z.enum(['by_country', 'by_currency']).optional()
+  })
+  .strict();
+
+const localizedPriceSchema = z.object({
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  amount: z.number().int().min(0).max(100_000_000)
+});
+
+const countryPriceSchema = localizedPriceSchema.extend({
+  country: z.string().regex(/^[A-Z]{2}$/)
+});
+
+export const productMutationApiSchema = z
+  .object({
+    name: z.string().trim().min(1).max(255),
+    brand_id: z.string().trim().min(1).max(255).optional(),
+    tax_category: z.enum(['digital_products', 'saas', 'e_book', 'edtech']),
+    description: z.string().max(5000).optional(),
+    price: priceSchema,
+    metadata: z.record(z.string().max(100), z.string().max(1000)).optional(),
+    addon_ids: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
+    country_prices: z.array(countryPriceSchema).max(250).optional(),
+    currency_prices: z.array(localizedPriceSchema).max(250).optional(),
+    image_data: z.string().max(5_000_000).optional(),
+    image_content_type: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+    remove_image: z.boolean().optional()
+  })
+  .strict()
+  .superRefine((payload, context) => {
+    if (payload.metadata && Object.keys(payload.metadata).length > 50) {
+      context.addIssue({ code: 'custom', path: ['metadata'], message: 'Too many metadata fields' });
+    }
+
+    if (payload.price.type === 'recurring') {
+      if (!payload.price.payment_frequency_count || !payload.price.payment_frequency_interval) {
+        context.addIssue({
+          code: 'custom',
+          path: ['price'],
+          message: 'Recurring billing details are required'
+        });
+      }
+    }
+
+    if (
+      payload.price.pay_what_you_want &&
+      payload.price.suggested_amount !== undefined &&
+      payload.price.suggested_amount <= payload.price.amount
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['price', 'suggested_amount'],
+        message: 'Suggested amount must exceed the minimum amount'
+      });
+    }
+
+    if (payload.price.pricing_mode === 'by_country' && payload.currency_prices?.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['currency_prices'],
+        message: 'Currency prices require currency pricing mode'
+      });
+    }
+
+    if (payload.price.pricing_mode === 'by_currency' && payload.country_prices?.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['country_prices'],
+        message: 'Country prices require country pricing mode'
+      });
+    }
+  });

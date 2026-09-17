@@ -48,7 +48,16 @@ export function CellAction({ data }: CellActionProps) {
         loading={deleteMutation.isPending}
       />
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger render={<Button variant='ghost' className='h-8 w-8 p-0' />}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant='outline'
+              size='icon-sm'
+              aria-label={t('common.openMenu')}
+              className='border-border/70 bg-transparent text-muted-foreground shadow-none hover:border-primary/30 hover:bg-primary/10 hover:text-primary focus-visible:border-primary/40 focus-visible:ring-primary/20'
+            />
+          }
+        >
           <span className='sr-only'>{t('common.openMenu')}</span>
           <Icons.ellipsis className='h-4 w-4' />
         </DropdownMenuTrigger>
@@ -57,7 +66,11 @@ export function CellAction({ data }: CellActionProps) {
             <DropdownMenuLabel>{t('common.actions')}</DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => router.push(`/dashboard/product/${data.id}`)}>
+            <DropdownMenuItem
+              onClick={() =>
+                router.push(`/dashboard/product/edit?id=${encodeURIComponent(data.id)}`)
+              }
+            >
               <Icons.edit className='mr-2 h-4 w-4' /> {t('forms.tableActions.update')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setOpen(true)}>

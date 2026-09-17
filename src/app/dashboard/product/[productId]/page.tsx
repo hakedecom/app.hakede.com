@@ -1,6 +1,7 @@
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { getQueryClient } from '@/lib/query-client';
 import { productByIdOptions } from '@/features/products/api/queries';
+import { getProductByIdServer } from '@/features/products/api/server-service';
 import PageContainer from '@/components/layout/page-container';
 import ProductViewPage from '@/features/products/components/product-view-page';
 
@@ -15,7 +16,10 @@ export default async function Page(props: PageProps) {
   const queryClient = getQueryClient();
 
   if (params.productId !== 'new') {
-    void queryClient.prefetchQuery(productByIdOptions(params.productId));
+    void queryClient.prefetchQuery({
+      ...productByIdOptions(params.productId),
+      queryFn: () => getProductByIdServer(params.productId)
+    });
   }
 
   return (

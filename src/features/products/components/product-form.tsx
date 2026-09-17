@@ -13,7 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useAppForm } from '@/lib/form';
-import { createProductMutation } from '../api/mutations';
+import { createProductMutation, updateProductMutation } from '../api/mutations';
 import { productSchema, type ProductFormValues } from '../schemas/product';
 import type { Product, ProductMutationPayload } from '../api/types';
 import { CountryFlag } from '@/components/country-flag';
@@ -76,6 +76,50 @@ const defaults: ProductFormValues = {
   subscriptionPeriodInterval: 'Month',
   associatedAddonIds: []
 };
+
+function getProductFormDefaults(product: Product | null): ProductFormValues {
+  if (!product) return defaults;
+
+  return {
+    ...defaults,
+    name: product.name,
+    // Products without an explicit brand use the business primary brand.
+    // Keep the synthetic option selected while the brand list is loading.
+    brandId: product.brand_id ?? '__primary_business__',
+    taxCategory: product.tax_category as ProductFormValues['taxCategory'],
+    description: product.description ?? '',
+    pricingType:
+      product.product_type === 'subscription'
+        ? 'recurring'
+        : product.product_type === 'usage'
+          ? 'usage'
+          : 'one_time',
+    priceAmount: typeof product.price === 'number' ? product.price : undefined,
+    currency: product.currency || defaults.currency,
+    discountPercent: product.discount_percent ?? 0,
+    taxInclusive: Boolean(product.tax_inclusive),
+    purchasingPowerParity: Boolean(product.purchasing_power_parity),
+    payWhatYouWant: Boolean(product.pay_what_you_want),
+    suggestedAmount: (product.suggested_amount ?? 0) / 100,
+    repeatCount:
+      product.payment_frequency_count && product.payment_frequency_count > 0
+        ? product.payment_frequency_count
+        : 1,
+    repeatInterval: (product.payment_frequency_interval?.toLowerCase() ??
+      'month') as ProductFormValues['repeatInterval'],
+    trialPeriodDays: product.trial_period_days ?? 0,
+    trialAmount: product.trial_amount === undefined ? undefined : product.trial_amount / 100,
+    subscriptionPeriodCount:
+      product.subscription_period_count && product.subscription_period_count > 0
+        ? product.subscription_period_count
+        : 1,
+    subscriptionPeriodInterval: product.subscription_period_interval ?? 'Month',
+    associatedAddonIds: product.addon_ids ?? [],
+    localizedPricing: Boolean(
+      product.pricing_mode || product.country_prices?.length || product.currency_prices?.length
+    )
+  };
+}
 const paymentFrequencyIntervals = {
   day: 'Day',
   week: 'Week',
@@ -557,12 +601,6 @@ function PricingFields({
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { items?: Addon[] } | null) => setAddons(data?.items ?? []));
   }, [addons.length, subscriptionOptions.associatedAddOns]);
-
-  useEffect(() => {
-    if (!pppAvailable) {
-      form.setFieldValue('purchasingPowerParity', false);
-    }
-  }, [form, pppAvailable]);
 
   return (
     <form.Subscribe selector={(state) => state.values}>
@@ -2213,25 +2251,44 @@ export default function ProductForm({
   const { t } = useI18n();
   const { organization } = useOrganization();
   const [brands, setBrands] = useState<Brand[]>([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
-  const [imageName, setImageName] = useState('');
+  const [currencySymbol, setCurrencySymbol] = useState(() =>
+    getCurrencySymbol(initialData?.currency ?? 'USD')
+  );
+  const [imageName, setImageName] = useState(() =>
+    initialData?.image_url ? (initialData.image_name ?? 'Mevcut ürün görseli') : ''
+  );
   const [imageError, setImageError] = useState('');
   const [imageUploading, setImageUploading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState('');
+  const [removeImage, setRemoveImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState(() =>
+    initialData?.image_url ? `/api/products/${encodeURIComponent(initialData.id)}/image` : ''
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [countryOverrides, setCountryOverrides] = useState<LocalizedOverride[]>([]);
+  const [countryOverrides, setCountryOverrides] = useState<LocalizedOverride[]>(() =>
+    initialData?.pricing_mode === 'by_currency'
+      ? (initialData.currency_prices ?? []).map((item) => ({ ...item }))
+      : (initialData?.country_prices ?? []).map((item) => ({ ...item }))
+  );
   const [pppAvailable, setPppAvailable] = useState(false);
   const [localizedPricingMode, setLocalizedPricingMode] = useState<'by_country' | 'by_currency'>(
-    'by_country'
+    initialData?.pricing_mode ?? 'by_country'
   );
-  const mutation = useMutation({
+  const createMutation = useMutation({
     ...createProductMutation,
     onSuccess: () => {
       toast.success(t('pages.products.productCreated'));
       router.push('/dashboard/product');
     },
     onError: () => toast.error(t('pages.products.createProductError'))
+  });
+  const updateMutation = useMutation({
+    ...updateProductMutation,
+    onSuccess: () => {
+      toast.success(t('pages.products.productUpdated'));
+      router.push('/dashboard/product');
+    },
+    onError: () => toast.error(t('pages.products.updateProductError'))
   });
 
   useEffect(() => {
@@ -2281,6 +2338,7 @@ export default function ProductForm({
       )
         throw new Error(t('pages.products.imageValidation'));
       setImageFile(file);
+      setRemoveImage(false);
       setImageName(file.name);
       setImagePreview(URL.createObjectURL(file));
     } catch (error) {
@@ -2298,8 +2356,18 @@ export default function ProductForm({
   }
 
   const form = useAppForm({
-    defaultValues: defaults,
+    defaultValues: getProductFormDefaults(initialData),
     validators: { onSubmit: productSchema },
+    onSubmitInvalid: ({ formApi }) => {
+      const invalidFields = Object.entries(formApi.state.fieldMeta)
+        .filter(([, meta]) => meta?.errors?.length)
+        .map(([fieldName]) => fieldName);
+      toast.error(
+        invalidFields.length > 0
+          ? `Lütfen geçersiz alanları kontrol edin: ${invalidFields.join(', ')}`
+          : 'Lütfen form alanlarını kontrol edin.'
+      );
+    },
     onSubmit: async ({ value }) => {
       const hasBaseCurrencyConflict =
         value.localizedPricing &&
@@ -2341,6 +2409,7 @@ export default function ProductForm({
             : undefined,
         image_data: imageData,
         image_content_type: imageFile?.type,
+        remove_image: removeImage && !imageFile,
         price: {
           type: value.pricingType,
           currency: value.currency,
@@ -2367,7 +2436,11 @@ export default function ProductForm({
           pricing_mode: value.localizedPricing ? localizedPricingMode : undefined
         }
       };
-      mutation.mutate(payload);
+      if (initialData) {
+        updateMutation.mutate({ id: initialData.id, values: payload });
+      } else {
+        createMutation.mutate(payload);
+      }
     }
   });
 
@@ -2399,7 +2472,11 @@ export default function ProductForm({
         <Card>
           <CardHeader>
             <CardTitle>{pageTitle}</CardTitle>
-            <CardDescription>{t('pages.products.createDescription')}</CardDescription>
+            <CardDescription>
+              {initialData
+                ? t('pages.products.editDescription')
+                : t('pages.products.createDescription')}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup className='gap-5'>
@@ -2418,7 +2495,7 @@ export default function ProductForm({
                 t('pages.products.brandLabel'),
                 brands.map((b) => ({
                   value: b.id,
-                  label: `${b.name} — ${b.primary ? t('pages.products.businessPrimaryBrand') : t('pages.products.secondaryBrand')}`
+                  label: b.name
                 }))
               )}
               {select(
@@ -2485,6 +2562,7 @@ export default function ProductForm({
                     size='icon'
                     onClick={() => {
                       setImageFile(null);
+                      setRemoveImage(true);
                       setImageName('');
                       setImagePreview('');
                       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -2611,11 +2689,11 @@ export default function ProductForm({
             {t('pages.products.cancel')}
           </Button>
           <LoadingButton
-            loading={mutation.isPending}
+            loading={createMutation.isPending || updateMutation.isPending}
             type='button'
             onClick={() => void form.handleSubmit()}
           >
-            {t('pages.products.addProduct')}
+            {initialData ? t('pages.products.updateProduct') : t('pages.products.addProduct')}
           </LoadingButton>
         </div>
       </div>

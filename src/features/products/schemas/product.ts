@@ -22,15 +22,31 @@ export const productSchema = z
     cardOptional: z.boolean(),
     payWhatYouWant: z.boolean(),
     suggestedAmount: z.number().min(0),
-    repeatCount: z.number().int().positive(),
+    repeatCount: z.number().int().min(0),
     repeatInterval: z.enum(['day', 'week', 'month', 'year']),
     trialPeriodDays: z.number().int().min(0),
     trialAmount: z.number().min(0).optional(),
-    subscriptionPeriodCount: z.number().int().positive(),
+    subscriptionPeriodCount: z.number().int().min(0),
     subscriptionPeriodInterval: z.enum(['Day', 'Week', 'Month', 'Year']),
     associatedAddonIds: z.array(z.string())
   })
   .superRefine((values, context) => {
+    if (values.pricingType === 'recurring' && values.repeatCount < 1) {
+      context.addIssue({
+        code: 'custom',
+        path: ['repeatCount'],
+        message: 'Repeat count is required for recurring products'
+      });
+    }
+
+    if (values.pricingType === 'recurring' && values.subscriptionPeriodCount < 1) {
+      context.addIssue({
+        code: 'custom',
+        path: ['subscriptionPeriodCount'],
+        message: 'Subscription period is required for recurring products'
+      });
+    }
+
     if (!values.payWhatYouWant && values.priceAmount === undefined) {
       context.addIssue({
         code: 'custom',

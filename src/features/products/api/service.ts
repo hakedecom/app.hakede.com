@@ -48,7 +48,9 @@ export async function getProducts(filters: ProductFilters): Promise<ProductsResp
 }
 
 export async function getProductById(id: string): Promise<ProductByIdResponse> {
-  const response = await fetch(`/api/products/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+    cache: 'no-store'
+  });
   if (!response.ok) throw new Error(`Could not load product (HTTP ${response.status})`);
   return response.json() as Promise<ProductByIdResponse>;
 }

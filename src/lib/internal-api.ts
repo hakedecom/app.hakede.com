@@ -23,6 +23,7 @@ export async function internalApiRequest(path: string, init: RequestInit = {}) {
   headers.set('Authorization', `Bearer ${token}`);
   headers.set('X-Hakede-Internal-Client', process.env.INTERNAL_API_CLIENT_NAME ?? 'app');
   headers.set('X-Hakede-Internal-Token', internalApiClientToken());
+  if (authObject.orgId) headers.set('X-Hakede-Organization-Id', authObject.orgId);
   if (init.body && !headers.has('Content-Type') && typeof init.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }

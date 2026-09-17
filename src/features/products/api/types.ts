@@ -10,6 +10,25 @@ export interface Product {
   price: number;
   currency: string;
   discount_percent: number;
+  tax_inclusive?: boolean;
+  purchasing_power_parity?: boolean;
+  pay_what_you_want?: boolean;
+  suggested_amount?: number;
+  payment_frequency_count?: number;
+  payment_frequency_interval?: 'Day' | 'Week' | 'Month' | 'Year';
+  subscription_period_count?: number;
+  subscription_period_interval?: 'Day' | 'Week' | 'Month' | 'Year';
+  trial_period_days?: number;
+  trial_amount?: number;
+  pricing_mode?: 'by_country' | 'by_currency';
+  country_prices?: Array<{ country: string; currency: string; amount: number }>;
+  currency_prices?: Array<{ currency: string; amount: number }>;
+  addon_ids?: string[];
+  org_id?: string;
+  organization_id?: string;
+  image_url?: string;
+  image_name?: string;
+  metadata?: Record<string, string>;
   created_at: string;
   updated_at: string;
 }
@@ -60,4 +79,5 @@ export type ProductMutationPayload = {
   currency_prices?: Array<{ currency: string; amount: number }>;
   image_data?: string;
   image_content_type?: string;
+  remove_image?: boolean;
 };
