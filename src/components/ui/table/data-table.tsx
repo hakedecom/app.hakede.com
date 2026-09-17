@@ -57,7 +57,11 @@ export function DataTable<TData>({
                         key={header.id}
                         colSpan={header.colSpan}
                         style={{
-                          ...getCommonPinningStyles({ column: header.column })
+                          ...getCommonPinningStyles({ column: header.column }),
+                          ...(header.column.id === 'actions' && {
+                            background: 'var(--muted)',
+                            color: 'var(--foreground)'
+                          })
                         }}
                       >
                         {header.isPlaceholder

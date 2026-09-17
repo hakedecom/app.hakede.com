@@ -43,7 +43,7 @@ export function SelectField({
         >
           <SelectValue placeholder={placeholder}>{selectedOption?.label}</SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent side='bottom' align='start' sideOffset={4}>
           <SelectGroup>
             {options.map((opt) => (
               <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
