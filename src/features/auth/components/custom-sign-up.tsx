@@ -70,15 +70,20 @@ export function CustomSignUp() {
   const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
   const disabledAfterHydration = (disabled: boolean) => (hasHydrated ? disabled : undefined);
 
+  function showAuthError(message: string): void {
+    setError(null);
+    toast.error(message);
+  }
+
   function validateEmail(): boolean {
     if (isEmail(identifier)) return true;
-    setError(t('auth.customSignUp.errors.invalidEmail'));
+    showAuthError(t('auth.customSignUp.errors.invalidEmail'));
     return false;
   }
 
   async function finalizeSignUp(): Promise<void> {
     if (!signUp || signUp.status !== 'complete') {
-      setError(t('auth.customSignUp.errors.additionalRequirements'));
+      showAuthError(t('auth.customSignUp.errors.additionalRequirements'));
       return;
     }
 
@@ -93,7 +98,7 @@ export function CustomSignUp() {
       }
     });
 
-    if (clerkError) setError(t('auth.customSignUp.errors.generic'));
+    if (clerkError) showAuthError(t('auth.customSignUp.errors.generic'));
   }
 
   async function startEmailSignUp(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -110,20 +115,20 @@ export function CustomSignUp() {
           return;
         }
 
-        setError(t('auth.customSignUp.errors.generic'));
+        showAuthError(t('auth.customSignUp.errors.generic'));
         return;
       }
 
       const { error: sendCodeError } = await signUp.verifications.sendEmailCode();
       if (sendCodeError) {
-        setError(t('auth.customSignUp.errors.generic'));
+        showAuthError(t('auth.customSignUp.errors.generic'));
         return;
       }
 
       setCode('');
       setStep('email-code');
     } catch {
-      setError(t('auth.customSignUp.errors.generic'));
+      showAuthError(t('auth.customSignUp.errors.generic'));
     }
   }
 
@@ -135,13 +140,13 @@ export function CustomSignUp() {
     try {
       const { error: clerkError } = await signUp.verifications.verifyEmailCode({ code });
       if (clerkError) {
-        setError(t('auth.customSignUp.errors.invalidCode'));
+        showAuthError(t('auth.customSignUp.errors.invalidCode'));
         return;
       }
 
       await finalizeSignUp();
     } catch {
-      setError(t('auth.customSignUp.errors.generic'));
+      showAuthError(t('auth.customSignUp.errors.generic'));
     }
   }
 
@@ -156,7 +161,7 @@ export function CustomSignUp() {
         redirectCallbackUrl: `/auth/sso-callback/sign-up?returnTo=${encodeURIComponent(returnTo)}`
       });
     } catch {
-      setError(t('auth.customSignUp.errors.generic'));
+      showAuthError(t('auth.customSignUp.errors.generic'));
     }
   }
 

@@ -60,15 +60,20 @@ export function CustomSignIn() {
   const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
   const disabledAfterHydration = (disabled: boolean) => (hasHydrated ? disabled : undefined);
 
+  function showAuthError(message: string): void {
+    setError(null);
+    toast.error(message);
+  }
+
   function validateEmail(): boolean {
     if (isEmail(identifier)) return true;
-    setError(t('auth.customSignIn.errors.invalidEmail'));
+    showAuthError(t('auth.customSignIn.errors.invalidEmail'));
     return false;
   }
 
   async function finalizeSignIn(): Promise<void> {
     if (!signIn || signIn.status !== 'complete') {
-      setError(t('auth.customSignIn.errors.additionalVerification'));
+      showAuthError(t('auth.customSignIn.errors.additionalVerification'));
       return;
     }
 
@@ -84,7 +89,7 @@ export function CustomSignIn() {
       }
     });
 
-    if (clerkError) setError(t('auth.customSignIn.errors.generic'));
+    if (clerkError) showAuthError(t('auth.customSignIn.errors.generic'));
   }
 
   function choosePassword(): void {
@@ -101,13 +106,13 @@ export function CustomSignIn() {
     try {
       const { error: clerkError } = await signIn.password({ emailAddress: identifier, password });
       if (clerkError) {
-        setError(t('auth.customSignIn.errors.invalidCredentials'));
+        showAuthError(t('auth.customSignIn.errors.invalidCredentials'));
         return;
       }
 
       await finalizeSignIn();
     } catch {
-      setError(t('auth.customSignIn.errors.generic'));
+      showAuthError(t('auth.customSignIn.errors.generic'));
     }
   }
 
@@ -118,14 +123,14 @@ export function CustomSignIn() {
     try {
       const { error: clerkError } = await signIn.emailCode.sendCode({ emailAddress: identifier });
       if (clerkError) {
-        setError(t('auth.customSignIn.errors.generic'));
+        showAuthError(t('auth.customSignIn.errors.generic'));
         return;
       }
 
       setCode('');
       setStep('email-code');
     } catch {
-      setError(t('auth.customSignIn.errors.generic'));
+      showAuthError(t('auth.customSignIn.errors.generic'));
     }
   }
 
@@ -137,13 +142,13 @@ export function CustomSignIn() {
     try {
       const { error: clerkError } = await signIn.emailCode.verifyCode({ code });
       if (clerkError) {
-        setError(t('auth.customSignIn.errors.invalidCode'));
+        showAuthError(t('auth.customSignIn.errors.invalidCode'));
         return;
       }
 
       await finalizeSignIn();
     } catch {
-      setError(t('auth.customSignIn.errors.generic'));
+      showAuthError(t('auth.customSignIn.errors.generic'));
     }
   }
 
@@ -158,7 +163,7 @@ export function CustomSignIn() {
         redirectCallbackUrl: `/auth/sso-callback?returnTo=${encodeURIComponent(returnTo)}`
       });
     } catch {
-      setError(t('auth.customSignIn.errors.generic'));
+      showAuthError(t('auth.customSignIn.errors.generic'));
     }
   }
 
