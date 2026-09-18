@@ -40,7 +40,13 @@ const serverActionAllowedOrigins = [
 // Define the base Next.js configuration
 const baseConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === 'true' ? 'standalone' : undefined,
-  allowedDevOrigins: localDevelopmentOrigins,
+  allowedDevOrigins: [
+    ...new Set(
+      [...localDevelopmentOrigins, ...getConfiguredOrigins()].map(
+        (origin) => origin.split(':')[0]
+      )
+    )
+  ],
   experimental: {
     serverActions: {
       allowedOrigins: serverActionAllowedOrigins
