@@ -1,5 +1,8 @@
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
+import { useI18n } from '@/i18n/provider';
 
 const salesData = [
   {
@@ -40,11 +43,13 @@ const salesData = [
 ];
 
 export function RecentSales() {
+  const { t } = useI18n();
+
   return (
     <Card className='h-full'>
       <CardHeader>
-        <CardTitle>Recent Sales</CardTitle>
-        <CardDescription>You made 265 sales this month.</CardDescription>
+        <CardTitle>{t('pages.overview.recentSales')}</CardTitle>
+        <CardDescription>{t('pages.overview.salesThisMonth', { count: 265 })}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className='space-y-8'>

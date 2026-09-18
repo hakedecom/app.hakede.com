@@ -10,21 +10,27 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card';
+import { currentUser } from '@clerk/nextjs/server';
+import { getServerI18n } from '@/i18n/server';
 
-export default function OverViewLayout({ children }: { children: React.ReactNode }) {
+export default async function OverViewLayout({ children }: { children: React.ReactNode }) {
+  const [user, { t }] = await Promise.all([currentUser(), getServerI18n()]);
+  const name = user?.firstName ?? user?.fullName;
+
   return (
     <PageContainer>
       <div className='flex flex-1 flex-col gap-4'>
-        {children}
-
         <div className='flex items-center justify-between'>
-          <h2 className='text-2xl font-bold tracking-tight'>Hi, Welcome back</h2>
+          <h2 className='text-2xl font-bold tracking-tight'>
+            {t('pages.overview.welcomeBack')}
+            {name ? ` ${name}` : ''}
+          </h2>
         </div>
 
         <div className='*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs md:grid-cols-2 lg:grid-cols-4'>
           <Card className='@container/card'>
             <CardHeader>
-              <CardDescription>Total Revenue</CardDescription>
+              <CardDescription>{t('pages.overview.totalRevenue')}</CardDescription>
               <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
                 $1,250.00
               </CardTitle>
@@ -37,15 +43,17 @@ export default function OverViewLayout({ children }: { children: React.ReactNode
             </CardHeader>
             <CardFooter className='flex-col items-start gap-1.5 text-sm'>
               <div className='line-clamp-1 flex gap-2 font-medium'>
-                Trending up this month <Icons.trendingUp className='size-4' />
+                {t('pages.overview.trendingUp')} <Icons.trendingUp className='size-4' />
               </div>
-              <div className='text-muted-foreground'>Visitors for the last 6 months</div>
+              <div className='text-muted-foreground'>
+                {t('pages.overview.visitorsLastSixMonths')}
+              </div>
             </CardFooter>
           </Card>
 
           <Card className='@container/card'>
             <CardHeader>
-              <CardDescription>New Customers</CardDescription>
+              <CardDescription>{t('pages.overview.newCustomers')}</CardDescription>
               <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
                 1,234
               </CardTitle>
@@ -58,15 +66,17 @@ export default function OverViewLayout({ children }: { children: React.ReactNode
             </CardHeader>
             <CardFooter className='flex-col items-start gap-1.5 text-sm'>
               <div className='line-clamp-1 flex gap-2 font-medium'>
-                Down 20% this period <Icons.trendingDown className='size-4' />
+                {t('pages.overview.downThisPeriod')} <Icons.trendingDown className='size-4' />
               </div>
-              <div className='text-muted-foreground'>Acquisition needs attention</div>
+              <div className='text-muted-foreground'>
+                {t('pages.overview.acquisitionNeedsAttention')}
+              </div>
             </CardFooter>
           </Card>
 
           <Card className='@container/card'>
             <CardHeader>
-              <CardDescription>Active Accounts</CardDescription>
+              <CardDescription>{t('pages.overview.activeAccounts')}</CardDescription>
               <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
                 45,678
               </CardTitle>
@@ -79,15 +89,17 @@ export default function OverViewLayout({ children }: { children: React.ReactNode
             </CardHeader>
             <CardFooter className='flex-col items-start gap-1.5 text-sm'>
               <div className='line-clamp-1 flex gap-2 font-medium'>
-                Strong user retention <Icons.trendingUp className='size-4' />
+                {t('pages.overview.strongUserRetention')} <Icons.trendingUp className='size-4' />
               </div>
-              <div className='text-muted-foreground'>Engagement exceed targets</div>
+              <div className='text-muted-foreground'>
+                {t('pages.overview.engagementExceedsTargets')}
+              </div>
             </CardFooter>
           </Card>
 
           <Card className='@container/card'>
             <CardHeader>
-              <CardDescription>Growth Rate</CardDescription>
+              <CardDescription>{t('pages.overview.growthRate')}</CardDescription>
               <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
                 4.5%
               </CardTitle>
@@ -100,9 +112,12 @@ export default function OverViewLayout({ children }: { children: React.ReactNode
             </CardHeader>
             <CardFooter className='flex-col items-start gap-1.5 text-sm'>
               <div className='line-clamp-1 flex gap-2 font-medium'>
-                Steady performance increase <Icons.trendingUp className='size-4' />
+                {t('pages.overview.steadyPerformanceIncrease')}{' '}
+                <Icons.trendingUp className='size-4' />
               </div>
-              <div className='text-muted-foreground'>Meets growth projections</div>
+              <div className='text-muted-foreground'>
+                {t('pages.overview.meetsGrowthProjections')}
+              </div>
             </CardFooter>
           </Card>
         </div>

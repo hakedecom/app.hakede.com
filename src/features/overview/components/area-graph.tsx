@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/chart';
 import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
+import { useI18n } from '@/i18n/provider';
 import React from 'react';
 
 const chartData = [
@@ -28,29 +29,24 @@ const chartData = [
   { month: 'December', desktop: 271, mobile: 198 }
 ];
 
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)'
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)'
-  }
-} satisfies ChartConfig;
-
 export function AreaGraph() {
+  const { t } = useI18n();
+  const chartConfig = {
+    desktop: { label: t('pages.overview.desktop'), color: 'var(--chart-1)' },
+    mobile: { label: t('pages.overview.mobile'), color: 'var(--chart-2)' }
+  } satisfies ChartConfig;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          Dotted Area Chart
+          {t('pages.overview.areaChart')}
           <Badge variant='outline'>
             <Icons.trendingUp />
             -5.2%
           </Badge>
         </CardTitle>
-        <CardDescription>Showing total visitors for the last 6 months</CardDescription>
+        <CardDescription>{t('pages.overview.visitorsLastSixMonths')}</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -61,7 +57,9 @@ export function AreaGraph() {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => value.slice(0, 3)}
+              tickFormatter={(value) =>
+                t(`pages.overview.months.${value.toLowerCase()}`).slice(0, 3)
+              }
             />
             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
             <defs>

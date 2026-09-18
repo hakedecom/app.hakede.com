@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/chart';
 import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
+import { useI18n } from '@/i18n/provider';
 
 const chartData = [
   { month: 'January', desktop: 186, mobile: 80 },
@@ -21,29 +22,24 @@ const chartData = [
   { month: 'June', desktop: 214, mobile: 140 }
 ];
 
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)'
-  },
-  mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)'
-  }
-} satisfies ChartConfig;
-
 export function BarGraph() {
+  const { t } = useI18n();
+  const chartConfig = {
+    desktop: { label: t('pages.overview.desktop'), color: 'var(--chart-1)' },
+    mobile: { label: t('pages.overview.mobile'), color: 'var(--chart-2)' }
+  } satisfies ChartConfig;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          Bar Chart - Multiple
+          {t('pages.overview.barChart')}
           <Badge variant='outline'>
             <Icons.trendingDown />
             -5.2%
           </Badge>
         </CardTitle>
-        <CardDescription>January - June 2025</CardDescription>
+        <CardDescription>{t('pages.overview.januaryToJune2025')}</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -63,7 +59,9 @@ export function BarGraph() {
               tickLine={false}
               tickMargin={10}
               axisLine={false}
-              tickFormatter={(value) => value.slice(0, 3)}
+              tickFormatter={(value) =>
+                t(`pages.overview.months.${value.toLowerCase()}`).slice(0, 3)
+              }
             />
             <ChartTooltip
               cursor={false}
