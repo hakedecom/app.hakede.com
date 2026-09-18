@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useI18n } from '@/i18n/provider';
+import { toast } from 'sonner';
 import { markAllNotificationsAsRead, markNotificationAsRead } from '../actions';
 import type { UserNotification } from '../types';
 
@@ -52,6 +53,7 @@ export function NotificationCenter({
           )
         );
         setUnreadCount((count) => count + 1);
+        toast.error(t('pages.notifications.markAsReadError'));
       }
     });
   };
@@ -69,6 +71,7 @@ export function NotificationCenter({
       if (!result.success) {
         setNotifications(previous);
         setUnreadCount(previousCount);
+        toast.error(t('pages.notifications.markAllAsReadError'));
       }
     });
   };

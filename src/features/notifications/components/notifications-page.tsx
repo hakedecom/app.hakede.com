@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { NotificationCard } from '@/components/ui/notification-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n/provider';
+import { toast } from 'sonner';
 import { markAllNotificationsAsRead, markNotificationAsRead } from '../actions';
 import type { UserNotification } from '../types';
 
@@ -48,6 +49,7 @@ export default function NotificationsPage({
           )
         );
         setUnreadCount((count) => count + 1);
+        toast.error(t('pages.notifications.markAsReadError'));
       }
     });
   };
@@ -65,6 +67,7 @@ export default function NotificationsPage({
       if (!result.success) {
         setNotifications(previous);
         setUnreadCount(previousCount);
+        toast.error(t('pages.notifications.markAllAsReadError'));
       }
     });
   };

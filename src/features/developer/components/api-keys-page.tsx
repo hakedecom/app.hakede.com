@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
+import { toast } from 'sonner';
 import {
   createAPIKey,
   getAPIKeys,
@@ -95,8 +96,10 @@ export default function APIKeysPage() {
         },
         ...current
       ]);
+      toast.success(t('pages.developer.apiKeys.createSuccess'));
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Error');
+      toast.error(t('pages.developer.apiKeys.createError'));
     } finally {
       setPending(false);
     }
@@ -108,8 +111,10 @@ export default function APIKeysPage() {
       await revokeAPIKey(confirmKey.id);
       setKeys((current) => current.filter((key) => key.id !== confirmKey.id));
       setConfirmKey(null);
+      toast.success(t('pages.developer.apiKeys.deleteSuccess'));
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Error');
+      toast.error(t('pages.developer.apiKeys.deleteError'));
     } finally {
       setPending(false);
     }

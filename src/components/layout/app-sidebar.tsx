@@ -42,6 +42,18 @@ interface AppSidebarProps {
   showVerificationLink: boolean;
 }
 
+/**
+ * Keeps a navigation item selected while the user is on one of its nested
+ * routes, without treating similarly named routes as descendants.
+ */
+function isNavItemActive(pathname: string, url: string): boolean {
+  if (url === '/' || url === '#') {
+    return pathname === url;
+  }
+
+  return pathname === url || pathname.startsWith(`${url}/`);
+}
+
 export default function AppSidebar({
   organizationMemberships,
   currentOrgId,
@@ -67,17 +79,21 @@ export default function AppSidebar({
             <SidebarMenu>
               {group.items.map((item) => {
                 const Icon = item.icon ? Icons[item.icon] : Icons.logo;
+                const itemIsActive =
+                  isNavItemActive(pathname, item.url) ||
+                  Boolean(item.items?.some((subItem) => isNavItemActive(pathname, subItem.url)));
+
                 return item.items && item.items.length > 0 ? (
                   <Collapsible
                     key={item.title}
-                    defaultOpen={item.isActive}
+                    defaultOpen={item.isActive || itemIsActive}
                     render={<SidebarMenuItem />}
                   >
                     <CollapsibleTrigger
                       render={
                         <SidebarMenuButton
                           tooltip={item.title}
-                          isActive={pathname === item.url}
+                          isActive={itemIsActive}
                           className='group/collapsible'
                         />
                       }
@@ -92,7 +108,7 @@ export default function AppSidebar({
                           <SidebarMenuSubItem key={subItem.title}>
                             <SidebarMenuSubButton
                               render={<Link href={subItem.url} aria-label={subItem.title} />}
-                              isActive={pathname === subItem.url}
+                              isActive={isNavItemActive(pathname, subItem.url)}
                             >
                               <span>{subItem.title}</span>
                             </SidebarMenuSubButton>
@@ -106,7 +122,7 @@ export default function AppSidebar({
                     <SidebarMenuButton
                       render={<Link href={item.url} aria-label={item.title} />}
                       tooltip={item.title}
-                      isActive={pathname === item.url}
+                      isActive={itemIsActive}
                     >
                       <Icon />
                       <span>{item.title}</span>
