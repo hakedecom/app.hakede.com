@@ -776,6 +776,46 @@ export const en = {
     close: 'close'
   },
   pages: {
+    overview: {
+      welcomeBack: 'Welcome Back',
+      totalRevenue: 'Total Revenue',
+      newCustomers: 'New Customers',
+      activeAccounts: 'Active Accounts',
+      growthRate: 'Growth Rate',
+      trendingUp: 'Trending up this month',
+      downThisPeriod: 'Down 20% this period',
+      strongUserRetention: 'Strong user retention',
+      steadyPerformanceIncrease: 'Steady performance increase',
+      visitorsLastSixMonths: 'Total visitors for the last 6 months',
+      acquisitionNeedsAttention: 'Acquisition needs attention',
+      engagementExceedsTargets: 'Engagement exceeds targets',
+      meetsGrowthProjections: 'Meets growth projections',
+      areaChart: 'Dotted Area Chart',
+      barChart: 'Multiple Bar Chart',
+      pieChart: 'Pie Chart',
+      recentSales: 'Recent Sales',
+      salesThisMonth: 'You made {{count}} sales this month.',
+      januaryToJune2025: 'January - June 2025',
+      januaryToJune2024: 'January - June 2024',
+      desktop: 'Desktop',
+      mobile: 'Mobile',
+      visitors: 'Visitors',
+      other: 'Other',
+      months: {
+        january: 'January',
+        february: 'February',
+        march: 'March',
+        april: 'April',
+        may: 'May',
+        june: 'June',
+        july: 'July',
+        august: 'August',
+        september: 'September',
+        october: 'October',
+        november: 'November',
+        december: 'December'
+      }
+    },
     developer: {
       apiKeys: {
         title: 'API Keys',
@@ -802,7 +842,11 @@ export const en = {
         copyButton: 'Copy API Key',
         deleteTitle: 'Are you sure you want to delete?',
         deleteDescription: 'You will have to create a new API key for this use case.',
-        delete: 'Delete'
+        delete: 'Delete',
+        createError: 'Failed to create API key.',
+        createSuccess: 'API key created successfully.',
+        deleteSuccess: 'API key deleted successfully.',
+        deleteError: 'Failed to delete API key.'
       }
     },
     products: {
@@ -814,6 +858,41 @@ export const en = {
       createDescription: 'Fill in the details below to add a new product.',
       editTitle: 'Edit Product',
       editDescription: 'Update the existing product details below.',
+      share: {
+        title: 'Payment Link',
+        locale: 'en-US',
+        description:
+          'Make sure you enter the correct product quantity before copying the payment link.',
+        quantity: 'Product quantity',
+        selectCountry: 'Select country',
+        searchCountry: 'Search country or code',
+        countryNotFound: 'Country not found',
+        redirectUrl: 'Redirect URL',
+        advancedSettings: 'Advanced Settings',
+        paymentLink: 'Payment link',
+        qrCode: 'QR code',
+        qrAlt: 'Payment link QR code',
+        copy: 'Copy',
+        download: 'Download',
+        copyPaymentLink: 'Copy payment link',
+        copied: 'Payment link copied.',
+        invalidEmail: 'Enter a valid email address.',
+        downloadComingSoon: 'QR code download will be available soon.',
+        disableField: 'Disable field editing',
+        disableEditing: 'Disable Editing',
+        disableEditingDescription:
+          'Lock a prefilled field so customers cannot edit it during checkout. Available when the field above has a value.',
+        showDiscounts: 'Show discounts',
+        fields: {
+          fullName: 'Full name',
+          email: 'Email',
+          country: 'Country',
+          state: 'State',
+          city: 'City',
+          postalCode: 'Postal code',
+          address: 'Address line'
+        }
+      },
       allProducts: 'All Products',
       activeProducts: 'Active Products',
       archivedProducts: 'Archived Products',
@@ -1008,10 +1087,10 @@ export const en = {
         editingDescription:
           'Open a product to update its information, then submit the form to save your changes.',
         editingLink: 'Editing Products Guide',
-        deletingTitle: 'Deleting Products',
+        deletingTitle: 'Archiving Products',
         deletingDescription:
-          'Delete a product from the product table and confirm the action to remove it from your catalog.',
-        deletingLink: 'Product Deletion Policy',
+          'Archive a product from the table to remove it from the active catalog without deleting it.',
+        deletingLink: 'Product Archiving Policy',
         tableTitle: 'Table Features',
         tableDescription:
           'Sort columns, filter products, move between pages, and quickly search your product catalog.',
@@ -1044,6 +1123,9 @@ export const en = {
       add: 'Add',
       addMore: 'Add More',
       viewArchived: 'View archived products',
+      viewActive: 'Back to active products',
+      archiveCategory: 'Archived Products',
+      backToProducts: 'Products',
       rowsPerPage: 'Rows per page',
       page: 'Page',
       total: '{{count}} row(s) total.',
@@ -1114,7 +1196,9 @@ export const en = {
       markAllAsRead: 'Mark all as read',
       empty: 'No notifications',
       emptyYet: 'No notifications yet',
-      newCount: '{{count}} new'
+      newCount: '{{count}} new',
+      markAsReadError: 'Failed to mark notification as read.',
+      markAllAsReadError: 'Failed to mark notifications as read.'
     },
     icons: {
       metadataTitle: 'Dashboard: Icons',
@@ -1715,8 +1799,16 @@ export const en = {
     tableActions: {
       update: 'Update',
       delete: 'Delete',
-      deleteProductSuccess: 'Product deleted successfully',
-      deleteProductError: 'Failed to delete product',
+      share: 'Share',
+      archive: 'Archive',
+      archiveProductTitle: 'Archive this product?',
+      archiveProductDescription:
+        'The product will not be deleted. It will move to the archive and disappear from the active product list.',
+      archiveProductSuccess: 'Product archived successfully',
+      archiveProductError: 'Failed to archive product',
+      restore: 'Restore',
+      restoreProductSuccess: 'Product restored successfully',
+      restoreProductError: 'Failed to restore product',
       deleteUserSuccess: 'User deleted successfully',
       deleteUserError: 'Failed to delete user'
     }

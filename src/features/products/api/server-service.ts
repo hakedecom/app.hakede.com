@@ -9,6 +9,7 @@ export async function getProductsServer(filters: ProductFilters): Promise<Produc
   if (filters.categories) params.set('tax_category', filters.categories);
   if (filters.productType) params.set('product_type', filters.productType);
   if (filters.brandId) params.set('brand_id', filters.brandId);
+  if (filters.view) params.set('view', filters.view);
 
   const response = await internalApiRequest(`/products?${params.toString()}`);
   if (!response.ok) {

@@ -41,11 +41,14 @@ export type ProductFilters = {
   sort?: string;
   productType?: 'one_time' | 'subscription' | 'usage';
   brandId?: string;
+  view?: 'active' | 'archived';
 };
 
 export type ProductsResponse = {
   items: Product[];
   total: number;
+  active_total: number;
+  archived_total: number;
 };
 
 export type ProductByIdResponse = Product;

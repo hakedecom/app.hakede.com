@@ -42,6 +42,7 @@ export async function getProducts(filters: ProductFilters): Promise<ProductsResp
   if (filters.categories) params.set('tax_category', filters.categories);
   if (filters.productType) params.set('product_type', filters.productType);
   if (filters.brandId) params.set('brand_id', filters.brandId);
+  if (filters.view) params.set('view', filters.view);
   const response = await fetch(`/api/products?${params.toString()}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load products (HTTP ${response.status})`);
   return response.json() as Promise<ProductsResponse>;
@@ -75,8 +76,16 @@ export async function updateProduct(id: string, data: ProductMutationPayload) {
   return response.json();
 }
 
-export async function deleteProduct(id: string) {
+export async function archiveProduct(id: string) {
   const response = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
   if (!response.ok) throw new Error(`Could not archive product (HTTP ${response.status})`);
+  return response.json();
+}
+
+export async function restoreProduct(id: string) {
+  const response = await fetch(`/api/products/${encodeURIComponent(id)}/restore`, {
+    method: 'POST'
+  });
+  if (!response.ok) throw new Error(`Could not restore product (HTTP ${response.status})`);
   return response.json();
 }

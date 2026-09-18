@@ -1,6 +1,6 @@
 import { mutationOptions } from '@tanstack/react-query';
 import { getQueryClient } from '@/lib/query-client';
-import { createProduct, updateProduct, deleteProduct } from './service';
+import { archiveProduct, createProduct, restoreProduct, updateProduct } from './service';
 import { productKeys } from './queries';
 import type { ProductMutationPayload } from './types';
 
@@ -19,8 +19,15 @@ export const updateProductMutation = mutationOptions({
   }
 });
 
-export const deleteProductMutation = mutationOptions({
-  mutationFn: (id: string) => deleteProduct(id),
+export const archiveProductMutation = mutationOptions({
+  mutationFn: (id: string) => archiveProduct(id),
+  onSuccess: () => {
+    getQueryClient().invalidateQueries({ queryKey: productKeys.all });
+  }
+});
+
+export const restoreProductMutation = mutationOptions({
+  mutationFn: (id: string) => restoreProduct(id),
   onSuccess: () => {
     getQueryClient().invalidateQueries({ queryKey: productKeys.all });
   }

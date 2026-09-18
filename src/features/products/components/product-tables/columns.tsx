@@ -5,7 +5,11 @@ import type { Column, ColumnDef } from '@tanstack/react-table';
 import { Icons } from '@/components/icons';
 import { CellAction } from './cell-action';
 
-export function getColumns(t: (key: string) => string): ColumnDef<Product>[] {
+export function getColumns(
+  t: (key: string) => string,
+  locale: 'tr' | 'en',
+  archived = false
+): ColumnDef<Product>[] {
   return [
     {
       id: 'name',
@@ -48,7 +52,10 @@ export function getColumns(t: (key: string) => string): ColumnDef<Product>[] {
       header: ({ column }: { column: Column<Product, unknown> }) => (
         <DataTableColumnHeader column={column} title={t('pages.products.createdOn')} />
       ),
-      cell: ({ cell }) => new Date(cell.getValue<string>()).toLocaleString(),
+      cell: ({ cell }) =>
+        new Date(cell.getValue<string>()).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-GB', {
+          timeZone: 'UTC'
+        }),
       meta: { label: t('pages.products.createdOn') }
     },
     {
@@ -77,9 +84,9 @@ export function getColumns(t: (key: string) => string): ColumnDef<Product>[] {
 
     {
       id: 'actions',
-      size: 56,
-      minSize: 56,
-      maxSize: 56,
+      size: archived ? 160 : 140,
+      minSize: archived ? 160 : 140,
+      maxSize: archived ? 160 : 140,
       header: t('common.actions'),
       cell: ({ row }) => <CellAction data={row.original} />
     }

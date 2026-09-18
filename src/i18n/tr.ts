@@ -823,6 +823,46 @@ export const tr = {
     close: 'kapat'
   },
   pages: {
+    overview: {
+      welcomeBack: 'Hoş geldin',
+      totalRevenue: 'Toplam Gelir',
+      newCustomers: 'Yeni Müşteriler',
+      activeAccounts: 'Aktif Hesaplar',
+      growthRate: 'Büyüme Oranı',
+      trendingUp: 'Bu ay yükselişte',
+      downThisPeriod: 'Bu dönemde %20 düşüş',
+      strongUserRetention: 'Güçlü kullanıcı bağlılığı',
+      steadyPerformanceIncrease: 'İstikrarlı performans artışı',
+      visitorsLastSixMonths: 'Son 6 aydaki toplam ziyaretçiler',
+      acquisitionNeedsAttention: 'Müşteri kazanımı dikkat gerektiriyor',
+      engagementExceedsTargets: 'Etkileşim hedefleri aşıyor',
+      meetsGrowthProjections: 'Büyüme tahminlerini karşılıyor',
+      areaChart: 'Noktalı Alan Grafiği',
+      barChart: 'Çoklu Çubuk Grafiği',
+      pieChart: 'Pasta Grafiği',
+      recentSales: 'Son Satışlar',
+      salesThisMonth: 'Bu ay {{count}} satış yaptınız.',
+      januaryToJune2025: 'Ocak - Haziran 2025',
+      januaryToJune2024: 'Ocak - Haziran 2024',
+      desktop: 'Masaüstü',
+      mobile: 'Mobil',
+      visitors: 'Ziyaretçiler',
+      other: 'Diğer',
+      months: {
+        january: 'Ocak',
+        february: 'Şubat',
+        march: 'Mart',
+        april: 'Nisan',
+        may: 'Mayıs',
+        june: 'Haziran',
+        july: 'Temmuz',
+        august: 'Ağustos',
+        september: 'Eylül',
+        october: 'Ekim',
+        november: 'Kasım',
+        december: 'Aralık'
+      }
+    },
     developer: {
       apiKeys: {
         title: 'API Anahtarları',
@@ -849,7 +889,11 @@ export const tr = {
         copyButton: 'API Anahtarını Kopyala',
         deleteTitle: 'Silmek istediğinize emin misiniz?',
         deleteDescription: 'Bu kullanım için yeni bir API anahtarı oluşturmanız gerekir.',
-        delete: 'Sil'
+        delete: 'Sil',
+        createError: 'API anahtarı oluşturulamadı.',
+        createSuccess: 'API anahtarı başarıyla oluşturuldu.',
+        deleteSuccess: 'API anahtarı başarıyla silindi.',
+        deleteError: 'API anahtarı silinemedi.'
       }
     },
     products: {
@@ -862,6 +906,41 @@ export const tr = {
       createDescription: 'Yeni bir ürün eklemek için aşağıdaki bilgileri doldurun.',
       editTitle: 'Ürünü Düzenle',
       editDescription: 'Mevcut ürün bilgilerini güncelleyin.',
+      share: {
+        title: 'Ödeme Bağlantısı',
+        locale: 'tr-TR',
+        description:
+          'Ödeme bağlantısını kopyalamadan önce doğru ürün miktarını girdiğinizden emin olun.',
+        quantity: 'Ürün miktarı',
+        selectCountry: 'Ülke seçin',
+        searchCountry: 'Ülke veya kod ara',
+        countryNotFound: 'Ülke bulunamadı',
+        redirectUrl: "Yönlendirme URL'si",
+        advancedSettings: 'Gelişmiş Ayarlar',
+        paymentLink: 'Ödeme bağlantısı',
+        qrCode: 'QR kodu',
+        qrAlt: 'Ödeme bağlantısı QR kodu',
+        copy: 'Kopyala',
+        download: 'İndir',
+        copyPaymentLink: 'Ödeme bağlantısını kopyala',
+        copied: 'Ödeme bağlantısı kopyalandı.',
+        invalidEmail: 'Geçerli bir e-posta adresi girin.',
+        downloadComingSoon: 'QR kodu indirme yakında kullanılabilecek.',
+        disableField: 'Alanı düzenlemeye kapat',
+        disableEditing: 'Düzenlemeyi Devre Dışı Bırak',
+        disableEditingDescription:
+          'Önceden doldurulmuş bir alanı kilitleyin, böylece müşteriler ödeme sırasında düzenleyemez. Yukarıdaki alanın bir değeri olduğunda kullanılabilir.',
+        showDiscounts: 'İndirimleri göster',
+        fields: {
+          fullName: 'Ad Soyad',
+          email: 'E-posta',
+          country: 'Ülke',
+          state: 'İl/eyalet',
+          city: 'Şehir',
+          postalCode: 'Posta Kodu',
+          address: 'Adres Satırı'
+        }
+      },
       allProducts: 'Tüm Ürünler',
       activeProducts: 'Aktif Ürünler',
       archivedProducts: 'Arşivlenen Ürünler',
@@ -1058,10 +1137,10 @@ export const tr = {
         editingDescription:
           'Bir ürünü açarak bilgilerini güncelleyin ve değişiklikleri kaydetmek için formu gönderin.',
         editingLink: 'Ürün Düzenleme Rehberi',
-        deletingTitle: 'Ürün Silme',
+        deletingTitle: 'Ürün Arşivleme',
         deletingDescription:
-          'Ürün tablosundan bir ürünü silin ve katalogdan kaldırmak için işlemi onaylayın.',
-        deletingLink: 'Ürün Silme Politikası',
+          'Ürün tablosundan bir ürünü arşivleyin; ürün silinmeden aktif katalogdan kaldırılır.',
+        deletingLink: 'Ürün Arşivleme Politikası',
         tableTitle: 'Tablo Özellikleri',
         tableDescription:
           'Sütunları sıralayın, ürünleri filtreleyin, sayfalar arasında gezinin ve kataloğunuzda arama yapın.',
@@ -1095,6 +1174,9 @@ export const tr = {
       add: 'Ekle',
       addMore: 'Daha Fazla Ekle',
       viewArchived: 'Arşivlenen ürünleri görüntüle',
+      viewActive: 'Aktif ürünlere dön',
+      archiveCategory: 'Arşiv Ürünler',
+      backToProducts: 'Ürünler',
       rowsPerPage: 'Sayfa başına satır',
       page: 'Sayfa',
       total: 'Toplam {{count}} satır.',
@@ -1166,7 +1248,9 @@ export const tr = {
       markAllAsRead: 'Tümünü okundu işaretle',
       empty: 'Bildirim yok',
       emptyYet: 'Henüz bildirim yok',
-      newCount: '{{count}} yeni'
+      newCount: '{{count}} yeni',
+      markAsReadError: 'Bildirim okundu olarak işaretlenemedi.',
+      markAllAsReadError: 'Bildirimler okundu olarak işaretlenemedi.'
     },
     icons: {
       metadataTitle: 'Panel: İkonlar',
@@ -1767,8 +1851,16 @@ export const tr = {
     tableActions: {
       update: 'Güncelle',
       delete: 'Sil',
-      deleteProductSuccess: 'Ürün başarıyla silindi',
-      deleteProductError: 'Ürün silinemedi',
+      share: 'Paylaş',
+      archive: 'Arşivle',
+      archiveProductTitle: 'Ürünü arşivlemek istiyor musunuz?',
+      archiveProductDescription:
+        'Ürün silinmeyecek, arşive taşınacak ve aktif ürün listesinde görünmeyecek.',
+      archiveProductSuccess: 'Ürün başarıyla arşivlendi',
+      archiveProductError: 'Ürün arşivlenemedi',
+      restore: 'Arşivden çıkar',
+      restoreProductSuccess: 'Ürün arşivden çıkarıldı',
+      restoreProductError: 'Ürün arşivden çıkarılamadı',
       deleteUserSuccess: 'Kullanıcı başarıyla silindi',
       deleteUserError: 'Kullanıcı silinemedi'
     }

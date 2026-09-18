@@ -5,7 +5,11 @@ import { productsQueryOptions } from '../api/queries';
 import { getProductsServer } from '../api/server-service';
 import { ProductTable } from './product-tables';
 
-export default function ProductListingPage() {
+interface ProductListingPageProps {
+  view?: 'active' | 'archived';
+}
+
+export default function ProductListingPage({ view = 'active' }: ProductListingPageProps) {
   const page = searchParamsCache.get('page');
   const search = searchParamsCache.get('name');
   const pageLimit = searchParamsCache.get('perPage');
@@ -17,6 +21,7 @@ export default function ProductListingPage() {
     limit: pageLimit,
     ...(search && { search }),
     ...(categories && { categories }),
+    ...(view === 'archived' && { view }),
     ...(sort && { sort })
   };
 
@@ -29,7 +34,7 @@ export default function ProductListingPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <ProductTable />
+      <ProductTable view={view} />
     </HydrationBoundary>
   );
 }
