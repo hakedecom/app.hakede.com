@@ -15,6 +15,7 @@ import {
   ORIGINAL_PATH_HEADER,
   sanitizeDashboardReturnTo
 } from '@/features/security/dashboard-return-to';
+import { getLocalTotpGateState } from '@/features/security/local-totp';
 import {
   getDeviceGrantCookieName,
   getSessionSecurityGate,
@@ -142,6 +143,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!gate.allowed && gate.reason === 'revoked') {
     redirect('/auth/session-revoked');
   }
+
+  // TOTP is an account-level login requirement. It must not depend on the
+  // optional device/session guard, which can be disabled in local or simpler
+  // deployments.
+  const localTotpGate = await getLocalTotpGateState({
+    clerkUserId: authObject.userId,
+    sessionId: authObject.sessionId
+  });
+  if (localTotpGate.required && !localTotpGate.verified) {
+    redirect(`/2fa?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+  }
+
   const [notificationState, showVerificationLink, organizationMemberships] = await Promise.all([
     loadNotificationState(authObject.userId),
     loadVerificationNavigationState(),

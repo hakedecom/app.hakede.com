@@ -199,7 +199,7 @@ export function CustomSignUp() {
             >
               <InputOTPGroup>
                 {Array.from({ length: 6 }, (_, index) => (
-                  <InputOTPSlot key={index} index={index} className='size-12 text-lg' />
+                  <InputOTPSlot key={index} index={index} />
                 ))}
               </InputOTPGroup>
             </InputOTP>

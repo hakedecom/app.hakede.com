@@ -3,6 +3,7 @@
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { useI18n } from '@/i18n/provider';
 import { useSignIn } from '@clerk/nextjs';
@@ -214,14 +215,21 @@ export default function ForgotPasswordView() {
             >
               <label className='block space-y-1.5 text-[13px] font-normal text-zinc-500'>
                 {t('auth.forgotPassword.codeLabel')}
-                <Input
+                <InputOTP
+                  maxLength={6}
                   autoComplete='one-time-code'
                   inputMode='numeric'
                   value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\s/g, ''))}
-                  placeholder={t('auth.forgotPassword.codePlaceholder')}
-                  className='h-10 border-zinc-200 bg-white text-zinc-950 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50'
-                />
+                  onChange={setCode}
+                  containerClassName='pt-1'
+                  aria-label={t('auth.forgotPassword.codeLabel')}
+                >
+                  <InputOTPGroup>
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot key={index} index={index} />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
               </label>
               <LoadingButton
                 type='submit'

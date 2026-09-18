@@ -1,5 +1,5 @@
 import AccountSettingsPage from '@/features/settings/components/account-settings-page';
-import { getLocalTotpStatus } from '@/features/security/local-totp';
+import { getLocalTotpGateState, getLocalTotpStatus } from '@/features/security/local-totp';
 import { getBusinessCheckoutSettings } from '@/features/settings/business-settings';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
 import {
@@ -56,6 +56,14 @@ export default async function SettingsPage() {
 
     if (!gate.allowed && gate.reason === 'revoked') {
       redirect('/auth/session-revoked');
+    }
+
+    const localTotpGate = await getLocalTotpGateState({
+      clerkUserId: authObject.userId,
+      sessionId: authObject.sessionId
+    });
+    if (localTotpGate.required && !localTotpGate.verified) {
+      redirect('/2fa?returnTo=/settings');
     }
   }
 

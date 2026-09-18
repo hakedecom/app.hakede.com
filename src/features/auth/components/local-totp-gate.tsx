@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { verifyLocalTotpChallenge } from '@/features/auth/actions/local-totp';
 import { useI18n } from '@/i18n/provider';
@@ -42,6 +42,7 @@ export function LocalTotpGate({ returnTo, method }: LocalTotpGateProps) {
       });
 
       if (!result.ok) {
+        if (method === 'totp') setOtpCode('');
         toast.error(
           result.code === 'RATE_LIMITED'
             ? t('auth.totp.errors.rateLimited')
@@ -67,6 +68,12 @@ export function LocalTotpGate({ returnTo, method }: LocalTotpGateProps) {
   }
 
   const isTotp = method === 'totp';
+
+  useEffect(() => {
+    if (isTotp && otpCode.length === 6) {
+      void submit('totp');
+    }
+  }, [isTotp, otpCode]);
 
   return (
     <main className='bg-background flex min-h-screen items-center justify-center px-4 py-10'>
