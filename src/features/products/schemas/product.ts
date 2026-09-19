@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+export const meterConfigSchema = z.object({
+  meterId: z.string().trim().min(1),
+  freeThreshold: z.number().min(0),
+  billInCredits: z.boolean(),
+  creditId: z.string(),
+  pricePerUnit: z.number().min(0),
+  unitsPerCredit: z.number().positive()
+});
+export type MeterConfig = z.infer<typeof meterConfigSchema>;
+
 export const productSchema = z
   .object({
     name: z.string().trim().min(1, 'Product name is required').max(255),
@@ -28,7 +38,9 @@ export const productSchema = z
     trialAmount: z.number().min(0).optional(),
     subscriptionPeriodCount: z.number().int().min(0),
     subscriptionPeriodInterval: z.enum(['Day', 'Week', 'Month', 'Year']),
-    associatedAddonIds: z.array(z.string())
+    associatedAddonIds: z.array(z.string()),
+    associatedMeterIds: z.array(z.string()),
+    associatedMeterConfigs: z.array(meterConfigSchema)
   })
   .superRefine((values, context) => {
     if (values.pricingType === 'recurring' && values.repeatCount < 1) {
@@ -55,7 +67,31 @@ export const productSchema = z
       });
     }
 
-    if (values.payWhatYouWant && values.suggestedAmount <= (values.priceAmount ?? 0)) {
+    if (values.pricingType === 'usage' && values.associatedMeterIds.length === 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['associatedMeterIds'],
+        message: 'At least one meter is required for usage-based products'
+      });
+    }
+
+    if (values.pricingType === 'usage') {
+      values.associatedMeterConfigs.forEach((config, index) => {
+        if (config.billInCredits && !config.creditId.trim()) {
+          context.addIssue({
+            code: 'custom',
+            path: ['associatedMeterConfigs', index, 'creditId'],
+            message: 'Credit is required when billing usage in credits'
+          });
+        }
+      });
+    }
+
+    if (
+      values.pricingType === 'one_time' &&
+      values.payWhatYouWant &&
+      values.suggestedAmount <= (values.priceAmount ?? 0)
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['suggestedAmount'],

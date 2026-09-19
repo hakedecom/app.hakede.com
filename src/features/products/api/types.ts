@@ -12,6 +12,7 @@ export interface Product {
   discount_percent: number;
   tax_inclusive?: boolean;
   purchasing_power_parity?: boolean;
+  card_optional?: boolean;
   pay_what_you_want?: boolean;
   suggested_amount?: number;
   payment_frequency_count?: number;
@@ -24,10 +25,21 @@ export interface Product {
   country_prices?: Array<{ country: string; currency: string; amount: number }>;
   currency_prices?: Array<{ currency: string; amount: number }>;
   addon_ids?: string[];
+  meter_ids?: string[];
+  meter_configs?: Array<{
+    meter_id: string;
+    free_threshold: number;
+    bill_in_credits: boolean;
+    credit_id?: string;
+    price_per_unit: number;
+    units_per_credit: number;
+  }>;
   org_id?: string;
   organization_id?: string;
   image_url?: string;
   image_name?: string;
+  image_data?: string;
+  image_content_type?: string;
   metadata?: Record<string, string>;
   created_at: string;
   updated_at: string;
@@ -38,7 +50,6 @@ export type ProductFilters = {
   limit?: number;
   categories?: string;
   search?: string;
-  sort?: string;
   productType?: 'one_time' | 'subscription' | 'usage';
   brandId?: string;
   view?: 'active' | 'archived';
@@ -78,6 +89,15 @@ export type ProductMutationPayload = {
   };
   metadata?: Record<string, string>;
   addon_ids?: string[];
+  meter_ids?: string[];
+  meter_configs?: Array<{
+    meter_id: string;
+    free_threshold: number;
+    bill_in_credits: boolean;
+    credit_id?: string;
+    price_per_unit: number;
+    units_per_credit: number;
+  }>;
   country_prices?: Array<{ country: string; currency: string; amount: number }>;
   currency_prices?: Array<{ currency: string; amount: number }>;
   image_data?: string;

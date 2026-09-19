@@ -12,9 +12,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { useAppForm } from '@/lib/form';
 import { createProductMutation, updateProductMutation } from '../api/mutations';
-import { productSchema, type ProductFormValues } from '../schemas/product';
+import { productSchema, type MeterConfig, type ProductFormValues } from '../schemas/product';
 import type { Product, ProductMutationPayload } from '../api/types';
 import { CountryFlag } from '@/components/country-flag';
 import {
@@ -38,6 +45,8 @@ import {
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { PPP_COUNTRY_CODES } from '@/features/settings/ppp-defaults';
+import { getMeters } from '@/features/meters/api/service';
+import type { Meter } from '@/features/meters/api/types';
 import {
   Dialog,
   DialogContent,
@@ -74,7 +83,9 @@ const defaults: ProductFormValues = {
   trialAmount: undefined,
   subscriptionPeriodCount: 1,
   subscriptionPeriodInterval: 'Month',
-  associatedAddonIds: []
+  associatedAddonIds: [],
+  associatedMeterIds: [],
+  associatedMeterConfigs: []
 };
 
 function getProductFormDefaults(product: Product | null): ProductFormValues {
@@ -99,6 +110,7 @@ function getProductFormDefaults(product: Product | null): ProductFormValues {
     discountPercent: product.discount_percent ?? 0,
     taxInclusive: Boolean(product.tax_inclusive),
     purchasingPowerParity: Boolean(product.purchasing_power_parity),
+    cardOptional: Boolean(product.card_optional),
     payWhatYouWant: Boolean(product.pay_what_you_want),
     suggestedAmount: (product.suggested_amount ?? 0) / 100,
     repeatCount:
@@ -115,6 +127,16 @@ function getProductFormDefaults(product: Product | null): ProductFormValues {
         : 1,
     subscriptionPeriodInterval: product.subscription_period_interval ?? 'Month',
     associatedAddonIds: product.addon_ids ?? [],
+    associatedMeterIds: product.meter_ids ?? [],
+    associatedMeterConfigs:
+      product.meter_configs?.map((config) => ({
+        meterId: config.meter_id,
+        freeThreshold: config.free_threshold,
+        billInCredits: config.bill_in_credits,
+        creditId: config.credit_id ?? '',
+        pricePerUnit: config.price_per_unit,
+        unitsPerCredit: config.units_per_credit
+      })) ?? [],
     localizedPricing: Boolean(
       product.pricing_mode || product.country_prices?.length || product.currency_prices?.length
     )
@@ -540,6 +562,7 @@ function CheckboxField({
 
 type LocalizedOverride = { country?: string; currency: string; amount: number };
 interface ProductFormLike {
+  state: { values: ProductFormValues };
   Subscribe: (props: {
     selector: (state: { values: ProductFormValues }) => unknown;
     children: (value: ProductFormValues) => ReactNode;
@@ -548,10 +571,330 @@ interface ProductFormLike {
   setFieldValue: <K extends keyof ProductFormValues>(name: K, value: ProductFormValues[K]) => void;
 }
 
+function MeterSelectSheet({
+  open,
+  onOpenChange,
+  selectedMeterIds,
+  selectedMeterConfigs,
+  currencySymbol,
+  onSave
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  selectedMeterIds: string[];
+  selectedMeterConfigs: MeterConfig[];
+  currencySymbol: string;
+  onSave: (meterIds: string[], meterConfigs: MeterConfig[]) => void;
+}) {
+  const { t } = useI18n();
+  const [meters, setMeters] = useState<Meter[]>([]);
+  const [draftMeterIds, setDraftMeterIds] = useState(selectedMeterIds);
+  const [draftMeterConfigs, setDraftMeterConfigs] = useState<MeterConfig[]>(selectedMeterConfigs);
+  const [loading, setLoading] = useState(false);
+  const [meterPickerOpen, setMeterPickerOpen] = useState(false);
+  const [meterConfigError, setMeterConfigError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setDraftMeterIds(selectedMeterIds);
+    setDraftMeterConfigs(selectedMeterConfigs);
+    setMeterConfigError('');
+    setLoading(true);
+    void getMeters()
+      .then((response) => setMeters(response.items))
+      .catch(() => setMeters([]))
+      .finally(() => setLoading(false));
+  }, [open, selectedMeterIds, selectedMeterConfigs]);
+
+  function newMeterConfig(meterId: string): MeterConfig {
+    return {
+      meterId,
+      freeThreshold: 0,
+      billInCredits: false,
+      creditId: '',
+      pricePerUnit: 0,
+      unitsPerCredit: 1000
+    };
+  }
+
+  function updateMeterConfig(meterId: string, update: (config: MeterConfig) => MeterConfig) {
+    setDraftMeterConfigs((current) =>
+      current.map((config) => (config.meterId === meterId ? update(config) : config))
+    );
+  }
+
+  useEffect(() => {
+    function handleMeterCreated(event: MessageEvent) {
+      if (event.origin !== window.location.origin || event.data?.type !== 'meter-created') return;
+      const meter = event.data.meter as Meter | undefined;
+      if (!meter?.id) return;
+      setMeters((current) => [meter, ...current.filter((item) => item.id !== meter.id)]);
+      setDraftMeterIds((current) =>
+        current.includes(meter.id) || current.length >= 50 ? current : [...current, meter.id]
+      );
+    }
+    window.addEventListener('message', handleMeterCreated);
+    return () => window.removeEventListener('message', handleMeterCreated);
+  }, []);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side='right' className='w-full overflow-hidden sm:max-w-md'>
+        <SheetHeader>
+          <SheetTitle>{t('pages.products.selectMeter')}</SheetTitle>
+          <SheetDescription>{t('pages.products.meterLimit')}</SheetDescription>
+        </SheetHeader>
+        <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5'>
+          <Button
+            type='button'
+            variant='secondary'
+            className='w-full'
+            onClick={() => window.open('/dashboard/product/create/meters', '_blank')}
+          >
+            {t('pages.products.createNewMeter')}
+          </Button>
+          <div className='space-y-2'>
+            <p className='text-sm font-medium'>{t('pages.products.addMeters')}</p>
+            <DropdownMenu open={meterPickerOpen} onOpenChange={setMeterPickerOpen}>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='w-full justify-between font-normal'
+                  >
+                    <span className='truncate'>
+                      {draftMeterIds.length === 0
+                        ? t('pages.products.addMeters')
+                        : meters
+                            .filter((meter) => draftMeterIds.includes(meter.id))
+                            .map((meter) => meter.name)
+                            .join(', ')}
+                    </span>
+                    <Icons.chevronDown className='text-muted-foreground size-4 shrink-0' />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className='w-(--anchor-width) p-1' align='start'>
+                {loading ? (
+                  <div className='text-muted-foreground p-3 text-sm'>{t('common.loading')}</div>
+                ) : meters.filter((meter) => !draftMeterIds.includes(meter.id)).length === 0 ? (
+                  <div className='text-muted-foreground p-3 text-center text-sm'>
+                    {meters.length === 0
+                      ? t('pages.products.noMetersCreated')
+                      : t('pages.products.allMetersSelected')}
+                  </div>
+                ) : (
+                  meters
+                    .filter((meter) => !draftMeterIds.includes(meter.id))
+                    .map((meter) => {
+                      return (
+                        <DropdownMenuCheckboxItem
+                          key={meter.id}
+                          onCheckedChange={(value) => {
+                            if (value) {
+                              setDraftMeterIds((current) =>
+                                current.length >= 50 ? current : [...current, meter.id]
+                              );
+                              setDraftMeterConfigs((current) =>
+                                current.some((config) => config.meterId === meter.id)
+                                  ? current
+                                  : [...current, newMeterConfig(meter.id)]
+                              );
+                            } else {
+                              setDraftMeterIds((current) =>
+                                current.filter((meterId) => meterId !== meter.id)
+                              );
+                              setDraftMeterConfigs((current) =>
+                                current.filter((config) => config.meterId !== meter.id)
+                              );
+                            }
+                          }}
+                          onSelect={(event) => event.preventDefault()}
+                        >
+                          <span className='min-w-0'>
+                            <span className='block truncate text-sm font-medium'>{meter.name}</span>
+                            <span className='text-muted-foreground block truncate text-xs'>
+                              {meter.event_name} · {meter.aggregation.type}
+                            </span>
+                          </span>
+                        </DropdownMenuCheckboxItem>
+                      );
+                    })
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className='space-y-3'>
+              {draftMeterIds.map((meterId) => {
+                const meter = meters.find((item) => item.id === meterId);
+                const config =
+                  draftMeterConfigs.find((item) => item.meterId === meterId) ??
+                  newMeterConfig(meterId);
+                return (
+                  <div key={meterId} className='space-y-3 rounded-lg border p-3'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <p className='text-sm font-medium'>{meter?.name ?? meterId}</p>
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        onClick={() => {
+                          setDraftMeterIds((current) => current.filter((id) => id !== meterId));
+                          setDraftMeterConfigs((current) =>
+                            current.filter((item) => item.meterId !== meterId)
+                          );
+                        }}
+                      >
+                        <Icons.trash className='text-muted-foreground size-4' />
+                      </Button>
+                    </div>
+                    <label className='space-y-1.5 text-sm'>
+                      <span>
+                        {t('pages.products.freeThreshold')}{' '}
+                        <span className='text-destructive'>*</span>
+                      </span>
+                      <Input
+                        type='number'
+                        min={0}
+                        value={config.freeThreshold}
+                        onChange={(event) =>
+                          updateMeterConfig(meterId, (current) => ({
+                            ...current,
+                            freeThreshold: Number(event.target.value)
+                          }))
+                        }
+                      />
+                      <span className='text-muted-foreground block text-xs'>
+                        {t('pages.products.freeThresholdHint')}
+                      </span>
+                    </label>
+                    <div className='flex items-center justify-between rounded-lg border px-3 py-2'>
+                      <div>
+                        <p className='text-sm'>{t('pages.products.billUsageInCredits')}</p>
+                        <p className='text-muted-foreground text-xs'>
+                          {t('pages.products.billUsageInCreditsHint')}
+                        </p>
+                      </div>
+                      <Switch
+                        checked={config.billInCredits}
+                        onCheckedChange={(checked) =>
+                          updateMeterConfig(meterId, (current) => ({
+                            ...current,
+                            billInCredits: checked
+                          }))
+                        }
+                      />
+                    </div>
+                    {config.billInCredits ? (
+                      <label className='space-y-1.5 text-sm'>
+                        <span>{t('pages.products.selectCredit')}</span>
+                        <select
+                          className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
+                          value={config.creditId}
+                          onChange={(event) =>
+                            updateMeterConfig(meterId, (current) => ({
+                              ...current,
+                              creditId: event.target.value
+                            }))
+                          }
+                        >
+                          <option value=''>{t('pages.products.selectCredit')}</option>
+                          <option value='' disabled>
+                            {t('pages.products.noCreditsFound')}
+                          </option>
+                        </select>
+                      </label>
+                    ) : (
+                      <>
+                        <label className='space-y-1.5 text-sm'>
+                          <span>
+                            {t('pages.products.pricePerUnit')}{' '}
+                            <span className='text-destructive'>*</span>
+                          </span>
+                          <Input
+                            type='number'
+                            min={0}
+                            step='0.000001'
+                            value={config.pricePerUnit}
+                            onChange={(event) =>
+                              updateMeterConfig(meterId, (current) => ({
+                                ...current,
+                                pricePerUnit: Number(event.target.value)
+                              }))
+                            }
+                          />
+                        </label>
+                        <p className='text-muted-foreground text-xs'>
+                          {t('pages.products.customerCharged')} {currencySymbol}{' '}
+                          {Number(config.pricePerUnit * config.unitsPerCredit).toFixed(2)}{' '}
+                          {t('pages.products.for')}{' '}
+                          <select
+                            className='border-input bg-background h-7 rounded border px-1 text-xs'
+                            value={config.unitsPerCredit}
+                            onChange={(event) =>
+                              updateMeterConfig(meterId, (current) => ({
+                                ...current,
+                                unitsPerCredit: Number(event.target.value)
+                              }))
+                            }
+                          >
+                            {[10, 100, 1000, 10000].map((value) => (
+                              <option key={value} value={value}>
+                                {value}
+                              </option>
+                            ))}
+                          </select>{' '}
+                          {t('pages.products.units')}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {meterConfigError && <p className='text-destructive text-sm'>{meterConfigError}</p>}
+          </div>
+        </div>
+        <SheetFooter className='shrink-0 border-t px-6 py-4'>
+          <div className='flex w-full gap-2'>
+            <Button
+              type='button'
+              variant='outline'
+              className='flex-1'
+              onClick={() => onOpenChange(false)}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type='button'
+              className='flex-1'
+              onClick={() => {
+                if (
+                  draftMeterConfigs.some(
+                    (config) => config.billInCredits && !config.creditId.trim()
+                  )
+                ) {
+                  setMeterConfigError(t('pages.products.creditRequired'));
+                  return;
+                }
+                onSave(draftMeterIds, draftMeterConfigs);
+                onOpenChange(false);
+              }}
+            >
+              {t('pages.products.saveMeters')}
+            </Button>
+          </div>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function PricingFields({
   form,
   currencySymbol,
   setCurrencySymbol,
+  invalidFields,
   pppAvailable,
   overrides,
   setOverrides,
@@ -560,6 +903,7 @@ function PricingFields({
   form: ProductFormLike;
   currencySymbol: string;
   setCurrencySymbol: (value: string) => void;
+  invalidFields: string[];
   pppAvailable: boolean;
   overrides: LocalizedOverride[];
   setOverrides: (value: LocalizedOverride[]) => void;
@@ -587,16 +931,20 @@ function PricingFields({
     currencyOptions.find(([code]) => code === editOverrideCurrency) ?? currencyOptions[0];
   const editingOverride = editIndex === null ? undefined : overrides[editIndex];
   const [subscriptionOptions, setSubscriptionOptions] = useState({
-    trialPeriod: false,
-    defaultDiscount: false,
-    cardOptional: false,
-    subscriptionPeriod: false,
-    associatedAddOns: false
+    trialPeriod: form.state.values.trialPeriodDays > 0,
+    // The toggle is not submitted as a separate field. A saved discount is
+    // the source of truth for whether this option was enabled.
+    defaultDiscount: (form.state.values.discountPercent ?? 0) > 0,
+    cardOptional: form.state.values.cardOptional,
+    subscriptionPeriod: form.state.values.subscriptionPeriodCount > 0,
+    associatedAddOns: form.state.values.associatedAddonIds.length > 0
   });
   const [addons, setAddons] = useState<Addon[]>([]);
   const [addonSheetOpen, setAddonSheetOpen] = useState(false);
   const [createAddonSheetOpen, setCreateAddonSheetOpen] = useState(false);
   const [draftAddonIds, setDraftAddonIds] = useState<string[]>([]);
+  const [meterSheetOpen, setMeterSheetOpen] = useState(false);
+  const [meterCatalog, setMeterCatalog] = useState<Meter[]>([]);
 
   useEffect(() => {
     if (!subscriptionOptions.associatedAddOns || addons.length > 0) return;
@@ -604,6 +952,13 @@ function PricingFields({
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { items?: Addon[] } | null) => setAddons(data?.items ?? []));
   }, [addons.length, subscriptionOptions.associatedAddOns]);
+
+  useEffect(() => {
+    if (form.state.values.pricingType !== 'usage' || meterCatalog.length > 0) return;
+    void getMeters()
+      .then((response) => setMeterCatalog(response.items))
+      .catch(() => setMeterCatalog([]));
+  }, [form.state.values.pricingType, meterCatalog.length]);
 
   return (
     <form.Subscribe selector={(state) => state.values}>
@@ -1216,19 +1571,79 @@ function PricingFields({
               </div>
             )}
             {values.pricingType === 'usage' && (
-              <div className='border-t pt-5'>
-                <p className='mb-3 text-sm font-medium'>{t('pages.products.associatedMeters')} *</p>
-                <div className='flex items-center justify-between rounded-lg border px-3 py-3'>
-                  <div>
-                    <p className='text-sm'>{t('pages.products.selectMeter')}</p>
-                    <p className='text-muted-foreground mt-1 text-xs'>
-                      {t('pages.products.meterLimit')}
-                    </p>
-                  </div>
-                  <Button type='button' variant='ghost' size='icon' disabled>
-                    <Icons.add />
-                  </Button>
+              <div
+                className={cn(
+                  'space-y-3 rounded-lg border p-4',
+                  invalidFields.some(
+                    (field) =>
+                      field === 'associatedMeterIds' || field.startsWith('associatedMeterConfigs')
+                  ) && 'border-destructive'
+                )}
+              >
+                <p className='text-sm font-medium'>{t('pages.products.associatedMeters')} *</p>
+                <div className='grid gap-3 md:grid-cols-2'>
+                  {values.associatedMeterIds.map((meterId) => {
+                    const config = values.associatedMeterConfigs.find(
+                      (item) => item.meterId === meterId
+                    );
+                    const meter = meterCatalog.find((item) => item.id === meterId);
+                    const summary = config?.billInCredits
+                      ? t('pages.products.selectCredit')
+                      : `${currencySymbol}${config?.pricePerUnit ?? 0} ${t('pages.products.perUnit')}${(config?.freeThreshold ?? 0) > 0 ? ` · ${t('pages.products.freeThreshold')}: ${config?.freeThreshold}` : ''}`;
+                    return (
+                      <div
+                        key={meterId}
+                        className='flex items-center justify-between rounded-lg border px-3 py-3'
+                      >
+                        <div className='min-w-0'>
+                          <p className='truncate text-sm font-medium'>{meter?.name ?? meterId}</p>
+                          <p className='text-muted-foreground mt-1 text-xs'>{summary}</p>
+                        </div>
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => {
+                            form.setFieldValue(
+                              'associatedMeterIds',
+                              values.associatedMeterIds.filter((id) => id !== meterId)
+                            );
+                            form.setFieldValue(
+                              'associatedMeterConfigs',
+                              values.associatedMeterConfigs.filter(
+                                (item) => item.meterId !== meterId
+                              )
+                            );
+                          }}
+                        >
+                          <Icons.trash className='size-4' />
+                        </Button>
+                      </div>
+                    );
+                  })}
                 </div>
+                <Button type='button' variant='secondary' onClick={() => setMeterSheetOpen(true)}>
+                  <Icons.add />
+                  {t('pages.products.addMoreMeters')}
+                </Button>
+                {invalidFields.some(
+                  (field) =>
+                    field === 'associatedMeterIds' || field.startsWith('associatedMeterConfigs')
+                ) && (
+                  <p className='text-destructive text-xs'>{t('pages.products.metersValidation')}</p>
+                )}
+                <MeterSelectSheet
+                  open={meterSheetOpen}
+                  onOpenChange={setMeterSheetOpen}
+                  selectedMeterIds={values.associatedMeterIds}
+                  selectedMeterConfigs={values.associatedMeterConfigs}
+                  currencySymbol={currencySymbol}
+                  onSave={(meterIds, meterConfigs) => {
+                    form.setFieldValue('associatedMeterIds', meterIds);
+                    form.setFieldValue('associatedMeterConfigs', meterConfigs);
+                    void getMeters().then((response) => setMeterCatalog(response.items));
+                  }}
+                />
               </div>
             )}
             {values.pricingType === 'one_time' && (
@@ -2269,10 +2684,12 @@ function ProductPreview({
 
 export default function ProductForm({
   initialData,
-  pageTitle
+  pageTitle,
+  duplicate = false
 }: {
   initialData: Product | null;
   pageTitle: string;
+  duplicate?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -2291,6 +2708,7 @@ export default function ProductForm({
   const [imagePreview, setImagePreview] = useState(() =>
     initialData?.image_url ? `/api/products/${encodeURIComponent(initialData.id)}/image` : ''
   );
+  const [invalidFields, setInvalidFields] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [countryOverrides, setCountryOverrides] = useState<LocalizedOverride[]>(() =>
     initialData?.pricing_mode === 'by_currency'
@@ -2386,9 +2804,43 @@ export default function ProductForm({
     defaultValues: getProductFormDefaults(initialData),
     validators: { onSubmit: productSchema },
     onSubmitInvalid: ({ formApi }) => {
-      const invalidFields = Object.entries(formApi.state.fieldMeta)
+      const invalidFieldNames = Object.entries(formApi.state.fieldMeta)
         .filter(([, meta]) => meta?.errors?.length)
         .map(([fieldName]) => fieldName);
+      const pricingType = formApi.state.values.pricingType;
+      const activeInvalidFieldNames = invalidFieldNames.filter((fieldName) => {
+        const isMeterField =
+          fieldName === 'associatedMeterIds' || fieldName.startsWith('associatedMeterConfigs');
+        const isRecurringField =
+          fieldName.startsWith('repeat') ||
+          fieldName.startsWith('trial') ||
+          fieldName === 'associatedAddonIds';
+        const isOneTimeField = fieldName === 'payWhatYouWant' || fieldName === 'suggestedAmount';
+        if (pricingType !== 'usage' && isMeterField) return false;
+        if (pricingType !== 'recurring' && isRecurringField) return false;
+        if (pricingType !== 'one_time' && isOneTimeField) return false;
+        return true;
+      });
+      setInvalidFields(activeInvalidFieldNames);
+      const fieldLabels: Record<string, string> = {
+        name: t('pages.products.productName'),
+        taxCategory: t('pages.products.taxCategory'),
+        description: t('pages.products.productDescriptionLabel'),
+        pricingType: t('pages.products.pricingType'),
+        priceAmount: t('pages.products.priceLabel'),
+        currency: t('pages.products.currency'),
+        discountPercent: t('pages.products.defaultDiscount'),
+        repeatCount: t('pages.products.repeatPaymentLabel'),
+        repeatInterval: t('pages.products.repeatPaymentLabel'),
+        trialPeriodDays: t('pages.products.trialPeriod'),
+        associatedAddonIds: t('pages.products.associatedAddOns'),
+        associatedMeterIds: t('pages.products.associatedMeters'),
+        associatedMeterConfigs: t('pages.products.associatedMeters')
+      };
+      const invalidFields = activeInvalidFieldNames.map((fieldName) => {
+        const rootField = fieldName.split(/[.[\]]/)[0];
+        return fieldLabels[rootField] ?? rootField;
+      });
       toast.error(
         invalidFields.length > 0
           ? `Lütfen geçersiz alanları kontrol edin: ${invalidFields.join(', ')}`
@@ -2396,6 +2848,7 @@ export default function ProductForm({
       );
     },
     onSubmit: async ({ value }) => {
+      setInvalidFields([]);
       const hasBaseCurrencyConflict =
         value.localizedPricing &&
         localizedPricingMode === 'by_currency' &&
@@ -2413,8 +2866,20 @@ export default function ProductForm({
           value.brandId && value.brandId !== '__primary_business__' ? value.brandId : undefined,
         tax_category: value.taxCategory,
         description: value.description,
-        metadata: {},
+        metadata: initialData?.metadata ?? {},
         addon_ids: value.pricingType === 'recurring' ? value.associatedAddonIds : [],
+        meter_ids: value.pricingType === 'usage' ? value.associatedMeterIds : [],
+        meter_configs:
+          value.pricingType === 'usage'
+            ? value.associatedMeterConfigs.map((config) => ({
+                meter_id: config.meterId,
+                free_threshold: config.freeThreshold,
+                bill_in_credits: config.billInCredits,
+                credit_id: config.creditId || undefined,
+                price_per_unit: config.pricePerUnit,
+                units_per_credit: config.unitsPerCredit
+              }))
+            : [],
         country_prices:
           localizedPricingMode === 'by_country'
             ? countryOverrides.filter(
@@ -2434,8 +2899,9 @@ export default function ProductForm({
                 amount
               }))
             : undefined,
-        image_data: imageData,
-        image_content_type: imageFile?.type,
+        image_data: imageData ?? (duplicate ? initialData?.image_data : undefined),
+        image_content_type:
+          imageFile?.type ?? (duplicate ? initialData?.image_content_type : undefined),
         remove_image: removeImage && !imageFile,
         price: {
           type: value.pricingType,
@@ -2463,13 +2929,33 @@ export default function ProductForm({
           pricing_mode: value.localizedPricing ? localizedPricingMode : undefined
         }
       };
-      if (initialData) {
+      if (initialData && !duplicate) {
         updateMutation.mutate({ id: initialData.id, values: payload });
       } else {
         createMutation.mutate(payload);
       }
     }
   });
+
+  function selectPricingType(value: ProductFormValues['pricingType']) {
+    form.setFieldValue('pricingType', value);
+    setInvalidFields([]);
+    for (const fieldName of [
+      'associatedMeterIds',
+      'associatedMeterConfigs',
+      'associatedAddonIds',
+      'repeatCount',
+      'repeatInterval',
+      'trialPeriodDays',
+      'payWhatYouWant',
+      'suggestedAmount'
+    ]) {
+      form.setFieldMeta(fieldName as never, (meta) => ({
+        ...meta,
+        errorMap: { ...meta?.errorMap, onSubmit: undefined }
+      }));
+    }
+  }
 
   const select = (
     name: 'brandId' | 'taxCategory',
@@ -2489,10 +2975,6 @@ export default function ProductForm({
       )}
     />
   );
-  const checkbox = (
-    name: 'taxInclusive' | 'localizedPricing' | 'purchasingPowerParity' | 'payWhatYouWant',
-    label: string
-  ) => <form.AppField name={name} children={() => <CheckboxField label={label} />} />;
   return (
     <div className='mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]'>
       <div className='min-w-0 space-y-5'>
@@ -2500,7 +2982,7 @@ export default function ProductForm({
           <CardHeader>
             <CardTitle>{pageTitle}</CardTitle>
             <CardDescription>
-              {initialData
+              {initialData && !duplicate
                 ? t('pages.products.editDescription')
                 : t('pages.products.createDescription')}
             </CardDescription>
@@ -2652,9 +3134,7 @@ export default function ProductForm({
                     <button
                       type='button'
                       key={value}
-                      onClick={() =>
-                        form.setFieldValue('pricingType', value as ProductFormValues['pricingType'])
-                      }
+                      onClick={() => selectPricingType(value as ProductFormValues['pricingType'])}
                       className={cn(
                         'rounded-lg border px-4 py-3 text-left transition-colors',
                         pricingType === value && 'border-primary ring-1 ring-primary'
@@ -2680,6 +3160,7 @@ export default function ProductForm({
               form={form as unknown as ProductFormLike}
               currencySymbol={currencySymbol}
               setCurrencySymbol={setCurrencySymbol}
+              invalidFields={invalidFields}
               pppAvailable={pppAvailable}
               overrides={countryOverrides}
               setOverrides={setCountryOverrides}
@@ -2720,7 +3201,9 @@ export default function ProductForm({
             type='button'
             onClick={() => void form.handleSubmit()}
           >
-            {initialData ? t('pages.products.updateProduct') : t('pages.products.addProduct')}
+            {initialData && !duplicate
+              ? t('pages.products.updateProduct')
+              : t('pages.products.addProduct')}
           </LoadingButton>
         </div>
       </div>

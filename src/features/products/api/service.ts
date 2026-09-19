@@ -33,11 +33,12 @@ import type {
   ProductByIdResponse,
   ProductMutationPayload
 } from './types';
+import { normalizePageSize } from '@/lib/pagination';
 
 export async function getProducts(filters: ProductFilters): Promise<ProductsResponse> {
   const params = new URLSearchParams();
   if (filters.page) params.set('page', String(filters.page));
-  if (filters.limit) params.set('limit', String(filters.limit));
+  if (filters.limit) params.set('limit', String(normalizePageSize(filters.limit)));
   if (filters.search) params.set('search', filters.search);
   if (filters.categories) params.set('tax_category', filters.categories);
   if (filters.productType) params.set('product_type', filters.productType);

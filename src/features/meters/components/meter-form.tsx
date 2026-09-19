@@ -1,0 +1,558 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { LoadingButton } from '@/components/ui/loading-button';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { useI18n } from '@/i18n/provider';
+import { createMeter } from '../api/service';
+import type { MeterAggregationType, MeterOperator } from '../api/types';
+import { meterSchema, type MeterFormValues } from '../schemas';
+
+type Condition = MeterFormValues['groups'][number]['clauses'][number];
+type Group = MeterFormValues['groups'][number];
+
+const aggregationTypes: MeterAggregationType[] = ['count', 'sum', 'max', 'last'];
+const operators: MeterOperator[] = [
+  'equals',
+  'not_equals',
+  'greater_than',
+  'greater_than_or_equals',
+  'less_than',
+  'less_than_or_equals',
+  'contains',
+  'does_not_contain'
+];
+
+function newCondition(): Condition {
+  return { key: '', operator: 'equals', value: '', value_type: 'string' };
+}
+
+function newGroup(): Group {
+  return { conjunction: 'and', clauses: [] };
+}
+
+function labelFor(t: (key: string) => string, key: string) {
+  const labels: Record<string, string> = {
+    count: 'pages.products.count',
+    sum: 'pages.products.sum',
+    max: 'pages.products.max',
+    last: 'pages.products.last',
+    equals: 'pages.products.equals',
+    not_equals: 'pages.products.notEquals',
+    greater_than: 'pages.products.greaterThan',
+    greater_than_or_equals: 'pages.products.greaterThanOrEquals',
+    less_than: 'pages.products.lessThan',
+    less_than_or_equals: 'pages.products.lessThanOrEquals',
+    contains: 'pages.products.contains',
+    does_not_contain: 'pages.products.doesNotContain'
+  };
+  return labels[key] ? t(labels[key]) : key;
+}
+
+export default function MeterForm() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [eventName, setEventName] = useState('');
+  const [aggregationType, setAggregationType] = useState<MeterAggregationType>('count');
+  const [aggregationKey, setAggregationKey] = useState('');
+  const [measurementUnit, setMeasurementUnit] = useState('');
+  const [filterEnabled, setFilterEnabled] = useState(false);
+  const [filterConjunction, setFilterConjunction] = useState<'and' | 'or'>('and');
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  const payloadPreview = useMemo(() => {
+    const metadata: Record<string, string | number | boolean> = {};
+    if (aggregationType !== 'count' && aggregationKey.trim()) metadata[aggregationKey.trim()] = 0;
+    if (filterEnabled) {
+      for (const group of groups) {
+        for (const condition of group.clauses) {
+          if (condition.key.trim()) {
+            metadata[condition.key.trim()] =
+              condition.value_type === 'number'
+                ? 0
+                : condition.value_type === 'boolean'
+                  ? true
+                  : '<VALUE>';
+          }
+        }
+      }
+    }
+    return JSON.stringify(
+      {
+        event_id: '<UNIQUE_ID>',
+        customer_id: '<CUSTOMER_ID>',
+        event_name: eventName || '<EVENT_NAME>',
+        timestamp: '<TIMESTAMP>',
+        ...(Object.keys(metadata).length > 0 ? { metadata } : {})
+      },
+      null,
+      2
+    );
+  }, [aggregationKey, aggregationType, eventName, filterEnabled, groups]);
+
+  function updateGroup(index: number, update: (group: Group) => Group) {
+    setGroups((current) =>
+      current.map((group, groupIndex) => (groupIndex === index ? update(group) : group))
+    );
+  }
+
+  function updateCondition(
+    groupIndex: number,
+    conditionIndex: number,
+    update: (condition: Condition) => Condition
+  ) {
+    updateGroup(groupIndex, (group) => ({
+      ...group,
+      clauses: group.clauses.map((condition, index) =>
+        index === conditionIndex ? update(condition) : condition
+      )
+    }));
+  }
+
+  async function submit() {
+    setError('');
+    setFieldErrors({});
+    const values = {
+      name,
+      description,
+      eventName,
+      aggregationType,
+      aggregationKey: aggregationType === 'count' ? '' : aggregationKey,
+      measurementUnit,
+      filterEnabled,
+      filterConjunction,
+      groups
+    } satisfies MeterFormValues;
+
+    const nextFieldErrors: Record<string, string> = {};
+    if (!name.trim()) nextFieldErrors.name = t('pages.products.meterNameRequired');
+    if (!eventName.trim()) nextFieldErrors.eventName = t('pages.products.eventNameRequired');
+    if (!measurementUnit.trim())
+      nextFieldErrors.measurementUnit = t('pages.products.measurementUnitRequired');
+    if (aggregationType !== 'count' && !aggregationKey.trim()) {
+      nextFieldErrors.aggregationKey = t('pages.products.aggregationKeyRequired');
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
+
+    const parsed = meterSchema.safeParse(values);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? t('pages.products.meterCreateError'));
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const meter = await createMeter({
+        name: parsed.data.name,
+        description: parsed.data.description,
+        event_name: parsed.data.eventName,
+        measurement_unit: parsed.data.measurementUnit,
+        aggregation_type: parsed.data.aggregationType,
+        aggregation_key: parsed.data.aggregationKey || undefined,
+        filter_enabled: parsed.data.filterEnabled,
+        filter: {
+          conjunction: parsed.data.filterConjunction,
+          groups: parsed.data.groups
+        }
+      });
+      toast.success(t('pages.products.meterCreated'));
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: 'meter-created', meter }, window.location.origin);
+        window.close();
+      } else {
+        router.push('/dashboard/product');
+      }
+    } catch {
+      setError(t('pages.products.meterCreateError'));
+      toast.error(t('pages.products.meterCreateError'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className='grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]'>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('pages.products.meterName')}</CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-6'>
+          <FormField
+            label={t('pages.products.meterName')}
+            hint={t('pages.products.meterNameHint')}
+            required
+            error={fieldErrors.name}
+          >
+            <Input
+              aria-invalid={!!fieldErrors.name}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setFieldErrors((current) => ({ ...current, name: '' }));
+              }}
+              placeholder={t('pages.products.meterNamePlaceholder')}
+            />
+          </FormField>
+          <FormField
+            label={t('pages.products.meterDescription')}
+            hint={t('pages.products.meterDescriptionHint')}
+          >
+            <Textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder={t('pages.products.meterDescriptionPlaceholder')}
+            />
+          </FormField>
+          <FormField
+            label={t('pages.products.eventName')}
+            hint={t('pages.products.eventNameHint')}
+            required
+            error={fieldErrors.eventName}
+          >
+            <Input
+              aria-invalid={!!fieldErrors.eventName}
+              value={eventName}
+              onChange={(event) => {
+                setEventName(event.target.value);
+                setFieldErrors((current) => ({ ...current, eventName: '' }));
+              }}
+              placeholder={t('pages.products.eventNamePlaceholder')}
+            />
+          </FormField>
+          <FormField
+            label={t('pages.products.aggregationType')}
+            hint={t('pages.products.aggregationTypeHint')}
+            required
+          >
+            <select
+              className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
+              value={aggregationType}
+              onChange={(event) => setAggregationType(event.target.value as MeterAggregationType)}
+            >
+              {aggregationTypes.map((type) => (
+                <option key={type} value={type}>
+                  {labelFor(t, type)}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          {aggregationType !== 'count' && (
+            <FormField
+              label={t('pages.products.aggregationKey')}
+              hint={t('pages.products.aggregationKeyHint')}
+              required
+              error={fieldErrors.aggregationKey}
+            >
+              <Input
+                aria-invalid={!!fieldErrors.aggregationKey}
+                value={aggregationKey}
+                onChange={(event) => {
+                  setAggregationKey(event.target.value);
+                  setFieldErrors((current) => ({ ...current, aggregationKey: '' }));
+                }}
+                placeholder={t('pages.products.aggregationKeyPlaceholder')}
+              />
+            </FormField>
+          )}
+          <FormField
+            label={t('pages.products.measurementUnit')}
+            hint={t('pages.products.measurementUnitHint')}
+            required
+            error={fieldErrors.measurementUnit}
+          >
+            <Input
+              aria-invalid={!!fieldErrors.measurementUnit}
+              value={measurementUnit}
+              onChange={(event) => {
+                setMeasurementUnit(event.target.value);
+                setFieldErrors((current) => ({ ...current, measurementUnit: '' }));
+              }}
+              placeholder={t('pages.products.measurementUnitPlaceholder')}
+            />
+          </FormField>
+          <div className='space-y-3 border-t pt-5'>
+            <div className='flex items-center justify-between gap-4'>
+              <div>
+                <p className='text-sm font-medium'>{t('pages.products.enableEventFiltering')}</p>
+                <p className='text-muted-foreground text-xs'>
+                  {t('pages.products.enableEventFilteringHint')}
+                </p>
+              </div>
+              <Switch checked={filterEnabled} onCheckedChange={setFilterEnabled} />
+            </div>
+            {filterEnabled && (
+              <FilterEditor
+                groups={groups}
+                setGroups={setGroups}
+                filterConjunction={filterConjunction}
+                setFilterConjunction={setFilterConjunction}
+                t={t}
+                updateGroup={updateGroup}
+                updateCondition={updateCondition}
+              />
+            )}
+          </div>
+          {error && <p className='text-destructive text-sm'>{error}</p>}
+          <div className='flex justify-end gap-2'>
+            <Button type='button' variant='outline' onClick={() => router.back()}>
+              {t('common.cancel')}
+            </Button>
+            <LoadingButton type='button' loading={saving} onClick={() => void submit()}>
+              {t('pages.products.createNewMeter')}
+            </LoadingButton>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className='h-fit lg:sticky lg:top-24'>
+        <CardHeader>
+          <CardTitle>{t('pages.products.eventPayloadExample')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <pre className='bg-muted max-h-[34rem] overflow-auto rounded-lg border p-4 text-xs leading-5'>
+            {payloadPreview}
+          </pre>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function FormField({
+  label,
+  hint,
+  required,
+  error,
+  children
+}: {
+  label: string;
+  hint: string;
+  required?: boolean;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className='space-y-2'>
+      <label className='text-sm font-medium'>
+        {label}
+        {required && <span className='text-destructive ml-1'>*</span>}
+      </label>
+      <p className='text-muted-foreground text-xs'>{hint}</p>
+      {children}
+      {error && <p className='text-destructive text-xs'>{error}</p>}
+    </div>
+  );
+}
+
+function FilterEditor({
+  groups,
+  setGroups,
+  filterConjunction,
+  setFilterConjunction,
+  t,
+  updateGroup,
+  updateCondition
+}: {
+  groups: Group[];
+  setGroups: Dispatch<SetStateAction<Group[]>>;
+  filterConjunction: 'and' | 'or';
+  setFilterConjunction: (value: 'and' | 'or') => void;
+  t: (key: string) => string;
+  updateGroup: (index: number, update: (group: Group) => Group) => void;
+  updateCondition: (
+    groupIndex: number,
+    conditionIndex: number,
+    update: (condition: Condition) => Condition
+  ) => void;
+}) {
+  return (
+    <div className='space-y-3 rounded-lg border p-3'>
+      {groups.length >= 2 && (
+        <div className='flex items-center gap-2 text-sm'>
+          <span>{t('pages.products.matchGroups')}</span>
+          <select
+            className='border-input bg-background h-9 rounded-md border px-2'
+            value={filterConjunction}
+            onChange={(event) => setFilterConjunction(event.target.value as 'and' | 'or')}
+          >
+            <option value='and'>AND</option>
+            <option value='or'>OR</option>
+          </select>
+          <span className='text-muted-foreground'>{t('pages.products.ofFollowingGroups')}</span>
+        </div>
+      )}
+      {groups.map((group, groupIndex) => (
+        <div key={groupIndex} className='space-y-3 rounded-lg border p-3'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center gap-2 text-sm font-medium'>
+              <span>
+                {t('pages.products.group')} {groupIndex + 1}
+              </span>
+              {group.clauses.length >= 2 && (
+                <>
+                  <select
+                    className='border-input bg-background h-8 rounded-md border px-2 text-xs'
+                    value={group.conjunction}
+                    onChange={(event) =>
+                      updateGroup(groupIndex, (current) => ({
+                        ...current,
+                        conjunction: event.target.value as 'and' | 'or'
+                      }))
+                    }
+                  >
+                    <option value='and'>AND</option>
+                    <option value='or'>OR</option>
+                  </select>
+                  <span className='text-muted-foreground text-xs'>
+                    {t('pages.products.conditionsMustMatch')}
+                  </span>
+                </>
+              )}
+            </div>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+              onClick={() =>
+                setGroups((current) => current.filter((_, index) => index !== groupIndex))
+              }
+            >
+              ×
+            </Button>
+          </div>
+          {group.clauses.map((condition, conditionIndex) => (
+            <div
+              key={conditionIndex}
+              className='grid gap-2 md:grid-cols-[1.2fr_1fr_0.8fr_1.2fr_auto]'
+            >
+              <Input
+                value={condition.key}
+                onChange={(event) =>
+                  updateCondition(groupIndex, conditionIndex, (current) => ({
+                    ...current,
+                    key: event.target.value
+                  }))
+                }
+                placeholder={t('pages.products.propertyKey')}
+              />
+              <select
+                className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                value={condition.operator}
+                onChange={(event) =>
+                  updateCondition(groupIndex, conditionIndex, (current) => ({
+                    ...current,
+                    operator: event.target.value as MeterOperator
+                  }))
+                }
+              >
+                {operators.map((operator) => (
+                  <option key={operator} value={operator}>
+                    {labelFor(t, operator)}
+                  </option>
+                ))}
+              </select>
+              <select
+                className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                value={condition.value_type}
+                onChange={(event) =>
+                  updateCondition(groupIndex, conditionIndex, (current) => ({
+                    ...current,
+                    value_type: event.target.value as 'string' | 'number' | 'boolean',
+                    value:
+                      event.target.value === 'number'
+                        ? 0
+                        : event.target.value === 'boolean'
+                          ? true
+                          : ''
+                  }))
+                }
+              >
+                <option value='string'>{t('pages.products.string')}</option>
+                <option value='number'>{t('pages.products.number')}</option>
+                <option value='boolean'>{t('pages.products.boolean')}</option>
+              </select>
+              {condition.value_type === 'boolean' ? (
+                <select
+                  className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                  value={String(condition.value)}
+                  onChange={(event) =>
+                    updateCondition(groupIndex, conditionIndex, (current) => ({
+                      ...current,
+                      value: event.target.value === 'true'
+                    }))
+                  }
+                >
+                  <option value='true'>true</option>
+                  <option value='false'>false</option>
+                </select>
+              ) : (
+                <Input
+                  type={condition.value_type === 'number' ? 'number' : 'text'}
+                  value={condition.value as string | number}
+                  onChange={(event) =>
+                    updateCondition(groupIndex, conditionIndex, (current) => ({
+                      ...current,
+                      value:
+                        condition.value_type === 'number'
+                          ? Number(event.target.value)
+                          : event.target.value
+                    }))
+                  }
+                  placeholder={t('pages.products.valuePlaceholder')}
+                />
+              )}
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon-sm'
+                onClick={() =>
+                  updateGroup(groupIndex, (current) => ({
+                    ...current,
+                    clauses: current.clauses.filter((_, index) => index !== conditionIndex)
+                  }))
+                }
+              >
+                ×
+              </Button>
+            </div>
+          ))}
+          <Button
+            type='button'
+            variant='secondary'
+            size='sm'
+            onClick={() =>
+              updateGroup(groupIndex, (current) => ({
+                ...current,
+                clauses: [...current.clauses, newCondition()]
+              }))
+            }
+          >
+            + {t('pages.products.addCondition')}
+          </Button>
+        </div>
+      ))}
+      <Button
+        type='button'
+        variant='secondary'
+        size='sm'
+        onClick={() => setGroups((current) => [...current, newGroup()])}
+      >
+        + {t('pages.products.addGroup')}
+      </Button>
+    </div>
+  );
+}

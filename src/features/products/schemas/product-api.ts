@@ -39,6 +39,7 @@ export const productMutationApiSchema = z
     price: priceSchema,
     metadata: z.record(z.string().max(100), z.string().max(1000)).optional(),
     addon_ids: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
+    meter_ids: z.array(z.string().trim().min(1).max(255)).max(50).optional(),
     country_prices: z.array(countryPriceSchema).max(250).optional(),
     currency_prices: z.array(localizedPriceSchema).max(250).optional(),
     image_data: z.string().max(5_000_000).optional(),
@@ -59,6 +60,14 @@ export const productMutationApiSchema = z
           message: 'Recurring billing details are required'
         });
       }
+    }
+
+    if (payload.price.type === 'usage' && (!payload.meter_ids || payload.meter_ids.length === 0)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['meter_ids'],
+        message: 'At least one meter is required for usage-based products'
+      });
     }
 
     if (
