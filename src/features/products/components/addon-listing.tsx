@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { DataTable } from '@/components/ui/table/data-table';
+import { DataTableColumnHeader } from '@/components/ui/table/data-table-column-header';
+import { DataTableViewOptions } from '@/components/ui/table/data-table-view-options';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -23,6 +25,7 @@ import {
 } from '@/components/ui/table';
 import { useDataTable } from '@/hooks/use-data-table';
 import { Icons } from '@/components/icons';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n } from '@/i18n/provider';
 import { toast } from 'sonner';
 import { CreateAddonSheet } from './product-form';
@@ -89,19 +92,29 @@ function CopyAddonIdCell({ id }: { id: string }) {
   return (
     <div className='group relative flex min-w-0 items-center gap-2'>
       <span className='truncate font-mono text-xs text-muted-foreground'>{id}</span>
-      <button
-        type='button'
-        aria-label={t('common.copyValue', { label: t('pages.addOns.id') })}
-        className={`shrink-0 rounded p-0.5 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring ${copied ? 'text-emerald-500 opacity-100' : 'text-muted-foreground opacity-0 group-hover:opacity-100'}`}
-        onClick={() => void copyId()}
-      >
-        {copied ? <Icons.check className='size-3.5' /> : <Icons.copy className='size-3.5' />}
-      </button>
-      {copied ? (
-        <span className='bg-popover text-popover-foreground absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap shadow-md'>
-          {t('common.copied')}
-        </span>
-      ) : null}
+      <TooltipProvider delay={0}>
+        <Tooltip open={copied}>
+          <TooltipTrigger
+            render={
+              <button
+                type='button'
+                aria-label={t('common.copyValue', { label: t('pages.addOns.id') })}
+                className={`shrink-0 rounded p-0.5 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring ${copied ? 'text-emerald-500 opacity-100' : 'text-muted-foreground opacity-0 group-hover:opacity-100'}`}
+                onClick={() => void copyId()}
+              >
+                {copied ? (
+                  <Icons.check className='size-3.5' />
+                ) : (
+                  <Icons.copy className='size-3.5' />
+                )}
+              </button>
+            }
+          />
+          <TooltipContent side='top' sideOffset={8}>
+            {t('common.copied')}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 }
@@ -180,7 +193,9 @@ export function AddonListing() {
         id: 'name',
         accessorKey: 'name',
         size: 220,
-        header: t('pages.addOns.name'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('pages.addOns.name')} />
+        ),
         cell: ({ row }) => <div>{row.original.name}</div>,
         meta: { label: t('pages.addOns.name') }
       },
@@ -188,6 +203,7 @@ export function AddonListing() {
         id: 'id',
         accessorKey: 'id',
         size: 320,
+        enableSorting: false,
         header: t('pages.addOns.id'),
         cell: ({ row }) => <CopyAddonIdCell id={row.original.id} />,
         meta: { label: t('pages.addOns.id') }
@@ -196,7 +212,9 @@ export function AddonListing() {
         id: 'created_at',
         accessorKey: 'created_at',
         size: 220,
-        header: t('pages.addOns.createdOn'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('pages.addOns.createdOn')} />
+        ),
         cell: ({ row }) =>
           row.original.created_at
             ? new Date(row.original.created_at).toLocaleString(
@@ -210,6 +228,7 @@ export function AddonListing() {
         id: 'price',
         accessorKey: 'price',
         size: 150,
+        enableSorting: false,
         header: t('pages.addOns.price'),
         cell: ({ row }) => `${row.original.currency} ${(row.original.price / 100).toFixed(2)}`,
         meta: { label: t('pages.addOns.price') }
@@ -218,6 +237,7 @@ export function AddonListing() {
         id: 'tax_category',
         accessorKey: 'tax_category',
         size: 220,
+        enableSorting: false,
         header: t('pages.addOns.taxCategory'),
         cell: ({ row }) =>
           t(`pages.products.taxOptions.${row.original.tax_category ?? 'digital_products'}`),
@@ -279,6 +299,8 @@ export function AddonListing() {
     columns,
     pageCount: Math.max(1, Math.ceil(addons.length / 10)),
     manualPagination: false,
+    manualSorting: false,
+    urlSorting: false,
     initialState: {
       columnPinning: { right: ['actions'] }
     }
@@ -290,10 +312,12 @@ export function AddonListing() {
   return (
     <div className='space-y-5'>
       <div className='flex items-center justify-between gap-3'>
-        <Button variant='outline'>
-          <Icons.settings className='mr-2 h-4 w-4' />
-          {t('pages.addOns.editColumns')}
-        </Button>
+        <DataTableViewOptions
+          table={table}
+          label={t('pages.addOns.editColumns')}
+          searchPlaceholder={t('pages.products.searchColumns')}
+          emptyMessage={t('pages.products.noColumns')}
+        />
         <Button onClick={openCreateSheet}>
           <Icons.add className='mr-2 h-4 w-4' />
           {t('pages.addOns.addAddOn')}
@@ -329,7 +353,6 @@ export function AddonListing() {
             total: (count) => t('pages.addOns.rows', { count }),
             selected: (count) => t('pages.addOns.selected', { count })
           }}
-          pageSizeOptions={[10]}
         />
       )}
 
