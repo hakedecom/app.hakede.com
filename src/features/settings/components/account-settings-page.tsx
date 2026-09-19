@@ -17,7 +17,6 @@ import { RecoverySettingsPanel } from './recovery-settings-panel';
 import { useI18n } from '@/i18n/provider';
 import { useClerk, useUser } from '@clerk/nextjs';
 import { parseAsStringEnum, useQueryState } from 'nuqs';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type React from 'react';
 import { toast } from 'sonner';
@@ -92,7 +91,6 @@ export default function AccountSettingsPage({
   canManageBusiness: boolean;
 }) {
   const { t } = useI18n();
-  const router = useRouter();
   const { signOut } = useClerk();
   const { isLoaded, user } = useUser();
   const [tabParam, setTabParam] = useQueryState('tab', parseAsStringEnum([...SETTING_TABS]));
@@ -222,23 +220,6 @@ export default function AccountSettingsPage({
               </CardContent>
             </Card>
           </div>
-
-          <Card className='border-destructive/50 bg-destructive/3'>
-            <CardContent className='flex flex-col gap-4 py-5 sm:flex-row sm:items-center'>
-              <Icons.warning className='text-destructive size-5 shrink-0' />
-              <div className='min-w-0 flex-1'>
-                <p className='text-destructive text-sm font-semibold'>
-                  {t('settings.emailChange.title')}
-                </p>
-                <p className='text-muted-foreground text-sm'>
-                  {t('settings.emailChange.description')}
-                </p>
-              </div>
-              <Button variant='outline' onClick={() => router.push('/dashboard/profile')}>
-                {t('settings.emailChange.action')}
-              </Button>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value='business'>

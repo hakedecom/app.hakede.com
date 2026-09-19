@@ -46,12 +46,12 @@ interface AppSidebarProps {
  * Keeps a navigation item selected while the user is on one of its nested
  * routes, without treating similarly named routes as descendants.
  */
-function isNavItemActive(pathname: string, url: string): boolean {
+function isNavItemActive(pathname: string, url: string, exact = false): boolean {
   if (url === '/' || url === '#') {
     return pathname === url;
   }
 
-  return pathname === url || pathname.startsWith(`${url}/`);
+  return exact ? pathname === url : pathname === url || pathname.startsWith(`${url}/`);
 }
 
 export default function AppSidebar({
@@ -108,7 +108,7 @@ export default function AppSidebar({
                           <SidebarMenuSubItem key={subItem.title}>
                             <SidebarMenuSubButton
                               render={<Link href={subItem.url} aria-label={subItem.title} />}
-                              isActive={isNavItemActive(pathname, subItem.url)}
+                              isActive={isNavItemActive(pathname, subItem.url, true)}
                             >
                               <span>{subItem.title}</span>
                             </SidebarMenuSubButton>
@@ -167,10 +167,6 @@ export default function AppSidebar({
                 <DropdownMenuSeparator />
 
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
-                    <Icons.account className='mr-2 h-4 w-4' />
-                    {t('userMenu.profile')}
-                  </DropdownMenuItem>
                   {organization && (
                     <DropdownMenuItem onClick={() => router.push('/dashboard/billing')}>
                       <Icons.creditCard className='mr-2 h-4 w-4' />

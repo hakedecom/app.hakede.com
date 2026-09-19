@@ -27,12 +27,38 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           items: []
         },
         {
-          title: t('nav.items.product'),
-          url: '/dashboard/product',
+          title: t('nav.items.products'),
+          url: '#',
           icon: 'product',
           shortcut: ['p', 'p'],
-          isActive: false,
-          items: []
+          isActive: true,
+          items: [
+            {
+              title: t('nav.items.product'),
+              url: '/dashboard/product',
+              icon: 'product'
+            },
+            {
+              title: t('nav.items.addOns'),
+              url: '/dashboard/product/add-ons',
+              icon: 'product'
+            },
+            {
+              title: t('nav.items.collections'),
+              url: '/dashboard/product/collections',
+              icon: 'product'
+            },
+            {
+              title: t('nav.items.meters'),
+              url: '/dashboard/product/meters',
+              icon: 'product'
+            },
+            {
+              title: t('nav.items.credits'),
+              url: '/dashboard/product/credits',
+              icon: 'product'
+            }
+          ]
         },
         {
           title: t('nav.items.customers'),
@@ -125,12 +151,6 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           icon: 'account',
           isActive: true,
           items: [
-            {
-              title: t('nav.items.profile'),
-              url: '/dashboard/profile',
-              icon: 'profile',
-              shortcut: ['m', 'm']
-            },
             {
               title: t('nav.items.notifications'),
               url: '/dashboard/notifications',
