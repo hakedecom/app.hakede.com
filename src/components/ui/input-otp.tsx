@@ -214,7 +214,10 @@ function InputOTPSlot({
   className,
   style,
   ...props
-}: React.ComponentProps<'div'> & {
+}: Omit<
+  React.ComponentProps<'div'>,
+  'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart' | 'onAnimationEnd'
+> & {
   index: number;
 }) {
   const inputOTPContext = React.useContext(OTPInputContext);
