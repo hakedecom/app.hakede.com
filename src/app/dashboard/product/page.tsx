@@ -19,11 +19,7 @@ export default async function Page(props: PageProps) {
   searchParamsCache.parse(searchParams);
 
   return (
-    <PageContainer
-      pageTitle={t('pages.products.title')}
-      pageDescription={t('pages.products.description')}
-      infoContent={getProductInfoContent(t)}
-    >
+    <PageContainer pageTitle={t('pages.products.title')}>
       <ProductListingPage />
     </PageContainer>
   );

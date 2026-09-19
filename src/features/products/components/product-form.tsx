@@ -283,11 +283,14 @@ type Brand = {
   logoDataUrl?: string | null;
 };
 
-type Addon = {
+export type Addon = {
   id: string;
   name: string;
+  description?: string;
   price: number;
   currency: string;
+  tax_category?: string;
+  created_at?: string;
 };
 
 function CurrencySelect({
@@ -368,7 +371,7 @@ function PriceAmountField({
           id={field.name}
           name={field.name}
           type='number'
-          min={0}
+          min={0.01}
           step={0.01}
           inputMode='decimal'
           placeholder={t('pages.products.pricePlaceholder')}
@@ -1250,7 +1253,7 @@ function PricingFields({
                       </span>
                       <Input
                         type='number'
-                        min={0}
+                        min={0.01}
                         step={0.01}
                         inputMode='decimal'
                         placeholder='0'
@@ -1731,14 +1734,18 @@ function SubscriptionOption({
   );
 }
 
-function CreateAddonSheet({
+export function CreateAddonSheet({
   open,
   onOpenChange,
-  onCreated
+  onCreated,
+  onUpdated,
+  initialData = null
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (addon: Addon) => void;
+  onUpdated?: (addon: Addon) => void;
+  initialData?: Addon | null;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState('');
@@ -1750,6 +1757,18 @@ function CreateAddonSheet({
   const [imagePreview, setImagePreview] = useState('');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setName(initialData?.name ?? '');
+    setDescription(initialData?.description ?? '');
+    setPrice(initialData ? (initialData.price / 100).toFixed(2) : '');
+    setCurrency(initialData?.currency ?? 'USD');
+    setTaxCategory(initialData?.tax_category ?? 'digital_products');
+    setImageFile(null);
+    setImagePreview('');
+    setError('');
+  }, [initialData, open]);
 
   function reset() {
     setName('');
@@ -1788,7 +1807,7 @@ function CreateAddonSheet({
       setError(t('pages.products.addOnDescriptionValidation'));
       return;
     }
-    if (price.trim() === '' || !Number.isFinite(numericPrice) || numericPrice < 0) {
+    if (price.trim() === '' || !Number.isFinite(numericPrice) || numericPrice < 0.01) {
       setError(t('pages.products.addOnPriceValidation'));
       return;
     }
@@ -1799,19 +1818,22 @@ function CreateAddonSheet({
     setError('');
     setIsSaving(true);
     try {
-      const response = await fetch('/api/addons', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: trimmedName,
-          description: trimmedDescription,
-          price: Math.round(numericPrice * 100),
-          currency,
-          tax_category: taxCategory,
-          image_data: imageFile ? await toBase64(imageFile) : undefined,
-          image_content_type: imageFile?.type
-        })
-      });
+      const response = await fetch(
+        initialData ? `/api/addons/${encodeURIComponent(initialData.id)}` : '/api/addons',
+        {
+          method: initialData ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: trimmedName,
+            description: trimmedDescription,
+            price: Math.round(numericPrice * 100),
+            currency,
+            tax_category: taxCategory,
+            image_data: imageFile ? await toBase64(imageFile) : undefined,
+            image_content_type: imageFile?.type
+          })
+        }
+      );
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as {
           error?: { message?: string };
@@ -1819,7 +1841,8 @@ function CreateAddonSheet({
         throw new Error(payload?.error?.message ?? t('pages.products.addOnCreateError'));
       }
       const addon = (await response.json()) as Addon;
-      onCreated(addon);
+      if (initialData) onUpdated?.(addon);
+      else onCreated(addon);
       close();
     } catch (submitError) {
       setError(
@@ -1834,7 +1857,9 @@ function CreateAddonSheet({
     <Sheet open={open} onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : close())}>
       <SheetContent className='w-full gap-0 overflow-y-auto p-0 sm:!max-w-md'>
         <SheetHeader className='border-b px-6 py-5'>
-          <SheetTitle>{t('pages.products.newAddOn')}</SheetTitle>
+          <SheetTitle>
+            {initialData ? t('pages.products.editAddOn') : t('pages.products.newAddOn')}
+          </SheetTitle>
           <SheetDescription>{t('pages.products.newAddOnDescription')}</SheetDescription>
         </SheetHeader>
         <div className='flex-1 space-y-5 overflow-y-auto px-6 py-6'>
@@ -1879,7 +1904,7 @@ function CreateAddonSheet({
                 </span>
                 <Input
                   type='number'
-                  min={0}
+                  min={0.01}
                   step={0.01}
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
@@ -1989,7 +2014,9 @@ function CreateAddonSheet({
               onClick={() => void submit()}
               disabled={isSaving}
             >
-              {t('pages.products.createAddOnSubmit')}
+              {initialData
+                ? t('pages.products.updateAddOnSubmit')
+                : t('pages.products.createAddOnSubmit')}
             </Button>
           </div>
         </SheetFooter>

@@ -3,13 +3,30 @@ import { getQueryClient } from '@/lib/query-client';
 import { searchParamsCache } from '@/lib/searchparams';
 import { productsQueryOptions } from '../api/queries';
 import { getProductsServer } from '../api/server-service';
+import type { ProductsResponse } from '../api/types';
 import { ProductTable } from './product-tables';
 
 interface ProductListingPageProps {
   view?: 'active' | 'archived';
 }
 
-export default function ProductListingPage({ view = 'active' }: ProductListingPageProps) {
+const emptyProductsResponse: ProductsResponse = {
+  items: [],
+  total: 0,
+  active_total: 0,
+  archived_total: 0
+};
+
+function isExpectedUnauthorized(error: unknown) {
+  return (
+    error instanceof Error &&
+    (/HTTP (401|403)\b/.test(error.message) ||
+      /Unauthorized/.test(error.message) ||
+      /failed with (401|403)\b/i.test(error.message))
+  );
+}
+
+export default async function ProductListingPage({ view = 'active' }: ProductListingPageProps) {
   const page = searchParamsCache.get('page');
   const search = searchParamsCache.get('name');
   const pageLimit = searchParamsCache.get('perPage');
@@ -27,10 +44,22 @@ export default function ProductListingPage({ view = 'active' }: ProductListingPa
 
   const queryClient = getQueryClient();
 
-  void queryClient.prefetchQuery({
-    ...productsQueryOptions(filters),
-    queryFn: () => getProductsServer(filters)
-  });
+  const query = productsQueryOptions(filters);
+  try {
+    // Await the prefetch so a rejected request is not dehydrated as a pending
+    // query and reported by React Query during hydration.
+    await queryClient.prefetchQuery({
+      ...query,
+      queryFn: () => getProductsServer(filters)
+    });
+  } catch (error) {
+    if (!isExpectedUnauthorized(error)) throw error;
+
+    // The dashboard layout normally redirects before this case. A short auth
+    // token race (for example immediately after sign-out) should still render
+    // a stable empty table instead of producing an unhandled hydration error.
+    queryClient.setQueryData(query.queryKey, emptyProductsResponse);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

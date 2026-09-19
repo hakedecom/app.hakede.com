@@ -15,6 +15,7 @@
 @import './theme.css';
 
 :root {
+  --table-row-hover-background: color-mix(in oklab, var(--muted) 50%, transparent);
   --otp-wave-duration: 1.15s;
   --otp-wave-stagger: 70ms;
   --otp-wave-dim: 0.28;
@@ -30,6 +31,28 @@
   --otp-success-color: oklch(68% 0.16 240);
   --otp-bounce-duration: 0.42s;
   --otp-bounce-lift: 8px;
+}
+
+.data-table-row:hover > [data-slot='table-cell'] {
+  background: var(--table-row-hover-background) !important;
+}
+
+.data-table-row,
+.data-table-row:hover {
+  background: transparent !important;
+  transition: none;
+}
+
+.data-table-row > [data-slot='table-cell'] {
+  background: var(--background) !important;
+  transition: background-color 150ms ease-out;
+}
+
+.data-table-row[data-state='selected'],
+.data-table-row[data-state='selected'] > [data-slot='table-cell'],
+.data-table-row[aria-expanded='true'],
+.data-table-row[aria-expanded='true'] > [data-slot='table-cell'] {
+  background: var(--muted) !important;
 }
 
 .otp-processing {

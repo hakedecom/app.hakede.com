@@ -20,6 +20,7 @@ interface DataTableProps<TData> extends React.ComponentProps<'div'> {
   emptyMessage?: string;
   fitContent?: boolean;
   tableClassName?: string;
+  pageSizeOptions?: number[];
   paginationLabels?: {
     rowsPerPage: string;
     page: string;
@@ -34,6 +35,7 @@ export function DataTable<TData>({
   emptyMessage = 'No results.',
   fitContent = false,
   tableClassName,
+  pageSizeOptions,
   paginationLabels,
   children
 }: DataTableProps<TData>) {
@@ -75,7 +77,11 @@ export function DataTable<TData>({
               <TableBody>
                 {table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                      className='data-table-row'
+                    >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
@@ -105,7 +111,11 @@ export function DataTable<TData>({
         </div>
       </div>
       <div className='flex flex-col gap-2.5'>
-        <DataTablePagination table={table} labels={paginationLabels} />
+        <DataTablePagination
+          table={table}
+          labels={paginationLabels}
+          pageSizeOptions={pageSizeOptions}
+        />
         {actionBar && table.getFilteredSelectedRowModel().rows.length > 0 && actionBar}
       </div>
     </div>

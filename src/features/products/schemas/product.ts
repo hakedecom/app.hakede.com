@@ -9,7 +9,7 @@ export const productSchema = z
       .refine((value): boolean => value !== '', 'Tax category is required'),
     description: z.string().max(5000),
     pricingType: z.enum(['one_time', 'recurring', 'usage']),
-    priceAmount: z.number().min(0, 'Price must be a positive number.').optional(),
+    priceAmount: z.number().min(0.01, 'Price must be at least 0.01.').optional(),
     currency: z.string().length(3),
     discountPercent: z
       .number()
@@ -47,7 +47,7 @@ export const productSchema = z
       });
     }
 
-    if (!values.payWhatYouWant && values.priceAmount === undefined) {
+    if (values.priceAmount === undefined) {
       context.addIssue({
         code: 'custom',
         path: ['priceAmount'],

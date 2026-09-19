@@ -18,6 +18,15 @@ import { useEffect, useState } from 'react';
 import { useOrganization } from '@clerk/nextjs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
 
 interface BrandFilterOption {
   id: string;
@@ -27,6 +36,35 @@ interface BrandFilterOption {
 
 interface ProductTableProps {
   view?: 'active' | 'archived';
+}
+
+function ProductTableSkeleton() {
+  return (
+    <div className='overflow-hidden rounded-lg border'>
+      <Table className='w-full table-fixed'>
+        <TableHeader className='bg-muted'>
+          <TableRow>
+            {[140, 180, 180, 110, 160, 90].map((width, index) => (
+              <TableHead key={index}>
+                <Skeleton className='h-4' style={{ width }} />
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {Array.from({ length: 5 }, (_, rowIndex) => (
+            <TableRow key={rowIndex}>
+              {[160, 170, 190, 100, 150, 70].map((width, cellIndex) => (
+                <TableCell key={cellIndex}>
+                  <Skeleton className='h-4' style={{ width }} />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
 }
 
 export function ProductTable({ view = 'active' }: ProductTableProps) {
@@ -91,7 +129,7 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
     ...(params.sort.length > 0 && { sort: JSON.stringify(params.sort) })
   };
 
-  const { data } = useSuspenseQuery(productsQueryOptions(filters));
+  const { data, isFetching } = useSuspenseQuery(productsQueryOptions(filters));
 
   const pageCount = Math.ceil(data.total / params.perPage);
 
@@ -232,18 +270,22 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
           ))}
         </div>
       )}
-      <DataTable
-        table={table}
-        fitContent
-        tableClassName='w-full min-w-0 table-fixed'
-        emptyMessage={t('pages.products.noResults')}
-        paginationLabels={{
-          rowsPerPage: t('pages.products.rowsPerPage'),
-          page: t('pages.products.page'),
-          total: (count) => t('pages.products.total', { count }),
-          selected: (count) => t('pages.products.selected', { count })
-        }}
-      />
+      {isFetching ? (
+        <ProductTableSkeleton />
+      ) : (
+        <DataTable
+          table={table}
+          fitContent
+          tableClassName='w-full min-w-0 table-fixed'
+          emptyMessage={t('pages.products.noResults')}
+          paginationLabels={{
+            rowsPerPage: t('pages.products.rowsPerPage'),
+            page: t('pages.products.page'),
+            total: (count) => t('pages.products.total', { count }),
+            selected: (count) => t('pages.products.selected', { count })
+          }}
+        />
+      )}
       {!showingArchived && (
         <div className='flex justify-end'>
           <Link
