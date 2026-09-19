@@ -93,7 +93,7 @@ function InputOTP({
         onChange={handleChange}
         maxLength={maxLength}
         containerClassName={cn(
-          'cn-input-otp flex max-w-full items-center gap-3 [--otp-radius:var(--radius-xl)] has-disabled:opacity-50 max-sm:[--otp-radius:var(--radius-lg)]',
+          'cn-input-otp flex max-w-full items-center gap-2 [--otp-radius:var(--radius-xl)] has-disabled:opacity-50 max-sm:[--otp-radius:var(--radius-lg)]',
           containerClassName
         )}
         spellCheck={false}
@@ -203,7 +203,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='input-otp-group'
-      className={cn('flex min-w-0 items-center gap-3', className)}
+      className={cn('flex min-w-0 shrink-0 items-center gap-2', className)}
       {...props}
     />
   );
@@ -224,16 +224,32 @@ function InputOTPSlot({
   const isComplete = inputOTPContext?.slots.every((slot) => Boolean(slot.char)) ?? false;
   const reduceMotion = useReducedMotion();
 
+  const slotMotion = invalid
+    ? {
+        x: [0, -4, 4, -3, 3, -2, 2, 0],
+        scale: [1, 1.02, 1]
+      }
+    : { x: 0, scale: isActive ? 1.05 : 1 };
+
   return (
-    <div
+    <motion.div
       data-slot='input-otp-slot'
       data-active={isActive}
       data-index={index}
+      animate={reduceMotion ? { x: 0, scale: 1 } : slotMotion}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : invalid
+            ? { duration: 0.42, ease: 'easeInOut' }
+            : { type: 'spring', stiffness: 220, damping: 18, mass: 0.5 }
+      }
       className={cn(
-        '[container-type:inline-size] relative flex aspect-square min-h-12 w-14 min-w-0 items-center justify-center rounded-(--otp-radius) bg-foreground/[0.06] text-2xl font-semibold tabular-nums ring-1 ring-foreground/8 transition-[background-color,color] duration-150 ease-out outline-none *:text-[min(1.5rem,43cqi)] data-[active=true]:z-10 data-[active=true]:bg-foreground/10 motion-reduce:transition-none',
+        '[container-type:inline-size] relative flex aspect-square min-h-10 w-10 min-w-0 shrink-0 items-center justify-center rounded-(--otp-radius) bg-foreground/[0.06] text-xl font-semibold tabular-nums ring-1 ring-foreground/8 transition-[background-color,color,box-shadow] duration-150 ease-out outline-none sm:min-h-12 sm:w-12 sm:text-2xl *:text-[min(1.5rem,43cqi)] data-[active=true]:z-10 data-[active=true]:bg-foreground/10 data-[invalid=true]:bg-destructive/10 data-[invalid=true]:ring-destructive data-[invalid=true]:text-destructive motion-reduce:transition-none',
         swept && sweep?.tone === 'success' && 'otp-bounce',
         className
       )}
+      data-invalid={invalid || undefined}
       style={
         { ...style, '--otp-trail-index': sweep ? index - sweep.from : 0 } as React.CSSProperties
       }
@@ -256,15 +272,6 @@ function InputOTPSlot({
         )}
         style={{ '--otp-wave-index': index } as React.CSSProperties}
       >
-        <span
-          aria-hidden
-          className={cn(
-            'col-start-1 row-start-1 text-foreground/20 transition-opacity duration-150 ease-out motion-reduce:transition-none',
-            char ? 'opacity-0' : 'opacity-100'
-          )}
-        >
-          0
-        </span>
         <AnimatePresence initial={false}>
           {char ? (
             <motion.span
@@ -303,7 +310,7 @@ function InputOTPSlot({
           ) : null}
         </AnimatePresence>
       </span>
-    </div>
+    </motion.div>
   );
 }
 

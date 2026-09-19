@@ -43,7 +43,9 @@ export const metadata: Metadata = {
 function isExpectedUnauthorized(error: unknown) {
   return (
     error instanceof Error &&
-    (/HTTP (401|403)\b/.test(error.message) || error.message === 'Unauthorized')
+    (/HTTP (401|403)\b/.test(error.message) ||
+      /failed with (401|403)\b/i.test(error.message) ||
+      error.message === 'Unauthorized')
   );
 }
 

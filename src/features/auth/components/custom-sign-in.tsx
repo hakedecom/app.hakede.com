@@ -14,7 +14,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { useI18n } from '@/i18n/provider';
 import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 
-type SignInStep = 'identifier' | 'password' | 'email-code';
+type SignInStep = 'identifier' | 'password' | 'email-code' | 'client-trust';
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -73,7 +73,11 @@ export function CustomSignIn() {
 
   async function finalizeSignIn(): Promise<void> {
     if (!signIn || signIn.status !== 'complete') {
-      showAuthError(t('auth.customSignIn.errors.additionalVerification'));
+      showAuthError(
+        t('auth.customSignIn.errors.additionalVerification', {
+          status: signIn?.status ?? 'unknown'
+        })
+      );
       return;
     }
 
@@ -90,6 +94,31 @@ export function CustomSignIn() {
     });
 
     if (clerkError) showAuthError(t('auth.customSignIn.errors.generic'));
+  }
+
+  async function startClientTrustVerification(): Promise<void> {
+    if (!signIn) return;
+
+    const emailCodeFactor = signIn.supportedSecondFactors?.find(
+      (factor) => factor.strategy === 'email_code'
+    );
+    if (!emailCodeFactor) {
+      showAuthError(
+        t('auth.customSignIn.errors.additionalVerification', {
+          status: `${signIn.status} (${t('auth.customSignIn.errors.noClientTrustMethod')})`
+        })
+      );
+      return;
+    }
+
+    const { error: clerkError } = await signIn.mfa.sendEmailCode();
+    if (clerkError) {
+      showAuthError(t('auth.customSignIn.errors.generic'));
+      return;
+    }
+
+    setCode('');
+    setStep('client-trust');
   }
 
   function choosePassword(): void {
@@ -110,7 +139,11 @@ export function CustomSignIn() {
         return;
       }
 
-      await finalizeSignIn();
+      if (signIn.status === 'needs_client_trust') {
+        await startClientTrustVerification();
+      } else {
+        await finalizeSignIn();
+      }
     } catch {
       showAuthError(t('auth.customSignIn.errors.generic'));
     }
@@ -140,7 +173,10 @@ export function CustomSignIn() {
     if (!signIn || code.length !== 6) return;
 
     try {
-      const { error: clerkError } = await signIn.emailCode.verifyCode({ code });
+      const { error: clerkError } =
+        step === 'client-trust'
+          ? await signIn.mfa.verifyEmailCode({ code })
+          : await signIn.emailCode.verifyCode({ code });
       if (clerkError) {
         showAuthError(t('auth.customSignIn.errors.invalidCode'));
         return;
@@ -183,14 +219,18 @@ export function CustomSignIn() {
         className='fixed bottom-4 left-4 z-50 min-w-[132px] bg-background/95 backdrop-blur'
       />
       <div className='flex w-full max-w-sm flex-col items-center gap-8'>
-        {step === 'email-code' ? (
+        {step === 'email-code' || step === 'client-trust' ? (
           <form className='flex w-full flex-col items-center gap-6' onSubmit={verifyEmailCode}>
             <div className='flex flex-col items-center gap-2 text-center'>
               <h1 className='text-xl font-medium text-foreground'>
-                {t('auth.customSignIn.codeTitle')}
+                {step === 'client-trust'
+                  ? t('auth.customSignIn.clientTrustTitle')
+                  : t('auth.customSignIn.codeTitle')}
               </h1>
               <p className='text-muted-foreground text-sm'>
-                {t('auth.customSignIn.codeDescription', { email: identifier })}
+                {step === 'client-trust'
+                  ? t('auth.customSignIn.clientTrustDescription', { email: identifier })
+                  : t('auth.customSignIn.codeDescription', { email: identifier })}
               </p>
             </div>
             <InputOTP
@@ -198,7 +238,11 @@ export function CustomSignIn() {
               value={code}
               onChange={setCode}
               containerClassName='w-full justify-center'
-              aria-label={t('auth.customSignIn.codeLabel')}
+              aria-label={
+                step === 'client-trust'
+                  ? t('auth.customSignIn.clientTrustCodeLabel')
+                  : t('auth.customSignIn.codeLabel')
+              }
             >
               <InputOTPGroup>
                 {Array.from({ length: 6 }, (_, index) => (
