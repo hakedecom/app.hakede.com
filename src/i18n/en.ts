@@ -70,13 +70,18 @@ export const en = {
       codeTitle: 'Enter your verification code',
       codeDescription: 'Enter the 6-digit code sent to {{email}}.',
       codeLabel: 'Email verification code',
+      clientTrustTitle: 'Verify this device',
+      clientTrustDescription: 'Enter the 6-digit code sent to {{email}} to trust this device.',
+      clientTrustCodeLabel: 'Device trust verification code',
       verifyAndSignIn: 'Verify and sign in',
       tryAnotherMethod: 'Try another method',
       errors: {
         invalidEmail: 'Enter a valid email address.',
         invalidCredentials: 'Your email or password is incorrect.',
         invalidCode: 'The verification code is invalid or has expired.',
-        additionalVerification: 'Additional verification is required to finish signing in.',
+        additionalVerification:
+          'Additional verification is required to finish signing in (Clerk: {{status}}).',
+        noClientTrustMethod: 'No supported device verification method was found',
         googleAccountNotFound: 'No account is associated with this Google account.',
         generic: 'We could not continue your sign-in. Please try again.'
       }
@@ -184,6 +189,11 @@ export const en = {
       verification: 'Verification',
       teams: 'Teams',
       product: 'Product',
+      products: 'Products',
+      addOns: 'Add-ons',
+      collections: 'Collections',
+      meters: 'Meters',
+      credits: 'Credits',
       users: 'Users',
       customers: 'Customers',
       developer: 'Developer',
@@ -532,6 +542,10 @@ export const en = {
       adaptiveCurrencyFeesInclusive: 'Adaptive Currency Fees Inclusive',
       adaptiveCurrencyFeesInclusiveDescription:
         'Absorb FX conversion fees instead of adding them to the customer total.',
+      pppCountries: 'Countries: {{count}}',
+      pppEdit: 'Edit',
+      pppDescription:
+        'These percentages apply across the business. They are used for every product with Purchasing Power Parity enabled.',
       purchasingPowerParity: 'Purchasing Power Parity',
       purchasingPowerParityDescription: 'Adjust prices by country based on local affordability.',
       charmPricing: 'Charm Pricing',
@@ -776,6 +790,36 @@ export const en = {
     close: 'close'
   },
   pages: {
+    addOns: {
+      title: 'Add-ons',
+      description: 'Manage the additional products in your catalog.',
+      editColumns: 'Edit Columns',
+      addAddOn: 'Add Add-on',
+      name: 'Name',
+      id: 'Add-on ID',
+      createdOn: 'Created On',
+      price: 'Price',
+      taxCategory: 'Tax Category',
+      actions: 'Actions',
+      empty: 'Add an add-on to your catalog',
+      loadError: 'Add-ons could not be loaded.',
+      rows: '{{count}} add-ons',
+      rowsPerPage: 'Rows per page',
+      page: 'Page',
+      selected: '{{count}} selected',
+      allAddOns: 'All Add-Ons',
+      activeAddOns: 'Active Add-Ons',
+      linkedToProducts: 'Linked to Products',
+      viewing: 'Viewing ({{from}} - {{to}})',
+      previousPage: 'Previous page',
+      nextPage: 'Next page',
+      edit: 'Edit',
+      duplicate: 'Duplicate',
+      copyAddonId: 'Copy Add-on ID',
+      copyToLive: 'Copy to Live Mode',
+      duplicateError: 'Add-on could not be duplicated.',
+      updateSuccess: 'Add-on updated successfully.'
+    },
     overview: {
       welcomeBack: 'Welcome Back',
       totalRevenue: 'Total Revenue',
@@ -992,6 +1036,8 @@ export const en = {
       removeAddOn: 'Remove add-on',
       newAddOn: 'New Add-On',
       newAddOnDescription: 'Add an add-on to your product catalog',
+      editAddOn: 'Edit Add-On',
+      updateAddOnSubmit: 'Update Add-On',
       addOnName: 'Add-On Name',
       addOnNameHint: 'Choose a clear name between 1-15 characters',
       addOnNamePlaceholder: 'Eg. Premium Support Package',
@@ -1798,9 +1844,15 @@ export const en = {
     },
     tableActions: {
       update: 'Update',
+      edit: 'Edit',
+      duplicate: 'Duplicate',
+      copyProductId: 'Copy Product ID',
+      copyToLive: 'Copy to Live Mode',
+      preview: 'Preview',
       delete: 'Delete',
       share: 'Share',
       archive: 'Archive',
+      archiveProduct: 'Archive Product',
       archiveProductTitle: 'Archive this product?',
       archiveProductDescription:
         'The product will not be deleted. It will move to the archive and disappear from the active product list.',
@@ -1809,6 +1861,8 @@ export const en = {
       restore: 'Restore',
       restoreProductSuccess: 'Product restored successfully',
       restoreProductError: 'Failed to restore product',
+      duplicateProductSuccess: 'Product duplicated successfully',
+      duplicateProductError: 'Failed to duplicate product',
       deleteUserSuccess: 'User deleted successfully',
       deleteUserError: 'Failed to delete user'
     }

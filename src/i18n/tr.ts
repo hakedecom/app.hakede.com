@@ -68,13 +68,19 @@ export const tr = {
       codeTitle: 'Do\u011frulama kodunu girin',
       codeDescription: '{{email}} adresine g\u00f6nderilen 6 haneli kodu girin.',
       codeLabel: 'E-posta do\u011frulama kodu',
+      clientTrustTitle: 'Bu cihaz\u0131 do\u011frulay\u0131n',
+      clientTrustDescription:
+        'Bu cihaza g\u00fcvenmek i\u00e7in {{email}} adresine g\u00f6nderilen 6 haneli kodu girin.',
+      clientTrustCodeLabel: 'Cihaz g\u00fcven do\u011frulama kodu',
       verifyAndSignIn: 'Do\u011frula ve giri\u015f yap',
       tryAnotherMethod: 'Farkl\u0131 bir y\u00f6ntem kullan',
       errors: {
         invalidEmail: 'Ge\u00e7erli bir e-posta adresi girin.',
         invalidCredentials: 'E-posta veya \u015fifre hatal\u0131.',
         invalidCode: 'Do\u011frulama kodu ge\u00e7ersiz veya s\u00fcresi dolmu\u015f.',
-        additionalVerification: 'Giri\u015fi tamamlamak i\u00e7in ek do\u011frulama gerekiyor.',
+        additionalVerification:
+          'Giri\u015fi tamamlamak i\u00e7in ek do\u011frulama gerekiyor (Clerk: {{status}}).',
+        noClientTrustMethod: 'Desteklenen bir cihaz do\u011frulama y\u00f6ntemi bulunamad\u0131',
         googleAccountNotFound:
           'Bu Google hesab\u0131yla ili\u015fkilendirilmi\u015f bir hesap yok.',
         generic: 'Giri\u015fe devam edilemedi. L\u00fctfen tekrar deneyin.'
@@ -188,6 +194,11 @@ export const tr = {
       verification: 'Doğrulama',
       teams: 'Ekipler',
       product: 'Ürün',
+      products: 'Ürünler',
+      addOns: 'Ek Ürünler',
+      collections: 'Koleksiyonlar',
+      meters: 'Sayaçlar',
+      credits: 'Krediler',
       users: 'Kullanıcılar',
       customers: 'Müşteriler',
       developer: 'Geliştirici',
@@ -823,6 +834,36 @@ export const tr = {
     close: 'kapat'
   },
   pages: {
+    addOns: {
+      title: 'Ek Ürünler',
+      description: 'Kataloğunuzdaki ek ürünleri yönetin.',
+      editColumns: 'Sütunları Düzenle',
+      addAddOn: 'Ek Ürün Ekle',
+      name: 'Ad',
+      id: 'Ek Ürün ID',
+      createdOn: 'Oluşturulma Tarihi',
+      price: 'Fiyat',
+      taxCategory: 'Vergi Kategorisi',
+      actions: 'İşlemler',
+      empty: 'Kataloğunuza bir ek ürün ekleyin',
+      loadError: 'Ek ürünler yüklenemedi.',
+      rows: '{{count}} ek ürün',
+      rowsPerPage: 'Sayfa başına satır',
+      page: 'Sayfa',
+      selected: '{{count}} seçili',
+      allAddOns: 'Tüm Ek Ürünler',
+      activeAddOns: 'Aktif Ek Ürünler',
+      linkedToProducts: 'Bağlantılı Ürünler',
+      viewing: 'Görüntüleniyor ({{from}} - {{to}})',
+      previousPage: 'Önceki sayfa',
+      nextPage: 'Sonraki sayfa',
+      edit: 'Düzenle',
+      duplicate: 'Kopyala',
+      copyAddonId: "Ek Ürün ID'sini kopyala",
+      copyToLive: 'Canlı moda kopyala',
+      duplicateError: 'Ek ürün kopyalanamadı.',
+      updateSuccess: 'Ek ürün başarıyla güncellendi.'
+    },
     overview: {
       welcomeBack: 'Hoş geldin',
       totalRevenue: 'Toplam Gelir',
@@ -1036,6 +1077,8 @@ export const tr = {
       removeAddOn: 'Ek ürünü kaldır',
       newAddOn: 'Yeni Ek Ürün',
       newAddOnDescription: 'Ürün kataloğunuza ek ürün ekleyin',
+      editAddOn: 'Ek Ürünü Düzenle',
+      updateAddOnSubmit: 'Ek Ürünü Güncelle',
       addOnName: 'Ek Ürün Adı',
       addOnNameHint: '1-15 karakter arasında anlaşılır bir ad seçin',
       addOnNamePlaceholder: 'Örn. Premium Destek Paketi',
@@ -1379,7 +1422,7 @@ export const tr = {
       title: 'Yasal uyarı',
       supportedTitle: 'Desteklenen kullanım alanları',
       supportedDescription:
-        'SaaS ve AI ürünleri, dijital ürünler, kurslar ve öğrenim materyalleri, şablonlar, eklentiler ve benzeri teklifler.',
+        'SaaS ve AI ürünleri, dijital ürünler, kurslar ve öğrenim materyalleri, şablonlar, ek ürünler ve benzeri teklifler.',
       restrictedTitle: 'Desteklenmeyen kullanım alanları',
       restrictedDescription:
         'Fiziksel ürünler, hizmetler, oyun veya kısıtlı iş kategorilerimizde yer alan herhangi bir faaliyet.',
@@ -1850,9 +1893,15 @@ export const tr = {
     },
     tableActions: {
       update: 'Güncelle',
+      edit: 'Düzenle',
+      duplicate: 'Kopyala',
+      copyProductId: "Ürün ID'sini kopyala",
+      copyToLive: 'Canlı moda kopyala',
+      preview: 'Önizle',
       delete: 'Sil',
       share: 'Paylaş',
       archive: 'Arşivle',
+      archiveProduct: 'Ürünü arşivle',
       archiveProductTitle: 'Ürünü arşivlemek istiyor musunuz?',
       archiveProductDescription:
         'Ürün silinmeyecek, arşive taşınacak ve aktif ürün listesinde görünmeyecek.',
@@ -1861,6 +1910,8 @@ export const tr = {
       restore: 'Arşivden çıkar',
       restoreProductSuccess: 'Ürün arşivden çıkarıldı',
       restoreProductError: 'Ürün arşivden çıkarılamadı',
+      duplicateProductSuccess: 'Ürün başarıyla kopyalandı',
+      duplicateProductError: 'Ürün kopyalanamadı',
       deleteUserSuccess: 'Kullanıcı başarıyla silindi',
       deleteUserError: 'Kullanıcı silinemedi'
     }
