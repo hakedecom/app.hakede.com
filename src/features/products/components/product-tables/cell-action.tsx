@@ -18,11 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
-import {
-  archiveProductMutation,
-  createProductMutation,
-  restoreProductMutation
-} from '../../api/mutations';
+import { archiveProductMutation, restoreProductMutation } from '../../api/mutations';
 import { productKeys } from '../../api/queries';
 import type { Product } from '../../api/types';
 import { ProductShareSheet } from '../product-share-sheet';
@@ -60,50 +56,6 @@ export function CellAction({ data }: CellActionProps) {
     },
     onError: () => toast.error(t('forms.tableActions.restoreProductError'))
   });
-
-  const duplicateMutation = useMutation({
-    ...createProductMutation,
-    onSuccess: async (createdProduct: { id?: string }) => {
-      await queryClient.invalidateQueries({ queryKey: productKeys.all });
-      if (!createdProduct.id) {
-        toast.error(t('forms.tableActions.duplicateProductError'));
-        return;
-      }
-
-      router.push(`/dashboard/product/edit?id=${encodeURIComponent(createdProduct.id)}`);
-    },
-    onError: () => toast.error(t('forms.tableActions.duplicateProductError'))
-  });
-
-  const duplicateProduct = () => {
-    duplicateMutation.mutate({
-      name: `${data.name} (Copy)`,
-      brand_id: data.brand_id ?? undefined,
-      tax_category: data.tax_category,
-      description: data.description ?? undefined,
-      addon_ids: data.addon_ids ?? [],
-      metadata: data.metadata ?? {},
-      country_prices: data.country_prices,
-      currency_prices: data.currency_prices,
-      price: {
-        type: data.product_type === 'subscription' ? 'recurring' : data.product_type,
-        currency: data.currency,
-        amount: Math.max(1, Math.round(data.price * 100)),
-        discount_percent: data.discount_percent ?? 0,
-        tax_inclusive: Boolean(data.tax_inclusive),
-        purchasing_power_parity: Boolean(data.purchasing_power_parity),
-        pay_what_you_want: Boolean(data.pay_what_you_want),
-        suggested_amount: data.suggested_amount,
-        payment_frequency_count: data.payment_frequency_count,
-        payment_frequency_interval: data.payment_frequency_interval,
-        subscription_period_count: data.subscription_period_count,
-        subscription_period_interval: data.subscription_period_interval,
-        trial_period_days: data.trial_period_days,
-        trial_amount: data.trial_amount,
-        pricing_mode: data.pricing_mode
-      }
-    });
-  };
 
   const copyProductId = async () => {
     try {
@@ -169,7 +121,11 @@ export function CellAction({ data }: CellActionProps) {
               >
                 <Icons.edit className='mr-2 h-4 w-4' /> {t('forms.tableActions.edit')}
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={duplicateMutation.isPending} onClick={duplicateProduct}>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/dashboard/product/duplicate?id=${encodeURIComponent(data.id)}`)
+                }
+              >
                 <Icons.copy className='mr-2 h-4 w-4' /> {t('forms.tableActions.duplicate')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={copyProductId}>
