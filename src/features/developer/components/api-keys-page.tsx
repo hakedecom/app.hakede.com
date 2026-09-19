@@ -217,7 +217,14 @@ export default function APIKeysPage() {
                 {visibleColumns.name && <td className='p-3'>{key.name}</td>}
                 {visibleColumns.createdAt && (
                   <td className='p-3'>
-                    {new Date(key.createdAt).toLocaleDateString(dateLocale, dateOptions)}
+                    {new Date(key.createdAt).toLocaleString(dateLocale, {
+                      ...dateOptions,
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                      hour12: false,
+                      timeZone: 'UTC'
+                    })}
                   </td>
                 )}
                 {visibleColumns.expiresAt && (

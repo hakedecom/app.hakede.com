@@ -731,7 +731,10 @@ export function BusinessSettingsPanel({
                   >
                     {t('settings.business.archive.archiveBusiness')}
                   </Button>
-                  <DialogContent showCloseButton={!isPending} className='gap-4 p-5'>
+                  <DialogContent
+                    showCloseButton={!isPending}
+                    className='w-[calc(100%-2rem)] max-w-lg gap-4 p-5 sm:max-w-lg'
+                  >
                     {archiveOtpStep === 'confirm' ? (
                       <>
                         <div className='bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-md'>
