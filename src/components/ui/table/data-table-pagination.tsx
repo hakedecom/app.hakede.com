@@ -11,6 +11,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { PAGE_SIZE_OPTIONS } from '@/lib/pagination';
 
 interface DataTablePaginationProps<TData> extends React.ComponentProps<'div'> {
   table: Table<TData>;
@@ -25,7 +26,7 @@ interface DataTablePaginationProps<TData> extends React.ComponentProps<'div'> {
 
 export function DataTablePagination<TData>({
   table,
-  pageSizeOptions = [10, 20, 30, 40, 50],
+  pageSizeOptions = [...PAGE_SIZE_OPTIONS],
   labels = {
     rowsPerPage: 'Rows per page',
     page: 'Page',

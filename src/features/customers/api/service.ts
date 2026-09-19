@@ -1,7 +1,11 @@
 import type { CustomerFilters, CustomersResponse } from './types';
+import { normalizePageSize } from '@/lib/pagination';
 
 export async function getCustomers(filters: CustomerFilters): Promise<CustomersResponse> {
-  const params = new URLSearchParams({ page: String(filters.page), limit: String(filters.limit) });
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(normalizePageSize(filters.limit))
+  });
   if (filters.createdAtFrom) params.set('created_at_gte', filters.createdAtFrom);
   if (filters.createdAtTo) params.set('created_at_lte', filters.createdAtTo);
   const response = await fetch(`/api/customers?${params.toString()}`);

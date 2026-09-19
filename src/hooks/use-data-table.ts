@@ -32,6 +32,7 @@ import * as React from 'react';
 
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { getSortingStateParser } from '@/lib/parsers';
+import { normalizePageSize } from '@/lib/pagination';
 import type { ExtendedColumnSort } from '@/types/data-table';
 
 const PAGE_KEY = 'page';
@@ -62,6 +63,8 @@ interface UseDataTableProps<TData>
   clearOnDefault?: boolean;
   enableAdvancedFilter?: boolean;
   manualPagination?: boolean;
+  manualSorting?: boolean;
+  urlSorting?: boolean;
   scroll?: boolean;
   shallow?: boolean;
   startTransition?: React.TransitionStartFunction;
@@ -78,6 +81,8 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     clearOnDefault = false,
     enableAdvancedFilter = false,
     manualPagination = true,
+    manualSorting = true,
+    urlSorting = true,
     scroll = false,
     shallow = true,
     startTransition,
@@ -117,11 +122,16 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       .withOptions(queryStateOptions)
       .withDefault(initialState?.pagination?.pageSize ?? 10)
   );
+  const pageSize = normalizePageSize(perPage);
+
+  React.useEffect(() => {
+    if (perPage !== pageSize) void setPerPage(pageSize);
+  }, [pageSize, perPage, setPerPage]);
 
   const pagination: PaginationState = React.useMemo(() => {
     return {
       pageIndex: page - 1, // zero-based index -> one-based index
-      pageSize: perPage
+      pageSize
     };
   }, [page, perPage]);
 
@@ -130,10 +140,10 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       if (typeof updaterOrValue === 'function') {
         const newPagination = updaterOrValue(pagination);
         void setPage(newPagination.pageIndex + 1);
-        void setPerPage(newPagination.pageSize);
+        void setPerPage(normalizePageSize(newPagination.pageSize));
       } else {
         void setPage(updaterOrValue.pageIndex + 1);
-        void setPerPage(updaterOrValue.pageSize);
+        void setPerPage(normalizePageSize(updaterOrValue.pageSize));
       }
     },
     [pagination, setPage, setPerPage]
@@ -143,23 +153,33 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     return new Set(columns.map((column) => column.id).filter(Boolean) as string[]);
   }, [columns]);
 
-  const [sorting, setSorting] = useQueryState(
+  const [urlSortingState, setUrlSortingState] = useQueryState(
     SORT_KEY,
     getSortingStateParser<TData>(columnIds)
       .withOptions(queryStateOptions)
       .withDefault(initialState?.sorting ?? [])
   );
+  const [localSorting, setLocalSorting] = React.useState<SortingState>(initialState?.sorting ?? []);
+  const sorting = urlSorting ? urlSortingState : localSorting;
 
   const onSortingChange = React.useCallback(
     (updaterOrValue: Updater<SortingState>) => {
       if (typeof updaterOrValue === 'function') {
         const newSorting = updaterOrValue(sorting);
-        setSorting(newSorting as ExtendedColumnSort<TData>[]);
+        if (urlSorting) {
+          void setUrlSortingState(newSorting as ExtendedColumnSort<TData>[]);
+        } else {
+          setLocalSorting(newSorting);
+        }
       } else {
-        setSorting(updaterOrValue as ExtendedColumnSort<TData>[]);
+        if (urlSorting) {
+          void setUrlSortingState(updaterOrValue as ExtendedColumnSort<TData>[]);
+        } else {
+          setLocalSorting(updaterOrValue);
+        }
       }
     },
-    [sorting, setSorting]
+    [sorting, setUrlSortingState, urlSorting]
   );
 
   const filterableColumns = React.useMemo(() => {
@@ -278,7 +298,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     getFacetedUniqueValues: getFacetedUniqueValues(),
     getFacetedMinMaxValues: getFacetedMinMaxValues(),
     manualPagination,
-    manualSorting: true,
+    manualSorting,
     manualFiltering: true
   });
 

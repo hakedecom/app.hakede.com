@@ -3,11 +3,12 @@ import { getQueryClient } from '@/lib/query-client';
 import { searchParamsCache } from '@/lib/searchparams';
 import { usersQueryOptions } from '../api/queries';
 import { UsersTable } from './users-table';
+import { normalizePageSize } from '@/lib/pagination';
 
 export default function UserListingPage() {
   const page = searchParamsCache.get('page');
   const search = searchParamsCache.get('name');
-  const pageLimit = searchParamsCache.get('perPage');
+  const pageLimit = normalizePageSize(searchParamsCache.get('perPage'));
   const roles = searchParamsCache.get('role');
   const sort = searchParamsCache.get('sort');
 

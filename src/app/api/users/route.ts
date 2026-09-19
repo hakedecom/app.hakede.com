@@ -13,13 +13,14 @@
 // ============================================================
 
 import { fakeUsers } from '@/constants/mock-api-users';
+import { normalizePageSize } from '@/lib/pagination';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
 
   const page = Number(searchParams.get('page') ?? 1);
-  const limit = Number(searchParams.get('limit') ?? 10);
+  const limit = normalizePageSize(Number(searchParams.get('limit') ?? 10));
   const roles = searchParams.get('roles') ?? undefined;
   const search = searchParams.get('search') ?? undefined;
   const sort = searchParams.get('sort') ?? undefined;

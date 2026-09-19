@@ -4,7 +4,6 @@ import { DataTable } from '@/components/ui/table/data-table';
 import { useDataTable } from '@/hooks/use-data-table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
-import { getSortingStateParser } from '@/lib/parsers';
 import { productsQueryOptions } from '../../api/queries';
 import { getColumns } from './columns';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { useOrganization } from '@clerk/nextjs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { normalizePageSize } from '@/lib/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -73,15 +73,13 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [brands, setBrands] = useState<BrandFilterOption[]>([]);
   const columns = getColumns(t, locale, view === 'archived');
-  const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
   const [params, setParams] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),
     name: parseAsString,
     category: parseAsString,
     productType: parseAsString,
-    brandId: parseAsString,
-    sort: getSortingStateParser(columnIds).withDefault([])
+    brandId: parseAsString
   });
 
   const [draftType, setDraftType] = useState(params.productType ?? '');
@@ -118,25 +116,26 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
 
   const filters = {
     page: params.page,
-    limit: params.perPage,
+    limit: normalizePageSize(params.perPage),
     ...(params.name && { search: params.name }),
     ...(params.category && { categories: params.category }),
     ...(params.productType && {
       productType: params.productType as 'one_time' | 'subscription' | 'usage'
     }),
     ...(params.brandId && { brandId: params.brandId }),
-    ...(view === 'archived' && { view }),
-    ...(params.sort.length > 0 && { sort: JSON.stringify(params.sort) })
+    ...(view === 'archived' && { view })
   };
 
   const { data, isFetching } = useSuspenseQuery(productsQueryOptions(filters));
 
-  const pageCount = Math.ceil(data.total / params.perPage);
+  const pageCount = Math.ceil(data.total / normalizePageSize(params.perPage));
 
   const { table } = useDataTable({
     data: data.items,
     columns,
     pageCount,
+    manualSorting: false,
+    urlSorting: false,
     shallow: true,
     debounceMs: 500,
     initialState: {

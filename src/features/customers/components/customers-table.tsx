@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
+import { normalizePageSize } from '@/lib/pagination';
 import { useDataTable } from '@/hooks/use-data-table';
 import { customersQueryOptions } from '../api/queries';
 import type { Customer } from '../api/types';
@@ -173,7 +174,7 @@ export function CustomersTable() {
   });
   const filters = {
     page: params.page,
-    limit: params.perPage,
+    limit: normalizePageSize(params.perPage),
     ...(params.createdAtFrom && { createdAtFrom: params.createdAtFrom }),
     ...(params.createdAtTo && { createdAtTo: params.createdAtTo })
   };
@@ -191,7 +192,7 @@ export function CustomersTable() {
   const { table } = useDataTable({
     data: visibleItems,
     columns,
-    pageCount: Math.max(1, Math.ceil(data.total / params.perPage)),
+    pageCount: Math.max(1, Math.ceil(data.total / normalizePageSize(params.perPage))),
     shallow: true
   });
   return (

@@ -5,6 +5,7 @@ import { productsQueryOptions } from '../api/queries';
 import { getProductsServer } from '../api/server-service';
 import type { ProductsResponse } from '../api/types';
 import { ProductTable } from './product-tables';
+import { normalizePageSize } from '@/lib/pagination';
 
 interface ProductListingPageProps {
   view?: 'active' | 'archived';
@@ -29,17 +30,15 @@ function isExpectedUnauthorized(error: unknown) {
 export default async function ProductListingPage({ view = 'active' }: ProductListingPageProps) {
   const page = searchParamsCache.get('page');
   const search = searchParamsCache.get('name');
-  const pageLimit = searchParamsCache.get('perPage');
+  const pageLimit = normalizePageSize(searchParamsCache.get('perPage'));
   const categories = searchParamsCache.get('category');
-  const sort = searchParamsCache.get('sort');
 
   const filters = {
     page,
     limit: pageLimit,
     ...(search && { search }),
     ...(categories && { categories }),
-    ...(view === 'archived' && { view }),
-    ...(sort && { sort })
+    ...(view === 'archived' && { view })
   };
 
   const queryClient = getQueryClient();

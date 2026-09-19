@@ -8,6 +8,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { getSortingStateParser } from '@/lib/parsers';
 import { usersQueryOptions } from '../../api/queries';
 import { columns } from './columns';
+import { normalizePageSize } from '@/lib/pagination';
 
 const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
 
@@ -22,7 +23,7 @@ export function UsersTable() {
 
   const filters = {
     page: params.page,
-    limit: params.perPage,
+    limit: normalizePageSize(params.perPage),
     ...(params.name && { search: params.name }),
     ...(params.role && { roles: params.role }),
     ...(params.sort.length > 0 && { sort: JSON.stringify(params.sort) })
@@ -30,7 +31,7 @@ export function UsersTable() {
 
   const { data } = useSuspenseQuery(usersQueryOptions(filters));
 
-  const pageCount = Math.ceil(data.total_users / params.perPage);
+  const pageCount = Math.ceil(data.total_users / normalizePageSize(params.perPage));
 
   const { table } = useDataTable({
     data: data.users,

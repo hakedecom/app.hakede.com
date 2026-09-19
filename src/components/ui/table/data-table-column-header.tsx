@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n/provider';
 
 interface DataTableColumnHeaderProps<TData, TValue> extends React.ComponentProps<
   typeof DropdownMenuTrigger
@@ -26,6 +27,8 @@ export function DataTableColumnHeader<TData, TValue>({
   className,
   ...props
 }: DataTableColumnHeaderProps<TData, TValue>) {
+  const { t } = useI18n();
+
   if (!column.getCanSort() && !column.getCanHide()) {
     return <div className={cn(className)}>{title}</div>;
   }
@@ -59,7 +62,7 @@ export function DataTableColumnHeader<TData, TValue>({
               onClick={() => column.toggleSorting(false)}
             >
               <Icons.chevronUp />
-              Asc
+              {t('common.sortAscending')}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
               closeOnClick
@@ -68,7 +71,7 @@ export function DataTableColumnHeader<TData, TValue>({
               onClick={() => column.toggleSorting(true)}
             >
               <Icons.chevronDown />
-              Desc
+              {t('common.sortDescending')}
             </DropdownMenuCheckboxItem>
             {column.getIsSorted() && (
               <DropdownMenuItem
@@ -76,7 +79,7 @@ export function DataTableColumnHeader<TData, TValue>({
                 onClick={() => column.clearSorting()}
               >
                 <Icons.close />
-                Reset
+                {t('common.resetSort')}
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
@@ -89,7 +92,7 @@ export function DataTableColumnHeader<TData, TValue>({
             onClick={() => column.toggleVisibility(false)}
           >
             <Icons.eyeOff />
-            Hide
+            {t('common.hide')}
           </DropdownMenuCheckboxItem>
         )}
       </DropdownMenuContent>
