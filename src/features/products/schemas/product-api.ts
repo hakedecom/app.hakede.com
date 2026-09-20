@@ -30,6 +30,17 @@ const countryPriceSchema = localizedPriceSchema.extend({
   country: z.string().regex(/^[A-Z]{2}$/)
 });
 
+const meterConfigSchema = z
+  .object({
+    meter_id: z.string().trim().min(1).max(255),
+    free_threshold: z.number().finite().min(0),
+    bill_in_credits: z.boolean(),
+    credit_id: z.string().trim().min(1).max(255).optional(),
+    price_per_unit: z.number().finite().min(0),
+    units_per_credit: z.number().finite().positive()
+  })
+  .strict();
+
 export const productMutationApiSchema = z
   .object({
     name: z.string().trim().min(1).max(255),
@@ -40,6 +51,7 @@ export const productMutationApiSchema = z
     metadata: z.record(z.string().max(100), z.string().max(1000)).optional(),
     addon_ids: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
     meter_ids: z.array(z.string().trim().min(1).max(255)).max(50).optional(),
+    meter_configs: z.array(meterConfigSchema).max(50).optional(),
     country_prices: z.array(countryPriceSchema).max(250).optional(),
     currency_prices: z.array(localizedPriceSchema).max(250).optional(),
     image_data: z.string().max(5_000_000).optional(),
@@ -67,6 +79,18 @@ export const productMutationApiSchema = z
         code: 'custom',
         path: ['meter_ids'],
         message: 'At least one meter is required for usage-based products'
+      });
+    }
+
+    if (payload.price.type === 'usage') {
+      payload.meter_configs?.forEach((config, index) => {
+        if (config.bill_in_credits && !config.credit_id) {
+          context.addIssue({
+            code: 'custom',
+            path: ['meter_configs', index, 'credit_id'],
+            message: 'Credit is required when billing usage in credits'
+          });
+        }
       });
     }
 
