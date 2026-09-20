@@ -1,8 +1,9 @@
 import { internalApiRequest } from '@/lib/internal-api';
 import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET() {
-  const response = await internalApiRequest('/product-collections');
+export async function GET(request: NextRequest) {
+  const query = request.nextUrl.search;
+  const response = await internalApiRequest(`/product-collections${query}`);
   return new NextResponse(await response.text(), {
     status: response.status,
     headers: { 'content-type': 'application/json' }

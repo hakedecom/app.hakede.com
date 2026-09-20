@@ -1328,9 +1328,18 @@ export const en = {
       edit: 'Edit',
       copy: 'Copy Collection',
       archiveAction: 'Archive',
+      archiveSuccess: 'Collection archived.',
+      archiveError: 'Could not archive collection.',
+      archiveConfirmTitle: 'Are you sure you want to archive {{name}}?',
+      archiveConfirmDescription:
+        'Archiving this collection will make it inaccessible to your customers. It will not affect existing purchases.',
+      restoreAction: 'Unarchive',
+      restoreSuccess: 'Collection unarchived.',
+      restoreError: 'Could not unarchive collection.',
       rowsPerPage: 'Rows per page',
       viewing: 'Viewing ({{from}} - {{to}})',
       viewArchived: 'View archived collections',
+      backToCollections: 'Back to collections',
       description: 'Description',
       brand: 'Brand',
       selectBrand: 'Select brand',
@@ -1369,6 +1378,27 @@ export const en = {
       imageRequirements: 'PNG or JPG (max 5MB), Recommended aspect ratio 1:1',
       upgradeDowngrade: 'Upgrade & Downgrade Behavior',
       upgradeDowngradeHint: 'Override your business defaults for this collection.',
+      inheritImmediatelyDescription: 'The customer moves to the new plan right away.',
+      immediatelyDescription: 'The customer moves to the new plan right away.',
+      nextBillingDateDescription:
+        'The customer stays on their current plan until the next billing date, then switches to the new one.',
+      inheritNextBillingDateDescription:
+        'The customer stays on their current plan until the next billing date, then switches to the new one.',
+      inheritDifferenceDescription:
+        'Charge only the price difference between the new plan and the current one.',
+      proratedImmediatelyDescription:
+        'Charge a prorated amount now, based on the time left in the current billing cycle.',
+      fullImmediatelyDescription: 'Charge the full price of the new plan right now.',
+      differenceImmediatelyDescription:
+        'Charge only the price difference between the new plan and the current one.',
+      doNotBillDescription:
+        "Don't charge anything now. Any adjustment will be applied on the next invoice.",
+      inheritApplyChangeDescription:
+        "Move the customer to the new plan even if the payment doesn't go through. You can collect the amount later.",
+      preventChangeDescription:
+        "Keep the customer on their current plan if the payment doesn't go through.",
+      applyChangeDescription:
+        "Move the customer to the new plan even if the payment doesn't go through. You can collect the amount later.",
       onUpgrade: 'On Upgrade',
       onDowngrade: 'On Downgrade',
       whenPlanStarts: 'When the new plan starts',

@@ -1378,9 +1378,18 @@ export const tr = {
       edit: 'Düzenle',
       copy: 'Koleksiyonu Kopyala',
       archiveAction: 'Arşivle',
+      archiveSuccess: 'Koleksiyon arşivlendi.',
+      archiveError: 'Koleksiyon arşivlenemedi.',
+      archiveConfirmTitle: '{{name}} koleksiyonunu arşivlemek istediğinize emin misiniz?',
+      archiveConfirmDescription:
+        'Bu koleksiyon müşterileriniz için erişilemez hale gelir. Mevcut satın alımları etkilemez.',
+      restoreAction: 'Arşivden çıkar',
+      restoreSuccess: 'Koleksiyon arşivden çıkarıldı.',
+      restoreError: 'Koleksiyon arşivden çıkarılamadı.',
       rowsPerPage: 'Sayfa başına satır',
       viewing: 'Görüntüleniyor ({{from}} - {{to}})',
       viewArchived: 'Arşivlenmiş koleksiyonları görüntüle',
+      backToCollections: 'Koleksiyonlara dön',
       description: 'Açıklama',
       brand: 'Marka',
       selectBrand: 'Marka seçin',
@@ -1419,6 +1428,26 @@ export const tr = {
       imageRequirements: 'PNG veya JPG (en fazla 5 MB), önerilen oran 1:1',
       upgradeDowngrade: 'Yükseltme ve Düşürme Davranışı',
       upgradeDowngradeHint: 'Bu koleksiyon için işletme varsayılanlarını değiştirin.',
+      inheritImmediatelyDescription: 'Müşteri yeni plana hemen geçer.',
+      immediatelyDescription: 'Müşteri yeni plana hemen geçer.',
+      nextBillingDateDescription:
+        'Müşteri bir sonraki fatura tarihine kadar mevcut planında kalır, ardından yeni plana geçer.',
+      inheritNextBillingDateDescription:
+        'Müşteri bir sonraki fatura tarihine kadar mevcut planında kalır, ardından yeni plana geçer.',
+      inheritDifferenceDescription:
+        'Yalnızca yeni plan ile mevcut plan arasındaki fiyat farkını tahsil edin.',
+      proratedImmediatelyDescription:
+        'Mevcut fatura döngüsünde kalan süreye göre hesaplanan orantılı tutarı hemen tahsil edin.',
+      fullImmediatelyDescription: 'Yeni planın tam ücretini hemen tahsil edin.',
+      differenceImmediatelyDescription:
+        'Yalnızca yeni plan ile mevcut plan arasındaki fiyat farkını tahsil edin.',
+      doNotBillDescription:
+        'Şimdi herhangi bir ücret tahsil etmeyin. Düzeltme bir sonraki faturaya uygulanır.',
+      inheritApplyChangeDescription:
+        'Ödeme başarısız olsa bile müşteriyi yeni plana geçirin. Tutarı daha sonra tahsil edebilirsiniz.',
+      preventChangeDescription: 'Ödeme başarısız olursa müşteriyi mevcut planında tutun.',
+      applyChangeDescription:
+        'Ödeme başarısız olsa bile müşteriyi yeni plana geçirin. Tutarı daha sonra tahsil edebilirsiniz.',
       onUpgrade: 'Yükseltmede',
       onDowngrade: 'Düşürmede',
       whenPlanStarts: 'Yeni plan ne zaman başlasın',

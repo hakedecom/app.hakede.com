@@ -1,6 +1,43 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
 
-const columns = ['w-32', 'w-28', 'w-24', 'w-28', 'w-24'];
+function CollectionTableSkeleton() {
+  const columns = [220, 320, 220, 180, 220];
+
+  return (
+    <div className='overflow-hidden rounded-lg border'>
+      <Table className='w-full table-fixed'>
+        <TableHeader className='bg-muted'>
+          <TableRow>
+            {columns.map((width, index) => (
+              <TableHead key={index} style={{ width }}>
+                <Skeleton className='h-4 w-3/5' />
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {Array.from({ length: 4 }, (_, rowIndex) => (
+            <TableRow key={rowIndex}>
+              {columns.map((width, cellIndex) => (
+                <TableCell key={cellIndex} style={{ width }}>
+                  <Skeleton className={cellIndex === 4 ? 'ml-auto h-7 w-24' : 'h-4 w-3/4'} />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
 export default function Loading() {
   return (
@@ -14,41 +51,30 @@ export default function Loading() {
 
       <div className='grid gap-4 md:grid-cols-3'>
         {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className='rounded-xl border px-5 py-5'>
+          <div key={index} className='h-[122px] rounded-xl border p-6'>
             <Skeleton className='h-4 w-32' />
-            <Skeleton className='mt-3 h-8 w-8' />
+            <Skeleton className='mt-3 h-9 w-8' />
           </div>
         ))}
       </div>
 
-      <div className='overflow-hidden rounded-lg border'>
-        <div className='grid grid-cols-[1.1fr_1.5fr_1.2fr_1fr_1fr] gap-4 bg-muted/50 px-4 py-3'>
-          {columns.map((width, index) => (
-            <Skeleton key={index} className={`h-4 ${width}`} />
-          ))}
-        </div>
-        {Array.from({ length: 5 }, (_, rowIndex) => (
-          <div
-            key={rowIndex}
-            className='grid grid-cols-[1.1fr_1.5fr_1.2fr_1fr_1fr] gap-4 border-t px-4 py-4'
-          >
-            {columns.map((width, cellIndex) => (
-              <Skeleton
-                key={`${rowIndex}-${cellIndex}`}
-                className={`h-4 ${cellIndex === 0 ? 'w-3/4' : width}`}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      <CollectionTableSkeleton />
 
       <div className='flex items-center justify-between gap-4'>
         <Skeleton className='h-4 w-24' />
-        <div className='flex items-center gap-2'>
-          <Skeleton className='h-8 w-24' />
-          <Skeleton className='size-8' />
-          <Skeleton className='size-8' />
+        <div className='flex items-center gap-3'>
+          <Skeleton className='h-8 w-28' />
+          <Skeleton className='h-8 w-20' />
+          <div className='flex gap-1'>
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className='size-8' />
+            ))}
+          </div>
         </div>
+      </div>
+
+      <div className='flex justify-end'>
+        <Skeleton className='h-9 w-52' />
       </div>
     </div>
   );

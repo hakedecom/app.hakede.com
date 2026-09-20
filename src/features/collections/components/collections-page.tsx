@@ -1,6 +1,7 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -21,10 +22,21 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
 import { Icons } from '@/components/icons';
+import { Heading } from '@/components/ui/heading';
 import { useI18n } from '@/i18n/provider';
 import { useRouter } from 'next/navigation';
 import type { Product, ProductsResponse } from '@/features/products/api/types';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 
 type Collection = {
@@ -38,14 +50,97 @@ type Collection = {
 };
 
 type Brand = { id: string; name: string; primary?: boolean };
+type CollectionColumnId = 'name' | 'id' | 'products' | 'createdAt' | 'paymentLink' | 'actions';
+type CollectionColumn = { id: CollectionColumnId; label: string; width: string };
 
-export default function CollectionsPage() {
+type CollectionsPageProps = {
+  view?: 'active' | 'archived';
+};
+
+function CollectionsPageSkeleton({ view }: CollectionsPageProps) {
+  const columns = view === 'archived' ? [220, 320, 220, 180, 160] : [220, 320, 220, 180, 220];
+
+  return (
+    <div className='flex flex-1 flex-col gap-5'>
+      <Skeleton className='h-9 w-40' />
+      {view === 'archived' && <Skeleton className='h-9 w-44' />}
+
+      <div className='flex items-center justify-between gap-4'>
+        <Skeleton className='h-9 w-28' />
+        {view === 'active' && <Skeleton className='h-9 w-36' />}
+      </div>
+
+      {view === 'active' && (
+        <div className='grid gap-4 md:grid-cols-3'>
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className='h-[122px] rounded-xl border p-6'>
+              <Skeleton className='h-4 w-32' />
+              <Skeleton className='mt-3 h-9 w-8' />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className='overflow-hidden rounded-lg border'>
+        <Table className='w-full table-fixed'>
+          <TableHeader className='bg-muted'>
+            <TableRow>
+              {columns.map((width, index) => (
+                <TableHead key={index} style={{ width }}>
+                  <Skeleton className='h-4 w-3/5' />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: 4 }, (_, rowIndex) => (
+              <TableRow key={rowIndex}>
+                {columns.map((width, cellIndex) => (
+                  <TableCell key={cellIndex} style={{ width }}>
+                    <Skeleton
+                      className={
+                        cellIndex === columns.length - 1 ? 'ml-auto h-7 w-24' : 'h-4 w-3/4'
+                      }
+                    />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className='flex items-center justify-between gap-4'>
+        <Skeleton className='h-4 w-24' />
+        <div className='flex items-center gap-3'>
+          <Skeleton className='h-8 w-28' />
+          <Skeleton className='h-8 w-20' />
+          <div className='flex gap-1'>
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className='size-8' />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {view === 'active' && (
+        <div className='flex justify-end'>
+          <Skeleton className='h-9 w-52' />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CollectionsPage({ view = 'active' }: CollectionsPageProps) {
   const { t } = useI18n();
   const router = useRouter();
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [archivedCount, setArchivedCount] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [open, setOpen] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<Collection | null>(null);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -53,20 +148,24 @@ export default function CollectionsPage() {
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [error, setError] = useState('');
-  const [visibleColumns, setVisibleColumns] = useState({
+  const [visibleColumns, setVisibleColumns] = useState<Record<CollectionColumnId, boolean>>({
     name: true,
     id: true,
     products: true,
     createdAt: true,
-    paymentLink: true
+    paymentLink: true,
+    actions: true
   });
 
   async function loadCollections() {
-    const response = await fetch('/api/collections', { cache: 'no-store' });
+    const query = view === 'archived' ? '?view=archived' : '';
+    const response = await fetch(`/api/collections${query}`, { cache: 'no-store' });
     if (!response.ok) throw new Error('Could not load collections');
-    const data = (await response.json()) as { items: Collection[] };
+    const data = (await response.json()) as { items: Collection[]; archived_total?: number };
     setCollections(data.items ?? []);
+    setArchivedCount(data.archived_total ?? 0);
   }
 
   useEffect(() => {
@@ -88,7 +187,7 @@ export default function CollectionsPage() {
       })
       .catch(() => setError(t('pages.collections.loadError')))
       .finally(() => setLoading(false));
-  }, [t]);
+  }, [t, view]);
 
   const selectedProducts = useMemo(
     () =>
@@ -99,25 +198,45 @@ export default function CollectionsPage() {
   );
   const availableProducts = products.filter((product) => !selectedProductIds.includes(product.id));
   const activeCollections = collections.filter((collection) => collection.status !== 'archived');
-  const archivedCollections = collections.filter((collection) => collection.status === 'archived');
-  const collectionColumns = [
-    { id: 'name', label: t('pages.collections.name'), width: '1.1fr' },
-    { id: 'id', label: t('pages.collections.id'), width: '1.5fr' },
-    { id: 'products', label: t('pages.collections.productCount'), width: '1.2fr' },
-    { id: 'createdAt', label: t('pages.collections.createdAt'), width: '1fr' },
-    { id: 'paymentLink', label: t('pages.collections.paymentLink'), width: '1fr' }
-  ] as const;
+  const collectionColumns: CollectionColumn[] =
+    view === 'archived'
+      ? [
+          { id: 'name', label: t('pages.collections.name'), width: '1.1fr' },
+          { id: 'id', label: t('pages.collections.id'), width: '1.5fr' },
+          { id: 'products', label: t('pages.collections.productCount'), width: '1.2fr' },
+          { id: 'createdAt', label: t('pages.collections.createdAt'), width: '1fr' },
+          { id: 'actions', label: '', width: '1fr' }
+        ]
+      : [
+          { id: 'name', label: t('pages.collections.name'), width: '1.1fr' },
+          { id: 'id', label: t('pages.collections.id'), width: '1.5fr' },
+          { id: 'products', label: t('pages.collections.productCount'), width: '1.2fr' },
+          { id: 'createdAt', label: t('pages.collections.createdAt'), width: '1fr' },
+          { id: 'paymentLink', label: t('pages.collections.paymentLink'), width: '1fr' }
+        ];
   const visibleCollectionColumns = collectionColumns.filter((column) => visibleColumns[column.id]);
   const collectionGridStyle = {
     gridTemplateColumns: visibleCollectionColumns.map((column) => column.width).join(' ')
   };
 
-  function collectionCell(collection: Collection, columnId: keyof typeof visibleColumns) {
+  function collectionCell(collection: Collection, columnId: CollectionColumnId) {
     if (columnId === 'name') return <span className='font-medium'>{collection.name}</span>;
     if (columnId === 'id') return <span className='text-muted-foreground'>{collection.id}</span>;
     if (columnId === 'products') return <span>{collection.product_count}</span>;
     if (columnId === 'createdAt')
       return <span>{new Date(collection.created_at).toLocaleDateString()}</span>;
+    if (columnId === 'actions' && view === 'archived') {
+      return (
+        <Button
+          type='button'
+          variant='secondary'
+          size='sm'
+          onClick={() => void restoreCollection(collection)}
+        >
+          {t('pages.collections.restoreAction')}
+        </Button>
+      );
+    }
     return (
       <div className='flex items-center gap-2'>
         <Button type='button' variant='secondary' size='sm'>
@@ -139,7 +258,11 @@ export default function CollectionsPage() {
           <DropdownMenuContent align='end' className='w-40'>
             <DropdownMenuItem>{t('pages.collections.edit')}</DropdownMenuItem>
             <DropdownMenuItem>{t('pages.collections.copy')}</DropdownMenuItem>
-            <DropdownMenuItem variant='destructive'>
+            <DropdownMenuItem
+              variant='destructive'
+              disabled={collection.status === 'archived'}
+              onClick={() => void archiveCollection(collection)}
+            >
               {t('pages.collections.archiveAction')}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -200,8 +323,58 @@ export default function CollectionsPage() {
     }
   }
 
+  async function archiveCollection(collection: Collection) {
+    setArchiveTarget(collection);
+  }
+
+  async function restoreCollection(collection: Collection) {
+    try {
+      const response = await fetch(`/api/collections/${encodeURIComponent(collection.id)}`, {
+        method: 'PATCH'
+      });
+      if (!response.ok) throw new Error('Could not restore collection');
+      toast.success(t('pages.collections.restoreSuccess'));
+      await loadCollections();
+    } catch {
+      toast.error(t('pages.collections.restoreError'));
+    }
+  }
+
+  async function confirmArchiveCollection() {
+    if (!archiveTarget) return;
+    setArchiving(true);
+    try {
+      const response = await fetch(`/api/collections/${encodeURIComponent(archiveTarget.id)}`, {
+        method: 'POST'
+      });
+      if (!response.ok) throw new Error('Could not archive collection');
+      toast.success(t('pages.collections.archiveSuccess'));
+      await loadCollections();
+      setArchiveTarget(null);
+    } catch {
+      toast.error(t('pages.collections.archiveError'));
+    } finally {
+      setArchiving(false);
+    }
+  }
+
+  if (loading) return <CollectionsPageSkeleton view={view} />;
+
   return (
     <div className='space-y-4'>
+      <Heading
+        title={view === 'archived' ? t('pages.collections.archived') : t('pages.collections.title')}
+        description=''
+      />
+      {view === 'archived' && (
+        <Link
+          href='/dashboard/product/collections'
+          className={cn(buttonVariants({ variant: 'ghost' }), '-ml-2 gap-2')}
+        >
+          <Icons.chevronLeft className='h-4 w-4' />
+          {t('pages.collections.backToCollections')}
+        </Link>
+      )}
       <div className='flex items-center justify-between gap-4'>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant='secondary' size='sm' />}>
@@ -227,34 +400,31 @@ export default function CollectionsPage() {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button onClick={() => router.push('/dashboard/product/create/product-collection')}>
-          <Icons.add className='size-4' />
-          {t('pages.collections.create')}
-        </Button>
+        {view === 'active' && (
+          <Button onClick={() => router.push('/dashboard/product/create/product-collection')}>
+            <Icons.add className='size-4' />
+            {t('pages.collections.create')}
+          </Button>
+        )}
       </div>
-      <div className='grid gap-4 md:grid-cols-3'>
-        {loading
-          ? Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className='rounded-xl border px-5 py-5'>
-                <Skeleton className='h-4 w-32' />
-                <Skeleton className='mt-3 h-8 w-8' />
-              </div>
-            ))
-          : [
-              [t('pages.collections.all'), collections.length],
-              [t('pages.collections.active'), activeCollections.length],
-              [t('pages.collections.archived'), archivedCollections.length]
-            ].map(([label, count]) => (
-              <div key={String(label)} className='rounded-xl border px-5 py-5'>
-                <p className='text-muted-foreground text-sm'>{label}</p>
-                <p className='mt-2 text-2xl font-semibold'>{count}</p>
-              </div>
-            ))}
-      </div>
+      {view === 'active' && (
+        <div className='grid gap-4 md:grid-cols-3'>
+          {[
+            [t('pages.collections.all'), collections.length],
+            [t('pages.collections.active'), activeCollections.length],
+            [t('pages.collections.archived'), archivedCount]
+          ].map(([label, count]) => (
+            <div key={String(label)} className='rounded-xl border px-5 py-5'>
+              <p className='text-muted-foreground text-sm'>{label}</p>
+              <p className='mt-2 text-2xl font-semibold'>{count}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <div className='overflow-hidden rounded-lg border'>
         <div
           style={collectionGridStyle}
-          className='grid gap-4 bg-muted/50 px-4 py-3 text-sm font-medium'
+          className='grid gap-4 bg-muted/50 px-4 py-3 text-sm font-medium [&>span:not(:last-child)]:border-r [&>span:not(:last-child)]:border-border [&>span:not(:last-child)]:pr-4'
         >
           {visibleCollectionColumns.map((column) => (
             <span key={column.id}>{column.label}</span>
@@ -305,12 +475,58 @@ export default function CollectionsPage() {
           </Button>
         </div>
       </div>
-      <div className='flex justify-end'>
-        <Button type='button' variant='secondary'>
-          {t('pages.collections.viewArchived')}
-        </Button>
-      </div>
+      {view === 'active' && (
+        <div className='flex justify-end'>
+          <Button
+            type='button'
+            variant='secondary'
+            onClick={() => router.push('/dashboard/product/collections/archive')}
+          >
+            {t('pages.collections.viewArchived')}
+          </Button>
+        </div>
+      )}
       {error && !open && <p className='text-destructive text-sm'>{error}</p>}
+
+      <Dialog
+        open={archiveTarget !== null}
+        onOpenChange={(value) => {
+          if (!value && !archiving) setArchiveTarget(null);
+        }}
+      >
+        <DialogContent className='sm:max-w-lg'>
+          <DialogHeader className='pr-8'>
+            <div className='bg-muted flex size-12 items-center justify-center rounded-full'>
+              <Icons.info className='size-6' />
+            </div>
+            <DialogTitle>
+              {t('pages.collections.archiveConfirmTitle', { name: archiveTarget?.name ?? '' })}
+            </DialogTitle>
+            <DialogDescription>
+              {t('pages.collections.archiveConfirmDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className='grid grid-cols-2 sm:flex-row sm:justify-stretch'>
+            <Button
+              type='button'
+              variant='secondary'
+              className='w-full'
+              onClick={() => setArchiveTarget(null)}
+              disabled={archiving}
+            >
+              {t('common.close')}
+            </Button>
+            <Button
+              type='button'
+              className='w-full'
+              onClick={() => void confirmArchiveCollection()}
+              disabled={archiving}
+            >
+              {t('pages.collections.archiveAction')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={open}

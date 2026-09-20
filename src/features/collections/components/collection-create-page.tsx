@@ -28,6 +28,50 @@ import { useEffect, useMemo, useState } from 'react';
 
 type Brand = { id: string; name: string; primary?: boolean };
 type CheckoutGroup = { id: string; name: string; productIds: string[]; enabled: boolean };
+type BehaviorOption = { value: string; label: string; description: string };
+
+function BehaviorDropdown({
+  value,
+  options,
+  onValueChange
+}: {
+  value: string;
+  options: BehaviorOption[];
+  onValueChange: (value: string) => void;
+}) {
+  const selected = options.find((option) => option.value === value) ?? options[0];
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type='button'
+            className='border-input bg-background flex h-10 w-full items-center justify-between rounded-md border px-3 text-left text-sm'
+          />
+        }
+      >
+        <span className='truncate'>{selected.label}</span>
+        <Icons.chevronDown className='text-muted-foreground size-4 shrink-0' />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='start' className='w-(--anchor-width) p-1'>
+        {options.map((option) => (
+          <DropdownMenuItem
+            key={option.value}
+            onClick={() => onValueChange(option.value)}
+            className='h-auto items-start py-2 pl-7 pr-3'
+          >
+            <span className='flex min-w-0 flex-col gap-0.5'>
+              <span className='font-medium'>{option.label}</span>
+              <span className='text-muted-foreground text-xs leading-4'>{option.description}</span>
+            </span>
+            {option.value === value && <Icons.check className='absolute left-2 top-3 size-4' />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export default function CollectionCreatePage({ title }: { title: string }) {
   const { t } = useI18n();
@@ -49,6 +93,8 @@ export default function CollectionCreatePage({ title }: { title: string }) {
   const [previewProductId, setPreviewProductId] = useState('');
   const [productPickerOpen, setProductPickerOpen] = useState(false);
   const [imageName, setImageName] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [upgradeStart, setUpgradeStart] = useState('inherit_immediately');
   const [upgradeCharge, setUpgradeCharge] = useState('inherit_difference');
   const [downgradeStart, setDowngradeStart] = useState('inherit_next_billing_date');
@@ -58,6 +104,16 @@ export default function CollectionCreatePage({ title }: { title: string }) {
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview('');
+      return;
+    }
+    const previewURL = URL.createObjectURL(imageFile);
+    setImagePreview(previewURL);
+    return () => URL.revokeObjectURL(previewURL);
+  }, [imageFile]);
 
   useEffect(() => {
     void Promise.allSettled([
@@ -130,6 +186,76 @@ export default function CollectionCreatePage({ title }: { title: string }) {
   const previewSubtotal = Number(previewProduct?.price ?? 0);
   const previewTax = previewSubtotal * 0.1;
   const activeGroupCount = checkoutGroups.filter((group) => group.enabled).length;
+  const planStartOptions = [
+    {
+      value: 'inherit_immediately',
+      label: t('pages.collections.inheritImmediately'),
+      description: t('pages.collections.inheritImmediatelyDescription')
+    },
+    {
+      value: 'immediately',
+      label: t('pages.collections.immediately'),
+      description: t('pages.collections.immediatelyDescription')
+    },
+    {
+      value: 'next_billing_date',
+      label: t('pages.collections.nextBillingDate'),
+      description: t('pages.collections.nextBillingDateDescription')
+    }
+  ];
+  const downgradePlanStartOptions = [
+    {
+      value: 'inherit_next_billing_date',
+      label: t('pages.collections.inheritNextBillingDate'),
+      description: t('pages.collections.inheritNextBillingDateDescription')
+    },
+    planStartOptions[1],
+    planStartOptions[2]
+  ];
+  const chargeOptions = [
+    {
+      value: 'inherit_difference',
+      label: t('pages.collections.inheritDifference'),
+      description: t('pages.collections.inheritDifferenceDescription')
+    },
+    {
+      value: 'prorated_immediately',
+      label: t('pages.collections.proratedImmediately'),
+      description: t('pages.collections.proratedImmediatelyDescription')
+    },
+    {
+      value: 'full_immediately',
+      label: t('pages.collections.fullImmediately'),
+      description: t('pages.collections.fullImmediatelyDescription')
+    },
+    {
+      value: 'difference_immediately',
+      label: t('pages.collections.differenceImmediately'),
+      description: t('pages.collections.differenceImmediatelyDescription')
+    },
+    {
+      value: 'do_not_bill',
+      label: t('pages.collections.doNotBill'),
+      description: t('pages.collections.doNotBillDescription')
+    }
+  ];
+  const paymentFailureOptions = [
+    {
+      value: 'inherit_apply_change',
+      label: t('pages.collections.inheritApplyChange'),
+      description: t('pages.collections.inheritApplyChangeDescription')
+    },
+    {
+      value: 'prevent_change',
+      label: t('pages.collections.preventChange'),
+      description: t('pages.collections.preventChangeDescription')
+    },
+    {
+      value: 'apply_change',
+      label: t('pages.collections.applyChange'),
+      description: t('pages.collections.applyChangeDescription')
+    }
+  ];
 
   function commitSelectedProducts(productIds: string[]) {
     setSelectedProductIds(productIds);
@@ -255,6 +381,12 @@ export default function CollectionCreatePage({ title }: { title: string }) {
     });
   }
 
+  function selectImage(file: File | null) {
+    if (!file) return;
+    setImageFile(file);
+    setImageName(file.name);
+  }
+
   async function createCollection() {
     if (!name.trim() || !brandId) {
       setError(t('pages.collections.required'));
@@ -274,6 +406,14 @@ export default function CollectionCreatePage({ title }: { title: string }) {
     setSaving(true);
     setError('');
     try {
+      const imageData = imageFile
+        ? await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(new Error('Could not read collection image'));
+            reader.readAsDataURL(imageFile);
+          })
+        : undefined;
       const response = await fetch('/api/collections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -282,6 +422,8 @@ export default function CollectionCreatePage({ title }: { title: string }) {
           description,
           brand_id: brandId === '__primary_business__' ? undefined : brandId,
           product_ids: selectedProductIds,
+          image_data: imageData,
+          image_content_type: imageFile?.type,
           groups: checkoutGroups.map((group) => ({
             name: group.name,
             product_ids: group.productIds
@@ -382,19 +524,65 @@ export default function CollectionCreatePage({ title }: { title: string }) {
                 <p className='text-muted-foreground text-xs'>
                   {t('pages.collections.productImageHint')}
                 </p>
-                <label className='border-input hover:bg-muted/50 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border text-center'>
-                  <Icons.upload className='text-muted-foreground size-5' />
-                  <span className='text-primary text-sm'>
-                    {imageName || t('pages.collections.uploadImage')}
-                  </span>
-                  <span className='text-muted-foreground text-xs'>
-                    {t('pages.collections.imageRequirements')}
-                  </span>
+                <label
+                  className={`border-input hover:bg-muted/50 flex min-h-28 cursor-pointer rounded-md border px-5 py-4 ${imagePreview ? 'items-center gap-4 text-left' : 'items-center justify-center text-center'}`}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    selectImage(event.dataTransfer.files?.[0] ?? null);
+                  }}
+                >
+                  {imagePreview ? (
+                    <img
+                      src={imagePreview}
+                      alt={imageName}
+                      className='size-[86px] rounded-lg object-cover'
+                    />
+                  ) : (
+                    <span className='flex flex-col items-center gap-2'>
+                      <span className='bg-muted flex size-10 items-center justify-center rounded-full'>
+                        <Icons.upload className='text-muted-foreground size-5' />
+                      </span>
+                      <span className='text-primary text-sm'>
+                        {t('pages.collections.uploadImage')}
+                      </span>
+                      <span className='text-muted-foreground text-xs'>
+                        {t('pages.collections.imageRequirements')}
+                      </span>
+                    </span>
+                  )}
+                  {imagePreview && (
+                    <span className='min-w-0 flex-1'>
+                      <span className='block truncate text-sm font-medium'>
+                        {imageName || t('pages.collections.uploadImage')}
+                      </span>
+                      <span className='text-muted-foreground mt-1 block text-sm'>
+                        {imageFile && imageFile.size >= 1024 * 1024
+                          ? `${(imageFile.size / (1024 * 1024)).toFixed(1)} MB`
+                          : `${Math.max(1, Math.round((imageFile?.size ?? 0) / 1024))} KB`}
+                      </span>
+                    </span>
+                  )}
+                  {imageFile && (
+                    <button
+                      type='button'
+                      aria-label={t('common.delete')}
+                      className='bg-muted text-muted-foreground hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-full'
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setImageFile(null);
+                        setImageName('');
+                      }}
+                    >
+                      <Icons.trash className='size-4' />
+                    </button>
+                  )}
                   <input
                     type='file'
                     accept='image/png,image/jpeg,image/webp'
                     className='sr-only'
-                    onChange={(event) => setImageName(event.target.files?.[0]?.name ?? '')}
+                    onChange={(event) => selectImage(event.target.files?.[0] ?? null)}
                   />
                 </label>
               </div>
@@ -625,41 +813,19 @@ export default function CollectionCreatePage({ title }: { title: string }) {
               <div className='grid gap-4 md:grid-cols-2'>
                 <label className='space-y-1.5'>
                   <span>{t('pages.collections.whenPlanStarts')}</span>
-                  <select
-                    className='border-input bg-background h-10 w-full rounded-md border px-3'
+                  <BehaviorDropdown
                     value={upgradeStart}
-                    onChange={(event) => setUpgradeStart(event.target.value)}
-                  >
-                    <option value='inherit_immediately'>
-                      {t('pages.collections.inheritImmediately')}
-                    </option>
-                    <option value='immediately'>{t('pages.collections.immediately')}</option>
-                    <option value='next_billing_date'>
-                      {t('pages.collections.nextBillingDate')}
-                    </option>
-                  </select>
+                    options={planStartOptions}
+                    onValueChange={setUpgradeStart}
+                  />
                 </label>
                 <label className='space-y-1.5'>
                   <span>{t('pages.collections.howCharged')}</span>
-                  <select
-                    className='border-input bg-background h-10 w-full rounded-md border px-3'
+                  <BehaviorDropdown
                     value={upgradeCharge}
-                    onChange={(event) => setUpgradeCharge(event.target.value)}
-                  >
-                    <option value='inherit_difference'>
-                      {t('pages.collections.inheritDifference')}
-                    </option>
-                    <option value='prorated_immediately'>
-                      {t('pages.collections.proratedImmediately')}
-                    </option>
-                    <option value='full_immediately'>
-                      {t('pages.collections.fullImmediately')}
-                    </option>
-                    <option value='difference_immediately'>
-                      {t('pages.collections.differenceImmediately')}
-                    </option>
-                    <option value='do_not_bill'>{t('pages.collections.doNotBill')}</option>
-                  </select>
+                    options={chargeOptions}
+                    onValueChange={setUpgradeCharge}
+                  />
                 </label>
               </div>
               <div className='border-t pt-5'>
@@ -667,58 +833,30 @@ export default function CollectionCreatePage({ title }: { title: string }) {
                 <div className='grid gap-4 md:grid-cols-2'>
                   <label className='space-y-1.5'>
                     <span>{t('pages.collections.whenPlanStarts')}</span>
-                    <select
-                      className='border-input bg-background h-10 w-full rounded-md border px-3'
+                    <BehaviorDropdown
                       value={downgradeStart}
-                      onChange={(event) => setDowngradeStart(event.target.value)}
-                    >
-                      <option value='inherit_next_billing_date'>
-                        {t('pages.collections.inheritNextBillingDate')}
-                      </option>
-                      <option value='immediately'>{t('pages.collections.immediately')}</option>
-                      <option value='next_billing_date'>
-                        {t('pages.collections.nextBillingDate')}
-                      </option>
-                    </select>
+                      options={downgradePlanStartOptions}
+                      onValueChange={setDowngradeStart}
+                    />
                   </label>
                   <label className='space-y-1.5'>
                     <span>{t('pages.collections.howCharged')}</span>
-                    <select
-                      className='border-input bg-background h-10 w-full rounded-md border px-3'
+                    <BehaviorDropdown
                       value={downgradeCharge}
-                      onChange={(event) => setDowngradeCharge(event.target.value)}
-                    >
-                      <option value='inherit_difference'>
-                        {t('pages.collections.inheritDifference')}
-                      </option>
-                      <option value='prorated_immediately'>
-                        {t('pages.collections.proratedImmediately')}
-                      </option>
-                      <option value='full_immediately'>
-                        {t('pages.collections.fullImmediately')}
-                      </option>
-                      <option value='difference_immediately'>
-                        {t('pages.collections.differenceImmediately')}
-                      </option>
-                      <option value='do_not_bill'>{t('pages.collections.doNotBill')}</option>
-                    </select>
+                      options={chargeOptions}
+                      onValueChange={setDowngradeCharge}
+                    />
                   </label>
                 </div>
               </div>
               <div className='border-t pt-5'>
                 <label className='space-y-1.5'>
                   <span>{t('pages.collections.paymentFails')}</span>
-                  <select
-                    className='border-input bg-background h-10 w-full rounded-md border px-3'
+                  <BehaviorDropdown
                     value={paymentFailure}
-                    onChange={(event) => setPaymentFailure(event.target.value)}
-                  >
-                    <option value='inherit_apply_change'>
-                      {t('pages.collections.inheritApplyChange')}
-                    </option>
-                    <option value='prevent_change'>{t('pages.collections.preventChange')}</option>
-                    <option value='apply_change'>{t('pages.collections.applyChange')}</option>
-                  </select>
+                    options={paymentFailureOptions}
+                    onValueChange={setPaymentFailure}
+                  />
                 </label>
               </div>
             </div>
