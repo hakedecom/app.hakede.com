@@ -66,6 +66,11 @@ export default function AppSidebar({
   const router = useRouter();
   const { t } = useI18n();
   const filteredGroups = useFilteredNavGroups(getNavGroups(t, showVerificationLink));
+  const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    setOpenItems({});
+  }, [pathname]);
 
   return (
     <Sidebar collapsible='icon'>
@@ -86,7 +91,10 @@ export default function AppSidebar({
                 return item.items && item.items.length > 0 ? (
                   <Collapsible
                     key={item.title}
-                    defaultOpen={item.isActive || itemIsActive}
+                    open={itemIsActive || openItems[item.title] === true}
+                    onOpenChange={(open) =>
+                      setOpenItems((current) => ({ ...current, [item.title]: open }))
+                    }
                     render={<SidebarMenuItem />}
                   >
                     <CollapsibleTrigger

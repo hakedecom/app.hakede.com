@@ -31,7 +31,7 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           url: '#',
           icon: 'product',
           shortcut: ['p', 'p'],
-          isActive: true,
+          isActive: false,
           items: [
             {
               title: t('nav.items.product'),
