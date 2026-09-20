@@ -74,6 +74,7 @@ export function getColumns(
         const labels: Record<string, string> = {
           one_time: t('pages.products.oneTime'),
           subscription: t('pages.products.subscription'),
+          usage: t('pages.products.usage'),
           usage_based: t('pages.products.usage')
         };
         const value = String(cell.getValue());

@@ -593,12 +593,14 @@ function MeterSelectSheet({
   const [loading, setLoading] = useState(false);
   const [meterPickerOpen, setMeterPickerOpen] = useState(false);
   const [meterConfigError, setMeterConfigError] = useState('');
+  const [invalidPriceMeterIds, setInvalidPriceMeterIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setDraftMeterIds(selectedMeterIds);
     setDraftMeterConfigs(selectedMeterConfigs);
     setMeterConfigError('');
+    setInvalidPriceMeterIds([]);
     setLoading(true);
     void getMeters()
       .then((response) => setMeters(response.items))
@@ -815,21 +817,36 @@ function MeterSelectSheet({
                             type='number'
                             min={0}
                             step='0.000001'
+                            aria-invalid={invalidPriceMeterIds.includes(meterId)}
+                            className={
+                              invalidPriceMeterIds.includes(meterId)
+                                ? 'border-destructive'
+                                : undefined
+                            }
                             value={config.pricePerUnit}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              setInvalidPriceMeterIds((current) =>
+                                current.filter((id) => id !== meterId)
+                              );
+                              setMeterConfigError('');
                               updateMeterConfig(meterId, (current) => ({
                                 ...current,
                                 pricePerUnit: Number(event.target.value)
-                              }))
-                            }
+                              }));
+                            }}
                           />
+                          {invalidPriceMeterIds.includes(meterId) && (
+                            <span className='text-destructive block text-xs'>
+                              {t('pages.products.pricePerUnitRequired')}
+                            </span>
+                          )}
                         </label>
                         <p className='text-muted-foreground text-xs'>
                           {t('pages.products.customerCharged')} {currencySymbol}{' '}
                           {Number(config.pricePerUnit * config.unitsPerCredit).toFixed(2)}{' '}
                           {t('pages.products.for')}{' '}
                           <select
-                            className='border-input bg-background h-7 rounded border px-1 text-xs'
+                            className='text-foreground h-auto appearance-auto border-0 bg-transparent p-0 text-xs shadow-none outline-none'
                             value={config.unitsPerCredit}
                             onChange={(event) =>
                               updateMeterConfig(meterId, (current) => ({
@@ -869,6 +886,14 @@ function MeterSelectSheet({
               type='button'
               className='flex-1'
               onClick={() => {
+                const invalidPriceIds = draftMeterConfigs
+                  .filter((config) => !config.billInCredits && config.pricePerUnit <= 0)
+                  .map((config) => config.meterId);
+                if (invalidPriceIds.length > 0) {
+                  setInvalidPriceMeterIds(invalidPriceIds);
+                  setMeterConfigError(t('pages.products.pricePerUnitRequired'));
+                  return;
+                }
                 if (
                   draftMeterConfigs.some(
                     (config) => config.billInCredits && !config.creditId.trim()

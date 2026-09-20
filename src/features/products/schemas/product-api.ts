@@ -84,6 +84,13 @@ export const productMutationApiSchema = z
 
     if (payload.price.type === 'usage') {
       payload.meter_configs?.forEach((config, index) => {
+        if (!config.bill_in_credits && config.price_per_unit <= 0) {
+          context.addIssue({
+            code: 'custom',
+            path: ['meter_configs', index, 'price_per_unit'],
+            message: 'Price per unit must be greater than zero'
+          });
+        }
         if (config.bill_in_credits && !config.credit_id) {
           context.addIssue({
             code: 'custom',

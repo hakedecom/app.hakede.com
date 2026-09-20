@@ -77,6 +77,13 @@ export const productSchema = z
 
     if (values.pricingType === 'usage') {
       values.associatedMeterConfigs.forEach((config, index) => {
+        if (!config.billInCredits && config.pricePerUnit <= 0) {
+          context.addIssue({
+            code: 'custom',
+            path: ['associatedMeterConfigs', index, 'pricePerUnit'],
+            message: 'Price per unit must be greater than zero'
+          });
+        }
         if (config.billInCredits && !config.creditId.trim()) {
           context.addIssue({
             code: 'custom',
