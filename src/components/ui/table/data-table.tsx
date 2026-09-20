@@ -21,6 +21,7 @@ interface DataTableProps<TData> extends React.ComponentProps<'div'> {
   fitContent?: boolean;
   tableClassName?: string;
   pageSizeOptions?: number[];
+  rowsPerPagePosition?: 'left' | 'right';
   paginationLabels?: {
     rowsPerPage: string;
     page: string;
@@ -36,6 +37,7 @@ export function DataTable<TData>({
   fitContent = false,
   tableClassName,
   pageSizeOptions,
+  rowsPerPagePosition,
   paginationLabels,
   children
 }: DataTableProps<TData>) {
@@ -115,6 +117,7 @@ export function DataTable<TData>({
           table={table}
           labels={paginationLabels}
           pageSizeOptions={pageSizeOptions}
+          rowsPerPagePosition={rowsPerPagePosition}
         />
         {actionBar && table.getFilteredSelectedRowModel().rows.length > 0 && actionBar}
       </div>

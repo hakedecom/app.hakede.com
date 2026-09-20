@@ -346,6 +346,7 @@ export function AddonListing() {
           table={table}
           fitContent
           tableClassName='w-full min-w-0 table-fixed'
+          rowsPerPagePosition='left'
           emptyMessage={isError ? t('pages.addOns.loadError') : t('pages.addOns.empty')}
           paginationLabels={{
             rowsPerPage: t('pages.addOns.rowsPerPage'),

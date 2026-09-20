@@ -1293,7 +1293,7 @@ function PppPricingSheet({
             />
           </div>
           <div className='overflow-hidden rounded-xl border'>
-            <div className='grid grid-cols-[minmax(0,1fr)_100px_100px] gap-3 bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground'>
+            <div className='grid grid-cols-[minmax(0,1fr)_100px_100px] gap-3 bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground [&>span:not(:last-child)]:border-r [&>span:not(:last-child)]:border-border [&>span:not(:last-child)]:pr-3'>
               <span>{t('settings.business.ppp.country')}</span>
               <span>{t('settings.business.ppp.percentage')}</span>
               <span>{t('settings.business.ppp.price')}</span>
@@ -1487,7 +1487,7 @@ function CharmPricingSheet({
             </div>
           </div>
           <div className='rounded-xl border'>
-            <div className='grid grid-cols-[minmax(0,1fr)_160px] gap-3 bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground'>
+            <div className='grid grid-cols-[minmax(0,1fr)_160px] gap-3 bg-muted/50 px-4 py-3 text-xs font-medium text-muted-foreground [&>span:not(:last-child)]:border-r [&>span:not(:last-child)]:border-border [&>span:not(:last-child)]:pr-3'>
               <span>{t('settings.business.charm.range')}</span>
               <span>{t('settings.business.charm.roundingStep')}</span>
             </div>

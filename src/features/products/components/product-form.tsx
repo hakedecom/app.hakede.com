@@ -1921,7 +1921,7 @@ function PricingFields({
                           : t('pages.products.countryOverrides')}
                       </div>
                       <div className='overflow-hidden rounded-xl border'>
-                        <div className='grid grid-cols-[1fr_1fr_auto] bg-muted px-4 py-3 text-sm text-muted-foreground'>
+                        <div className='grid grid-cols-[1fr_1fr_auto] bg-muted px-4 py-3 text-sm text-muted-foreground [&>span:not(:last-child)]:border-r [&>span:not(:last-child)]:border-border [&>span:not(:last-child)]:pr-3'>
                           <span>
                             {isCurrencyMode
                               ? t('pages.products.currency')

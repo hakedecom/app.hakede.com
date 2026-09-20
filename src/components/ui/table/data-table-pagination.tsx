@@ -16,6 +16,7 @@ import { PAGE_SIZE_OPTIONS } from '@/lib/pagination';
 interface DataTablePaginationProps<TData> extends React.ComponentProps<'div'> {
   table: Table<TData>;
   pageSizeOptions?: number[];
+  rowsPerPagePosition?: 'left' | 'right';
   labels?: {
     rowsPerPage: string;
     page: string;
@@ -27,6 +28,7 @@ interface DataTablePaginationProps<TData> extends React.ComponentProps<'div'> {
 export function DataTablePagination<TData>({
   table,
   pageSizeOptions = [...PAGE_SIZE_OPTIONS],
+  rowsPerPagePosition = 'right',
   labels = {
     rowsPerPage: 'Rows per page',
     page: 'Page',
@@ -44,39 +46,67 @@ export function DataTablePagination<TData>({
       )}
       {...props}
     >
-      <div className='text-muted-foreground text-sm whitespace-nowrap'>
-        {table.getFilteredSelectedRowModel().rows.length > 0 ? (
-          <>
-            {table.getFilteredSelectedRowModel().rows.length} of{' '}
-            {labels.selected(table.getFilteredRowModel().rows.length)}
-          </>
-        ) : (
-          <>{labels.total(table.getFilteredRowModel().rows.length)}</>
+      <div className='flex items-center gap-2 sm:gap-6 lg:gap-8'>
+        {rowsPerPagePosition === 'left' && (
+          <div className='hidden items-center space-x-2 sm:flex'>
+            <p className='text-sm font-medium whitespace-nowrap'>{labels.rowsPerPage}</p>
+            <Select
+              value={`${table.getState().pagination.pageSize}`}
+              onValueChange={(value) => {
+                table.setPageSize(Number(value));
+              }}
+            >
+              <SelectTrigger className='h-8 w-[4.5rem] [&[data-size]]:h-8'>
+                <SelectValue placeholder={table.getState().pagination.pageSize} />
+              </SelectTrigger>
+              <SelectContent side='top'>
+                <SelectGroup>
+                  {pageSizeOptions.map((pageSize) => (
+                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                      {pageSize}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
         )}
+        <div className='text-muted-foreground text-sm whitespace-nowrap'>
+          {table.getFilteredSelectedRowModel().rows.length > 0 ? (
+            <>
+              {table.getFilteredSelectedRowModel().rows.length} of{' '}
+              {labels.selected(table.getFilteredRowModel().rows.length)}
+            </>
+          ) : (
+            <>{labels.total(table.getFilteredRowModel().rows.length)}</>
+          )}
+        </div>
       </div>
       <div className='flex items-center gap-2 sm:gap-6 lg:gap-8'>
-        <div className='hidden items-center space-x-2 sm:flex'>
-          <p className='text-sm font-medium whitespace-nowrap'>{labels.rowsPerPage}</p>
-          <Select
-            value={`${table.getState().pagination.pageSize}`}
-            onValueChange={(value) => {
-              table.setPageSize(Number(value));
-            }}
-          >
-            <SelectTrigger className='h-8 w-[4.5rem] [&[data-size]]:h-8'>
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
-            </SelectTrigger>
-            <SelectContent side='top'>
-              <SelectGroup>
-                {pageSizeOptions.map((pageSize) => (
-                  <SelectItem key={pageSize} value={`${pageSize}`}>
-                    {pageSize}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+        {rowsPerPagePosition === 'right' && (
+          <div className='hidden items-center space-x-2 sm:flex'>
+            <p className='text-sm font-medium whitespace-nowrap'>{labels.rowsPerPage}</p>
+            <Select
+              value={`${table.getState().pagination.pageSize}`}
+              onValueChange={(value) => {
+                table.setPageSize(Number(value));
+              }}
+            >
+              <SelectTrigger className='h-8 w-[4.5rem] [&[data-size]]:h-8'>
+                <SelectValue placeholder={table.getState().pagination.pageSize} />
+              </SelectTrigger>
+              <SelectContent side='top'>
+                <SelectGroup>
+                  {pageSizeOptions.map((pageSize) => (
+                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                      {pageSize}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className='flex items-center justify-center text-sm font-medium whitespace-nowrap'>
           {labels.page} {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
         </div>
