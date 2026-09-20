@@ -43,15 +43,14 @@ export function DataTableViewOptions<TData>({
         render={
           <Button
             aria-label='Toggle columns'
-            variant='outline'
+            variant='secondary'
             size='sm'
             className='hidden h-8 lg:flex'
           />
         }
       >
-        <Icons.adjustments />
+        <Icons.settings className='size-4' />
         {label}
-        <Icons.chevronsUpDown className='ml-auto opacity-50' />
       </PopoverTrigger>
       <PopoverContent align='end' className='w-44 p-0'>
         <Command>
