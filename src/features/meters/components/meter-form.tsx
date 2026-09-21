@@ -11,8 +11,8 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/i18n/provider';
-import { createMeter } from '../api/service';
-import type { MeterAggregationType, MeterOperator } from '../api/types';
+import { createMeter, updateMeter } from '../api/service';
+import type { Meter, MeterAggregationType, MeterOperator } from '../api/types';
 import { meterSchema, type MeterFormValues } from '../schemas';
 
 type Condition = MeterFormValues['groups'][number]['clauses'][number];
@@ -56,18 +56,30 @@ function labelFor(t: (key: string) => string, key: string) {
   return labels[key] ? t(labels[key]) : key;
 }
 
-export default function MeterForm() {
+export default function MeterForm({
+  onCreated,
+  onCancel,
+  initialMeter
+}: {
+  onCreated?: (meter: Awaited<ReturnType<typeof createMeter>>) => void;
+  onCancel?: () => void;
+  initialMeter?: Meter | null;
+} = {}) {
   const { t } = useI18n();
   const router = useRouter();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [eventName, setEventName] = useState('');
-  const [aggregationType, setAggregationType] = useState<MeterAggregationType>('count');
-  const [aggregationKey, setAggregationKey] = useState('');
-  const [measurementUnit, setMeasurementUnit] = useState('');
-  const [filterEnabled, setFilterEnabled] = useState(false);
-  const [filterConjunction, setFilterConjunction] = useState<'and' | 'or'>('and');
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [name, setName] = useState(initialMeter?.name ?? '');
+  const [description, setDescription] = useState(initialMeter?.description ?? '');
+  const [eventName, setEventName] = useState(initialMeter?.event_name ?? '');
+  const [aggregationType, setAggregationType] = useState<MeterAggregationType>(
+    initialMeter?.aggregation.type ?? 'count'
+  );
+  const [aggregationKey, setAggregationKey] = useState(initialMeter?.aggregation.key ?? '');
+  const [measurementUnit, setMeasurementUnit] = useState(initialMeter?.measurement_unit ?? '');
+  const [filterEnabled, setFilterEnabled] = useState(Boolean(initialMeter?.filter));
+  const [filterConjunction, setFilterConjunction] = useState<'and' | 'or'>(
+    initialMeter?.filter?.conjunction ?? 'and'
+  );
+  const [groups, setGroups] = useState<Group[]>(initialMeter?.filter?.groups ?? []);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -157,7 +169,7 @@ export default function MeterForm() {
 
     setSaving(true);
     try {
-      const meter = await createMeter({
+      const payload = {
         name: parsed.data.name,
         description: parsed.data.description,
         event_name: parsed.data.eventName,
@@ -169,8 +181,15 @@ export default function MeterForm() {
           conjunction: parsed.data.filterConjunction,
           groups: parsed.data.groups
         }
-      });
-      toast.success(t('pages.products.meterCreated'));
+      };
+      const meter = initialMeter
+        ? await updateMeter(initialMeter.id, payload)
+        : await createMeter(payload);
+      toast.success(
+        initialMeter ? t('pages.products.meterUpdated') : t('pages.products.meterCreated')
+      );
+      onCreated?.(meter);
+      if (onCreated) return;
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage({ type: 'meter-created', meter }, window.location.origin);
         window.close();
@@ -309,7 +328,7 @@ export default function MeterForm() {
           </div>
           {error && <p className='text-destructive text-sm'>{error}</p>}
           <div className='flex justify-end gap-2'>
-            <Button type='button' variant='outline' onClick={() => router.back()}>
+            <Button type='button' variant='outline' onClick={onCancel ?? (() => router.back())}>
               {t('common.cancel')}
             </Button>
             <LoadingButton type='button' loading={saving} onClick={() => void submit()}>
