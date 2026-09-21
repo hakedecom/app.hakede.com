@@ -102,8 +102,14 @@ export default function CollectionCreatePage({ title }: { title: string }) {
   const [paymentFailure, setPaymentFailure] = useState('inherit_apply_change');
   const [loading, setLoading] = useState(true);
   const [brandsLoading, setBrandsLoading] = useState(true);
+  const [isHydrated, setIsHydrated] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [showValidation, setShowValidation] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   useEffect(() => {
     if (!imageFile) {
@@ -388,22 +394,32 @@ export default function CollectionCreatePage({ title }: { title: string }) {
   }
 
   async function createCollection() {
-    if (!name.trim() || !brandId) {
-      setError(t('pages.collections.required'));
+    const missingName = !name.trim();
+    const missingBrand = !brandId.trim();
+    if (missingName || missingBrand) {
+      setShowValidation(true);
+      toast.error(
+        missingName ? t('pages.collections.nameRequired') : t('pages.collections.brandRequired')
+      );
+      return;
+    }
+    if (selectedProductIds.length === 0) {
+      toast.error(t('pages.collections.atLeastOneProduct'));
       return;
     }
     if (
       selectedProductIds.length > 0 &&
       checkoutGroups.some((group) => group.productIds.length === 0)
     ) {
-      setError(t('pages.collections.emptyGroupError'));
+      toast.error(t('pages.collections.emptyGroupError'));
       return;
     }
     if (selectedProductIds.length > 0 && getEnabledProductIds().length === 0) {
-      setError(t('pages.collections.atLeastOneEnabledProduct'));
+      toast.error(t('pages.collections.atLeastOneEnabledProduct'));
       return;
     }
     setSaving(true);
+    setShowValidation(false);
     setError('');
     try {
       const imageData = imageFile
@@ -430,10 +446,37 @@ export default function CollectionCreatePage({ title }: { title: string }) {
           }))
         })
       });
-      if (!response.ok) throw new Error('Could not create collection');
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        const apiMessage = payload?.error?.message ?? '';
+        if (apiMessage === 'product collection groups cannot be empty') {
+          throw new Error(t('pages.collections.emptyGroupError'));
+        }
+        const duplicateProduct = apiMessage.match(
+          /^product (\S+) is already in active collection (\S+)$/
+        );
+        if (duplicateProduct) {
+          throw new Error(
+            t('pages.collections.productAlreadyInCollection', {
+              productId: duplicateProduct[1],
+              collectionId: duplicateProduct[2]
+            })
+          );
+        }
+        if (apiMessage === 'product is already in a collection or invalid') {
+          throw new Error(t('pages.collections.productAlreadyInCollectionGeneric'));
+        }
+        throw new Error('Could not create collection');
+      }
       router.push('/dashboard/product/collections');
-    } catch {
-      setError(t('pages.collections.saveError'));
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof Error && requestError.message !== 'Could not create collection'
+          ? requestError.message
+          : t('pages.collections.saveError')
+      );
     } finally {
       setSaving(false);
     }
@@ -468,6 +511,7 @@ export default function CollectionCreatePage({ title }: { title: string }) {
               <label className='space-y-1.5 text-sm'>
                 <span>{t('pages.collections.name')} *</span>
                 <Input
+                  className={showValidation && !name.trim() ? 'border-destructive' : undefined}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder={t('pages.collections.namePlaceholder')}
@@ -476,10 +520,10 @@ export default function CollectionCreatePage({ title }: { title: string }) {
               <label className='space-y-1.5 text-sm'>
                 <span>{t('pages.collections.brand')} *</span>
                 <select
-                  className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
+                  className={`border-input bg-background h-10 w-full rounded-md border px-3 text-sm ${showValidation && !brandId ? 'border-destructive' : ''}`}
                   value={brandId}
                   onChange={(event) => setBrandId(event.target.value)}
-                  disabled={brandsLoading}
+                  disabled={isHydrated && brandsLoading}
                 >
                   <option value=''>
                     {brandsLoading ? t('common.loading') : t('pages.collections.selectBrand')}

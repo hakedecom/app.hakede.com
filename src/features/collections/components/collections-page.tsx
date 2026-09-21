@@ -148,6 +148,7 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showValidation, setShowValidation] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [error, setError] = useState('');
   const [visibleColumns, setVisibleColumns] = useState<Record<CollectionColumnId, boolean>>({
@@ -291,12 +292,22 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
     setDescription('');
     setSelectedProductIds([]);
     setError('');
+    setShowValidation(false);
     setProductPickerOpen(false);
   }
 
   async function createCollection() {
-    if (!name.trim() || !brandId) {
-      setError(t('pages.collections.required'));
+    const missingName = !name.trim();
+    const missingBrand = !brandId.trim();
+    if (missingName || missingBrand) {
+      setShowValidation(true);
+      toast.error(
+        missingName ? t('pages.collections.nameRequired') : t('pages.collections.brandRequired')
+      );
+      return;
+    }
+    if (selectedProductIds.length === 0) {
+      toast.error(t('pages.collections.atLeastOneProduct'));
       return;
     }
     setSaving(true);
@@ -312,12 +323,36 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
           product_ids: selectedProductIds
         })
       });
-      if (!response.ok) throw new Error('Could not create collection');
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        const apiMessage = payload?.error?.message ?? '';
+        const duplicateProduct = apiMessage.match(
+          /^product (\S+) is already in active collection (\S+)$/
+        );
+        if (duplicateProduct) {
+          throw new Error(
+            t('pages.collections.productAlreadyInCollection', {
+              productId: duplicateProduct[1],
+              collectionId: duplicateProduct[2]
+            })
+          );
+        }
+        if (apiMessage === 'product is already in a collection or invalid') {
+          throw new Error(t('pages.collections.productAlreadyInCollectionGeneric'));
+        }
+        throw new Error('Could not create collection');
+      }
       await loadCollections();
       setOpen(false);
       resetForm();
-    } catch {
-      setError(t('pages.collections.saveError'));
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof Error && requestError.message !== 'Could not create collection'
+          ? requestError.message
+          : t('pages.collections.saveError')
+      );
     } finally {
       setSaving(false);
     }
@@ -332,11 +367,33 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
       const response = await fetch(`/api/collections/${encodeURIComponent(collection.id)}`, {
         method: 'PATCH'
       });
-      if (!response.ok) throw new Error('Could not restore collection');
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        const apiMessage = payload?.error?.message ?? '';
+        const conflict = apiMessage.match(
+          /^product (\S+) from collection (\S+) is already in active collection (\S+)$/
+        );
+        if (conflict) {
+          throw new Error(
+            t('pages.collections.restoreProductConflict', {
+              productId: conflict[1],
+              archivedCollectionId: conflict[2],
+              activeCollectionId: conflict[3]
+            })
+          );
+        }
+        throw new Error('Could not restore collection');
+      }
       toast.success(t('pages.collections.restoreSuccess'));
       await loadCollections();
-    } catch {
-      toast.error(t('pages.collections.restoreError'));
+    } catch (restoreError) {
+      toast.error(
+        restoreError instanceof Error && restoreError.message !== 'Could not restore collection'
+          ? restoreError.message
+          : t('pages.collections.restoreError')
+      );
     }
   }
 
@@ -543,7 +600,11 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
           <div className='space-y-5'>
             <label className='space-y-1.5 text-sm'>
               <span>{t('pages.collections.name')} *</span>
-              <Input value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                className={showValidation && !name.trim() ? 'border-destructive' : undefined}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </label>
             <label className='space-y-1.5 text-sm'>
               <span>{t('pages.collections.description')}</span>
@@ -556,7 +617,7 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
             <label className='space-y-1.5 text-sm'>
               <span>{t('pages.collections.brand')} *</span>
               <select
-                className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
+                className={`border-input bg-background h-10 w-full rounded-md border px-3 text-sm ${showValidation && !brandId.trim() ? 'border-destructive' : ''}`}
                 value={brandId}
                 onChange={(event) => setBrandId(event.target.value)}
               >
