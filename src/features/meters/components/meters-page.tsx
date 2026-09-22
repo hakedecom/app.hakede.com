@@ -16,16 +16,24 @@ import {
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/i18n/provider';
-import { archiveMeter, createMeter, restoreMeter } from '../api/service';
+import { archiveMeter, createMeter, unarchiveMeter } from '../api/service';
 import { metersQueryOptions, meterKeys } from '../api/queries';
 import type { Meter } from '../api/types';
 import MeterForm from './meter-form';
@@ -36,15 +44,27 @@ export default function MetersPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [view, setView] = useState<'active' | 'archived'>('active');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsMeter, setDetailsMeter] = useState<Meter | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    action: 'copy' | 'archive' | 'restore';
+    meter: Meter;
+  } | null>(null);
   const { data, isLoading, isError } = useQuery(metersQueryOptions(view));
   const meters = data?.items ?? [];
   const selected = meters.find((meter) => meter.id === selectedId) ?? null;
 
   function openCreateSheet() {
     setSheetOpen(true);
+  }
+
+  function selectView(nextView: 'active' | 'archived') {
+    setView(nextView);
+    setSelectedId(null);
+    setFilterMenuOpen(false);
+    void queryClient.invalidateQueries({ queryKey: meterKeys.list(nextView) });
   }
 
   async function duplicateMeter(meter: Meter) {
@@ -69,7 +89,7 @@ export default function MetersPage() {
   async function changeArchiveState(meter: Meter) {
     try {
       if (meter.status === 'active') await archiveMeter(meter.id);
-      else await restoreMeter(meter.id);
+      else await unarchiveMeter(meter.id);
       toast.success(
         meter.status === 'active'
           ? t('pages.products.meterArchived')
@@ -83,7 +103,19 @@ export default function MetersPage() {
   }
 
   async function copyMeterId(meter: Meter) {
-    await navigator.clipboard.writeText(meter.id);
+    try {
+      await navigator.clipboard.writeText(meter.id);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = meter.id;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
     toast.success(t('pages.products.meterIdCopied'));
   }
 
@@ -94,7 +126,7 @@ export default function MetersPage() {
           <div className='flex h-16 items-center justify-between border-b px-4'>
             <span className='text-sm font-medium'>{t('pages.products.measurements')}</span>
             <div className='flex items-center gap-1'>
-              <DropdownMenu>
+              <DropdownMenu open={filterMenuOpen} onOpenChange={setFilterMenuOpen}>
                 <DropdownMenuTrigger
                   render={
                     <Button
@@ -107,27 +139,26 @@ export default function MetersPage() {
                   <IconAdjustmentsHorizontal />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
-                  <DropdownMenuRadioGroup
-                    value={view}
-                    onValueChange={(value) => setView(value as 'active' | 'archived')}
-                  >
-                    <DropdownMenuRadioItem value='active'>
-                      {t('pages.products.active')}
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value='archived'>
-                      {t('pages.products.archived')}
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
+                  <DropdownMenuItem onClick={() => selectView('active')}>
+                    <span className='w-4'>{view === 'active' ? '✓' : ''}</span>
+                    {t('pages.products.active')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => selectView('archived')}>
+                    <span className='w-4'>{view === 'archived' ? '✓' : ''}</span>
+                    {t('pages.products.archived')}
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button
-                variant='secondary'
-                size='icon'
-                onClick={openCreateSheet}
-                aria-label={t('pages.products.newMeter')}
-              >
-                <IconPlus />
-              </Button>
+              {view === 'active' && (
+                <Button
+                  variant='secondary'
+                  size='icon'
+                  onClick={openCreateSheet}
+                  aria-label={t('pages.products.newMeter')}
+                >
+                  <IconPlus />
+                </Button>
+              )}
             </div>
           </div>
           <div className='flex flex-1 flex-col p-4'>
@@ -141,7 +172,7 @@ export default function MetersPage() {
                 {t('pages.products.metersLoadError')}
               </p>
             ) : meters.length === 0 ? (
-              <EmptyMeters onCreate={openCreateSheet} />
+              <EmptyMeters archived={view === 'archived'} onCreate={openCreateSheet} />
             ) : (
               <div className='space-y-2'>
                 {meters.map((meter) => (
@@ -173,27 +204,36 @@ export default function MetersPage() {
                             </button>
                           }
                         />
-                        <DropdownMenuContent align='end'>
+                        <DropdownMenuContent align='end' className='min-w-44'>
                           <DropdownMenuItem
                             onClick={() => {
                               setDetailsMeter(meter);
-                              setEditing(false);
+                              setEditing(true);
                               setDetailsOpen(true);
                             }}
                           >
-                            {t('pages.products.viewMeterDetails')}
+                            {t('pages.products.editMeter')}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void duplicateMeter(meter)}>
+                          <DropdownMenuItem
+                            onClick={() => setConfirmation({ action: 'copy', meter })}
+                          >
                             {t('pages.products.copyMeter')}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => void copyMeterId(meter)}>
                             {t('pages.products.copyMeterId')}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void duplicateMeter(meter)}>
+                          <DropdownMenuItem disabled onClick={() => void duplicateMeter(meter)}>
                             {t('pages.products.copyToLiveMode')}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => void changeArchiveState(meter)}>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setConfirmation({
+                                action: meter.status === 'active' ? 'archive' : 'restore',
+                                meter
+                              })
+                            }
+                          >
                             {meter.status === 'active'
                               ? t('pages.products.archiveMeter')
                               : t('pages.products.restoreMeter')}
@@ -239,16 +279,16 @@ export default function MetersPage() {
       <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
         <SheetContent className='w-full gap-0 overflow-y-auto p-0 sm:!max-w-xl'>
           <SheetHeader className='border-b px-6 py-5'>
-            <SheetTitle>
-              {editing ? t('pages.products.editMeter') : t('pages.products.viewMeterDetails')}
-            </SheetTitle>
+            <SheetTitle>{t('pages.products.editMeter')}</SheetTitle>
             <SheetDescription>{detailsMeter?.id}</SheetDescription>
           </SheetHeader>
           {detailsMeter &&
             (editing ? (
               <div className='p-6'>
                 <MeterForm
+                  key={detailsMeter.id}
                   initialMeter={detailsMeter}
+                  hidePayloadExample
                   onCancel={() => setEditing(false)}
                   onCreated={async () => {
                     setDetailsOpen(false);
@@ -266,25 +306,75 @@ export default function MetersPage() {
             ))}
         </SheetContent>
       </Sheet>
+
+      <AlertDialog
+        open={confirmation !== null}
+        onOpenChange={(open) => !open && setConfirmation(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmation?.action === 'copy'
+                ? t('pages.products.confirmCopyTitle')
+                : confirmation?.action === 'archive'
+                  ? t('pages.products.confirmArchiveTitle')
+                  : t('pages.products.confirmRestoreTitle')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmation?.action === 'copy'
+                ? t('pages.products.confirmCopyDescription', {
+                    name: confirmation?.meter.name ?? ''
+                  })
+                : confirmation?.action === 'archive'
+                  ? t('pages.products.confirmArchiveDescription', {
+                      name: confirmation?.meter.name ?? ''
+                    })
+                  : t('pages.products.confirmRestoreDescription', {
+                      name: confirmation?.meter.name ?? ''
+                    })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConfirmation(null)}>
+              {t('common.cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!confirmation) return;
+                const { action, meter } = confirmation;
+                setConfirmation(null);
+                if (action === 'copy') await duplicateMeter(meter);
+                else await changeArchiveState(meter);
+              }}
+            >
+              {t('pages.products.confirmAction')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }
 
-function EmptyMeters({ onCreate }: { onCreate: () => void }) {
+function EmptyMeters({ archived, onCreate }: { archived: boolean; onCreate: () => void }) {
   const { t } = useI18n();
   return (
     <div className='flex flex-1 flex-col items-center justify-center text-center'>
       <div className='bg-muted mb-3 rounded-full p-4'>
         <IconGauge className='text-muted-foreground size-5' />
       </div>
-      <p className='text-sm font-medium'>{t('pages.products.noMetersYet')}</p>
-      <button
-        type='button'
-        onClick={onCreate}
-        className='text-primary mt-1 text-sm hover:underline'
-      >
-        {t('pages.products.createFirstMeter')}
-      </button>
+      <p className='text-sm font-medium'>
+        {archived ? t('pages.products.noArchivedMeters') : t('pages.products.noMetersYet')}
+      </p>
+      {!archived && (
+        <button
+          type='button'
+          onClick={onCreate}
+          className='text-primary mt-1 text-sm hover:underline'
+        >
+          {t('pages.products.createFirstMeter')}
+        </button>
+      )}
     </div>
   );
 }

@@ -7,10 +7,10 @@ export async function getMeters(view: 'active' | 'archived' = 'active'): Promise
 }
 
 export async function updateMeter(id: string, payload: MeterMutationPayload) {
-  const response = await fetch(`/api/meters/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
+  const response = await fetch('/api/meters', {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({ ...payload, id })
   });
   if (!response.ok) throw new Error(`Could not update meter (HTTP ${response.status})`);
   return response.json();
@@ -21,8 +21,10 @@ export async function archiveMeter(id: string) {
   if (!response.ok) throw new Error(`Could not archive meter (HTTP ${response.status})`);
 }
 
-export async function restoreMeter(id: string) {
-  const response = await fetch(`/api/meters/${encodeURIComponent(id)}/restore`, { method: 'POST' });
+export async function unarchiveMeter(id: string) {
+  const response = await fetch(`/api/meters/${encodeURIComponent(id)}/unarchive`, {
+    method: 'POST'
+  });
   if (!response.ok) throw new Error(`Could not restore meter (HTTP ${response.status})`);
 }
 

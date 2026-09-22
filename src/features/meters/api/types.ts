@@ -41,6 +41,7 @@ export type Meter = {
     key?: string;
   };
   filter?: MeterFilter;
+  filter_enabled?: boolean;
   status: 'active' | 'archived';
   created_at: string;
   updated_at: string;
@@ -52,6 +53,7 @@ export type MetersResponse = {
 };
 
 export type MeterMutationPayload = {
+  id?: string;
   name: string;
   description?: string;
   event_name: string;

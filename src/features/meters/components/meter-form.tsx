@@ -59,11 +59,13 @@ function labelFor(t: (key: string) => string, key: string) {
 export default function MeterForm({
   onCreated,
   onCancel,
-  initialMeter
+  initialMeter,
+  hidePayloadExample = false
 }: {
   onCreated?: (meter: Awaited<ReturnType<typeof createMeter>>) => void;
   onCancel?: () => void;
   initialMeter?: Meter | null;
+  hidePayloadExample?: boolean;
 } = {}) {
   const { t } = useI18n();
   const router = useRouter();
@@ -75,7 +77,9 @@ export default function MeterForm({
   );
   const [aggregationKey, setAggregationKey] = useState(initialMeter?.aggregation.key ?? '');
   const [measurementUnit, setMeasurementUnit] = useState(initialMeter?.measurement_unit ?? '');
-  const [filterEnabled, setFilterEnabled] = useState(Boolean(initialMeter?.filter));
+  const [filterEnabled, setFilterEnabled] = useState(
+    initialMeter?.filter_enabled ?? Boolean(initialMeter?.filter)
+  );
   const [filterConjunction, setFilterConjunction] = useState<'and' | 'or'>(
     initialMeter?.filter?.conjunction ?? 'and'
   );
@@ -197,15 +201,20 @@ export default function MeterForm({
         router.push('/dashboard/product');
       }
     } catch {
-      setError(t('pages.products.meterCreateError'));
-      toast.error(t('pages.products.meterCreateError'));
+      const errorMessage = initialMeter
+        ? t('pages.products.meterUpdateError')
+        : t('pages.products.meterCreateError');
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className='grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]'>
+    <div
+      className={`grid w-full gap-6 ${hidePayloadExample ? '' : 'lg:grid-cols-[minmax(0,1fr)_24rem]'}`}
+    >
       <Card>
         <CardHeader>
           <CardTitle>{t('pages.products.meterName')}</CardTitle>
@@ -337,16 +346,18 @@ export default function MeterForm({
           </div>
         </CardContent>
       </Card>
-      <Card className='h-fit lg:sticky lg:top-24'>
-        <CardHeader>
-          <CardTitle>{t('pages.products.eventPayloadExample')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <pre className='bg-muted max-h-[34rem] overflow-auto rounded-lg border p-4 text-xs leading-5'>
-            {payloadPreview}
-          </pre>
-        </CardContent>
-      </Card>
+      {!hidePayloadExample && (
+        <Card className='h-fit lg:sticky lg:top-24'>
+          <CardHeader>
+            <CardTitle>{t('pages.products.eventPayloadExample')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <pre className='bg-muted max-h-[34rem] overflow-auto rounded-lg border p-4 text-xs leading-5'>
+              {payloadPreview}
+            </pre>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

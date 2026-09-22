@@ -6,6 +6,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const response = await internalApiRequest(`/meters/${encodeURIComponent(id)}/restore`, {
     method: 'POST'
   });
+  if (response.status === 204) return new NextResponse(null, { status: 204 });
   return new NextResponse(await response.text(), {
     status: response.status,
     headers: { 'content-type': 'application/json' }
