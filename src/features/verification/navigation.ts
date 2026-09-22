@@ -21,6 +21,6 @@ export function shouldShowVerificationNavigation(
 
   return requiredVerificationTypes[businessType].some((type) => {
     const status = statusesByType.get(type);
-    return status !== 'approved' && status !== 'disabled';
+    return status !== 'approved';
   });
 }

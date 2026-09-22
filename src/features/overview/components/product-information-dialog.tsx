@@ -161,14 +161,12 @@ export function ProductInformationDialog({
     startSaving(async () => {
       const result = await saveProductInformationDraft(draft);
       if (!result.success) {
-        toast.error(t(`verification.productForm.toast.${result.error}`), {
-          position: 'bottom-right'
-        });
+        toast.error(t(`verification.productForm.toast.${result.error}`));
         return;
       }
       setDraft(normalizeDraft(result.draft));
       setDraftSavedAt(result.savedAt);
-      toast.success(t('verification.productForm.toast.draftSaved'), { position: 'bottom-right' });
+      toast.success(t('verification.productForm.toast.draftSaved'));
     });
   };
 
@@ -179,9 +177,7 @@ export function ProductInformationDialog({
       const result = await clearProductInformationDraft();
 
       if (!result.success) {
-        toast.error(t(`verification.productForm.toast.${result.error}`), {
-          position: 'bottom-right'
-        });
+        toast.error(t(`verification.productForm.toast.${result.error}`));
         return;
       }
 
@@ -189,7 +185,7 @@ export function ProductInformationDialog({
       setDraftSavedAt(null);
       setPolicyAccepted(false);
       setErrors({});
-      toast.success(t('verification.productForm.toast.draftCleared'), { position: 'bottom-right' });
+      toast.success(t('verification.productForm.toast.draftCleared'));
     });
   };
 
@@ -227,16 +223,14 @@ export function ProductInformationDialog({
       const result = await submitProductInformation(draft, policyAccepted);
 
       if (!result.success) {
-        toast.error(t(`verification.productForm.toast.${result.error}`), {
-          position: 'bottom-right'
-        });
+        toast.error(t(`verification.productForm.toast.${result.error}`));
         return;
       }
 
       setOpen(false);
       setDraftSavedAt(null);
       onSubmitted?.();
-      toast.success(t('verification.productForm.toast.submitted'), { position: 'bottom-right' });
+      toast.success(t('verification.productForm.toast.submitted'));
     });
   };
 

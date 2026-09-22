@@ -165,9 +165,9 @@ export function IdentityVerificationDialog({
         setDocument(null);
         setIsPreviewOpen(false);
         onSubmitted?.();
-        toast.success(t('verification.identityForm.toast.submitted'), { position: 'bottom-right' });
+        toast.success(t('verification.identityForm.toast.submitted'));
       } catch {
-        toast.error(t('verification.identityForm.toast.failed'), { position: 'bottom-right' });
+        toast.error(t('verification.identityForm.toast.failed'));
       }
     });
   };

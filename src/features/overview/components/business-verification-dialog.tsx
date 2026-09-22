@@ -130,7 +130,7 @@ export function BusinessVerificationDialog({
       }
       setOpen(false);
       onSubmitted?.();
-      toast.success(t('verification.businessForm.toast.submitted'), { position: 'bottom-right' });
+      toast.success(t('verification.businessForm.toast.submitted'));
     });
   };
   const updateDirector = (index: number, value: Partial<Director>) =>

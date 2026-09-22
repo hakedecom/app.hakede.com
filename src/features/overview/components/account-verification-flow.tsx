@@ -93,8 +93,8 @@ export function AccountVerificationFlow({
         ? ['productInformation', 'identityVerification', 'businessVerification', 'bankVerification']
         : ['productInformation', 'identityVerification', 'bankVerification'];
 
-    return requiredSteps.filter((stepKey) => verificationStatuses[stepKey] !== 'disabled');
-  }, [savedBusinessType, verificationStatuses]);
+    return requiredSteps;
+  }, [savedBusinessType]);
 
   const completedSteps = verificationSteps.filter(
     (stepKey) => verificationStatuses[stepKey] === 'approved'
@@ -123,9 +123,7 @@ export function AccountVerificationFlow({
       setSavedBusinessType(result.businessType);
       setDraftBusinessType(result.businessType);
       setIsEditingType(false);
-      toast.success(t('verification.toast.businessTypeUpdated'), {
-        position: 'bottom-right'
-      });
+      toast.success(t('verification.toast.businessTypeUpdated'));
     });
   };
 
@@ -165,7 +163,9 @@ export function AccountVerificationFlow({
               variant='outline'
               className='h-8 rounded-lg px-3.5 text-sm'
               nativeButton={false}
-              render={<a href='mailto:support@website.com' />}
+              render={
+                <a href='mailto:support@website.com' aria-label={t('common.contactSupport')} />
+              }
             >
               {t('common.contactSupport')}
             </Button>
@@ -432,7 +432,7 @@ function VerificationStatusBadge({
   reviewNote: string | null;
 }) {
   const { t } = useI18n();
-  if (!status || status === 'draft') return null;
+  if (!status || status === 'draft' || status === 'disabled') return null;
   const styles =
     status === 'pending'
       ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100'

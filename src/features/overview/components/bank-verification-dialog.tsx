@@ -172,14 +172,13 @@ export function BankVerificationDialog({
             ? t('verification.bankForm.toast.prerequisite')
             : result.error === 'invalid'
               ? `${t('verification.bankForm.toast.validation')}${validationDetails}`
-              : t('verification.bankForm.toast.failed'),
-          { position: 'bottom-right' }
+              : t('verification.bankForm.toast.failed')
         );
         return;
       }
       setOpen(false);
       onSubmitted?.();
-      toast.success(t('verification.bankForm.toast.submitted'), { position: 'bottom-right' });
+      toast.success(t('verification.bankForm.toast.submitted'));
     });
   };
 
