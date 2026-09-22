@@ -26,8 +26,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
             'border-emerald-200/70 bg-emerald-500/12 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-400/12 dark:text-emerald-100'
         }
       }}
-      position='top-center'
       {...props}
+      position='top-center'
     />
   );
 };

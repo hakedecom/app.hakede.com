@@ -211,7 +211,6 @@ export const en = {
       multiStepForm: 'Multi-Step Form',
       sheetDialog: 'Sheet & Dialog',
       advancedPatterns: 'Advanced Patterns',
-      reactQuery: 'React Query',
       icons: 'Icons',
       exclusive: 'Exclusive',
       profile: 'Profile',
@@ -238,7 +237,6 @@ export const en = {
     multiStep: 'Multi-Step Form',
     advanced: 'Advanced Form Patterns',
     sheetForm: 'Sheet & Dialog',
-    reactQuery: 'React Query',
     icons: 'Icons',
     exclusive: 'Exclusive',
     elements: 'Elements'
@@ -1050,6 +1048,7 @@ export const en = {
       filterMeters: 'Filter meters',
       metersLoadError: 'Could not load meters',
       noMetersYet: 'No measurements yet',
+      noArchivedMeters: 'No archived meters yet',
       createFirstMeter: 'Click + to create your first measurement',
       noMeterSelected: 'No measurement selected',
       selectMeterToViewUsage: 'Select a measurement to view usage-based billing',
@@ -1066,7 +1065,7 @@ export const en = {
       copyToLiveMode: 'Copy to live mode',
       archiveMeter: 'Archive',
       restoreMeter: 'Unarchive',
-      editMeter: 'Edit meter',
+      editMeter: 'Edit',
       meterId: 'Measurement ID',
       meterCopied: 'Meter copied',
       meterCopyError: 'Could not copy meter',
@@ -1074,6 +1073,13 @@ export const en = {
       meterRestored: 'Meter unarchived',
       meterStatusError: 'Could not update meter status',
       meterIdCopied: 'Measurement ID copied',
+      confirmAction: 'Confirm',
+      confirmCopyTitle: 'Copy meter',
+      confirmCopyDescription: "Are you sure you want to copy '{{name}}'?",
+      confirmArchiveTitle: 'Archive meter',
+      confirmArchiveDescription: "'{{name}}' will be archived. Do you want to continue?",
+      confirmRestoreTitle: 'Unarchive meter',
+      confirmRestoreDescription: "'{{name}}' will be unarchived. Do you want to continue?",
       meterActions: 'Meter actions',
       newMeterDescription: 'Add a new meter to your product catalog',
       meterName: 'Meter Name',
@@ -1131,6 +1137,7 @@ export const en = {
       boolean: 'Boolean',
       meterCreated: 'Meter created successfully',
       meterCreateError: 'Could not create meter',
+      meterUpdateError: 'Could not update meter',
       trialPeriod: 'Trial Period (Days)',
       trialPeriodPlaceholder: 'Select a Trial Period Days',
       trialDuration: 'Trial duration',
@@ -1509,11 +1516,6 @@ export const en = {
       sheetMetadataTitle: 'Dashboard: Sheet Form',
       sheetTitle: 'Sheet & Dialog Forms',
       sheetDescription: 'Form patterns inside sheets and dialogs with external submit buttons.'
-    },
-    reactQuery: {
-      metadataTitle: 'Dashboard: React Query',
-      title: 'React Query',
-      description: 'Server prefetch + client hydration + suspense query pattern.'
     }
   },
   infoSidebar: {

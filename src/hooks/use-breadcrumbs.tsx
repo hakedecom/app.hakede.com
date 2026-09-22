@@ -25,7 +25,6 @@ const routeTitleKeys: Record<string, string> = {
   'multi-step': 'breadcrumbs.multiStep',
   advanced: 'breadcrumbs.advanced',
   'sheet-form': 'breadcrumbs.sheetForm',
-  'react-query': 'breadcrumbs.reactQuery',
   elements: 'breadcrumbs.elements',
   icons: 'breadcrumbs.icons',
   exclusive: 'breadcrumbs.exclusive'

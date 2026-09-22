@@ -67,6 +67,16 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           shortcut: ['u', 'u'],
           isActive: false,
           items: []
+        },
+        {
+          title: t('nav.items.developer'),
+          url: '#',
+          icon: 'code',
+          isActive: true,
+          items: [
+            { title: t('nav.items.apiKeys'), url: '/developer/api-keys', icon: 'key' },
+            { title: t('nav.items.webhooks'), url: '/developer/webhooks', icon: 'code' }
+          ]
         }
       ]
     },
@@ -103,28 +113,11 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           ]
         },
         {
-          title: t('nav.items.reactQuery'),
-          url: '/dashboard/react-query',
-          icon: 'code',
-          isActive: false,
-          items: []
-        },
-        {
           title: t('nav.items.icons'),
           url: '/dashboard/elements/icons',
           icon: 'palette',
           isActive: false,
           items: []
-        },
-        {
-          title: t('nav.items.developer'),
-          url: '#',
-          icon: 'code',
-          isActive: true,
-          items: [
-            { title: t('nav.items.apiKeys'), url: '/developer/api-keys', icon: 'key' },
-            { title: t('nav.items.webhooks'), url: '/developer/webhooks', icon: 'code' }
-          ]
         }
       ]
     },

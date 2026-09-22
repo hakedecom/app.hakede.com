@@ -216,7 +216,6 @@ export const tr = {
       multiStepForm: 'Çok Adımlı Form',
       sheetDialog: 'Sheet ve Dialog',
       advancedPatterns: 'Gelişmiş Desenler',
-      reactQuery: 'React Query',
       icons: 'İkonlar',
       exclusive: 'Özel',
       profile: 'Profil',
@@ -243,7 +242,6 @@ export const tr = {
     multiStep: 'Çok Adımlı Form',
     advanced: 'Gelişmiş Form Desenleri',
     sheetForm: 'Sheet ve Dialog',
-    reactQuery: 'React Query',
     icons: 'İkonlar',
     exclusive: 'Özel',
     elements: 'Bileşenler'
@@ -1093,6 +1091,7 @@ export const tr = {
       filterMeters: 'Sayaçları filtrele',
       metersLoadError: 'Sayaçlar yüklenemedi',
       noMetersYet: 'Henüz ölçüm yok',
+      noArchivedMeters: 'Henüz arşivlenmiş sayaç yok',
       createFirstMeter: 'İlk ölçümünüzü oluşturmak için +’ya tıklayın',
       noMeterSelected: 'Ölçüm seçilmedi',
       selectMeterToViewUsage: 'Kullanıma dayalı faturalamayı görüntülemek için bir Ölçüm seçin',
@@ -1105,11 +1104,11 @@ export const tr = {
       archived: 'Archived',
       viewMeterDetails: 'Ayrıntıları görüntüle',
       copyMeter: 'Kopyala',
-      copyMeterId: 'Ölçüm Kimliğini Kopyala',
+      copyMeterId: 'Sayaç ID Kopyala',
       copyToLiveMode: 'Canlı moda kopyala',
       archiveMeter: 'Arşivle',
       restoreMeter: 'Arşivden çıkar',
-      editMeter: 'Sayacı düzenle',
+      editMeter: 'Düzenle',
       meterId: 'Ölçüm Kimliği',
       meterCopied: 'Sayaç kopyalandı',
       meterCopyError: 'Sayaç kopyalanamadı',
@@ -1117,6 +1116,14 @@ export const tr = {
       meterRestored: 'Sayaç arşivden çıkarıldı',
       meterStatusError: 'Sayaç durumu güncellenemedi',
       meterIdCopied: 'Ölçüm kimliği kopyalandı',
+      confirmAction: 'Onayla',
+      confirmCopyTitle: 'Sayacı kopyala',
+      confirmCopyDescription: "'{{name}}' sayacını kopyalamak istediğinizden emin misiniz?",
+      confirmArchiveTitle: 'Sayacı arşivle',
+      confirmArchiveDescription: "'{{name}}' sayacı arşivlenecek. Devam etmek istiyor musunuz?",
+      confirmRestoreTitle: 'Sayacı arşivden çıkar',
+      confirmRestoreDescription:
+        "'{{name}}' sayacı arşivden çıkarılacak. Devam etmek istiyor musunuz?",
       meterActions: 'Sayaç işlemleri',
       newMeterDescription: 'Ürün kataloğunuza yeni bir sayaç ekleyin',
       meterName: 'Sayaç Adı',
@@ -1174,6 +1181,7 @@ export const tr = {
       boolean: 'Boolean',
       meterCreated: 'Sayaç başarıyla oluşturuldu',
       meterCreateError: 'Sayaç oluşturulamadı',
+      meterUpdateError: 'Sayaç güncellenemedi',
       trialPeriod: 'Deneme Süresi (Gün)',
       trialPeriodPlaceholder: 'Deneme süresi gününü seçin',
       trialDuration: 'Deneme süresi',
@@ -1558,11 +1566,6 @@ export const tr = {
       sheetMetadataTitle: 'Panel: Sheet Form',
       sheetTitle: 'Sheet ve Dialog Formları',
       sheetDescription: 'Harici gönder butonları ile sheet ve dialog içindeki form desenleri.'
-    },
-    reactQuery: {
-      metadataTitle: 'Panel: React Query',
-      title: 'React Query',
-      description: 'Server prefetch + client hydration + suspense query deseni.'
     }
   },
   infoSidebar: {
