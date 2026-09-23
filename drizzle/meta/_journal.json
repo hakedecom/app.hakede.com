@@ -253,6 +253,41 @@
       "when": 1788941645031,
       "tag": "0035_hakede_commerce_core_openapi_aligned",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790149412513,
+      "tag": "0036_dodo_merchant_full_parity",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790149412514,
+      "tag": "0037_product_card_optional",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790149412515,
+      "tag": "0038_product_price_form_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1790149412516,
+      "tag": "0039_encrypt_bank_pii_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1790149412517,
+      "tag": "0040_finalize_bank_pii_encryption",
+      "breakpoints": true
     }
   ]
 }
