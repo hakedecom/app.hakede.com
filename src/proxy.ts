@@ -42,7 +42,32 @@ const clerkProxy = clerkMiddleware(async (_, req) => {
   return response;
 });
 
+function rejectCrossSiteMutation(request: NextRequest): NextResponse | null {
+  if (!request.nextUrl.pathname.startsWith('/api/')) return null;
+  if (request.nextUrl.pathname.startsWith('/api/webhooks/')) return null;
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return null;
+
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (fetchSite === 'cross-site') {
+    return NextResponse.json({ error: 'Cross-site request rejected.' }, { status: 403 });
+  }
+
+  const origin = request.headers.get('origin');
+  if (!origin) return null;
+
+  const allowedOrigins = new Set([
+    request.nextUrl.origin,
+    ...(process.env.NEXT_PUBLIC_APP_URL ? [new URL(process.env.NEXT_PUBLIC_APP_URL).origin] : [])
+  ]);
+  if (!allowedOrigins.has(origin)) {
+    return NextResponse.json({ error: 'Origin rejected.' }, { status: 403 });
+  }
+  return null;
+}
+
 export function proxy(request: NextRequest, event: NextFetchEvent) {
+  const csrfResponse = rejectCrossSiteMutation(request);
+  if (csrfResponse) return csrfResponse;
   return clerkProxy(request, event);
 }
 

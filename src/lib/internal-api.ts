@@ -3,7 +3,7 @@ import 'server-only';
 import { auth } from '@clerk/nextjs/server';
 
 function internalApiBaseUrl() {
-  const value = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_INTERNAL_API_URL;
+  const value = process.env.INTERNAL_API_URL;
   if (!value) throw new Error('INTERNAL_API_URL is not configured');
   return value.replace(/\/$/, '');
 }
