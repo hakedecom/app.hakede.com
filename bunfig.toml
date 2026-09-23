@@ -11,6 +11,8 @@
 # to `minimumReleaseAgeExcludes`, or run a one-off `bun add <pkg> --minimum-release-age 0`.
 [install]
 minimumReleaseAge = 604800 # 7 days, in seconds
+ignoreScripts = true
+frozenLockfile = true
 
 # Package names exempt from the cooldown above.
-minimumReleaseAgeExcludes = []
+minimumReleaseAgeExcludes = ["@babel/core", "baseline-browser-mapping", "brace-expansion", "browserslist", "fast-uri", "nanoid"]
