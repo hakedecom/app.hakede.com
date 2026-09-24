@@ -1,15 +1,9 @@
 import KBar from '@/components/kbar';
-import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
-import type { OrgSwitcherMembership } from '@/components/org-switcher';
 import { InfoSidebar } from '@/components/layout/info-sidebar';
 import { InfobarProvider } from '@/components/ui/infobar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { OnboardingGate } from '@/features/auth/components/onboarding-gate';
 import { getServerI18n } from '@/i18n/server';
-import { shouldShowVerificationNavigation } from '@/features/verification/navigation';
-import { getUserNotifications } from '@/features/notifications/server';
-import { getOrganizationMemberships } from '@/features/auth/server/organization-memberships';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
 import {
   ORIGINAL_PATH_HEADER,
@@ -24,10 +18,10 @@ import {
   parseDeviceGrant,
   revokeCurrentSession
 } from '@/features/security/server';
-import type { UserNotification } from '@/features/notifications/types';
-import { internalApiRequest } from '@/lib/internal-api';
 import { auth } from '@clerk/nextjs/server';
+import { DashboardHeader, DashboardOnboarding, DashboardSidebar } from './dashboard-data';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
 
@@ -39,66 +33,6 @@ export const metadata: Metadata = {
     follow: false
   }
 };
-
-function isExpectedUnauthorized(error: unknown) {
-  return (
-    error instanceof Error &&
-    (/HTTP (401|403)\b/.test(error.message) ||
-      /failed with (401|403)\b/i.test(error.message) ||
-      error.message === 'Unauthorized')
-  );
-}
-
-async function loadNotificationState(clerkUserId: string | null | undefined) {
-  if (!clerkUserId) {
-    return { notifications: [] as UserNotification[], unreadCount: 0 };
-  }
-
-  try {
-    return await getUserNotifications(clerkUserId, 5);
-  } catch (error) {
-    // Notifications must never block the rest of the dashboard.
-    if (!isExpectedUnauthorized(error)) {
-      console.error('Failed to load user notifications', error);
-    }
-    return { notifications: [] as UserNotification[], unreadCount: 0 };
-  }
-}
-
-async function loadVerificationNavigationState() {
-  try {
-    const response = await internalApiRequest('/dashboard/context');
-    if (!response.ok) return true;
-    const context = (await response.json()) as {
-      business?: { business_type?: string | null } | null;
-      verification_cases?: Array<{ type: string | null; status: string | null }>;
-    };
-
-    return shouldShowVerificationNavigation(
-      context.business?.business_type ?? null,
-      context.verification_cases ?? []
-    );
-  } catch (error) {
-    // Keep the verification entry available if this optional navigation read fails.
-    console.error('Failed to load verification navigation state', error);
-    return true;
-  }
-}
-
-async function loadOrganizationMemberships(
-  clerkUserId: string | null | undefined
-): Promise<OrgSwitcherMembership[]> {
-  if (!clerkUserId) return [];
-
-  try {
-    return await getOrganizationMemberships(clerkUserId);
-  } catch (error) {
-    if (!isExpectedUnauthorized(error)) {
-      console.error('Failed to fetch Clerk organization memberships', error);
-    }
-    return [];
-  }
-}
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [authObject, cookieStore, requestHeaders, { messages, t }] = await Promise.all([
@@ -157,16 +91,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect(`/2fa?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
   }
 
-  const [notificationState, showVerificationLink, organizationMemberships] = await Promise.all([
-    loadNotificationState(authObject.userId),
-    loadVerificationNavigationState(),
-    loadOrganizationMemberships(authObject.userId)
-  ]);
-  // Clerk's active organization is authoritative immediately after onboarding.
-  // The membership list is still needed for the switcher, but must not reopen
-  // onboarding while a newly-created membership is propagating through Clerk.
-  const shouldRequireOnboarding = !authObject.orgId && organizationMemberships.length === 0;
-
   return (
     <KBar messages={messages}>
       {sessionGuardEnabled ? <DeviceGrantRefresher /> : null}
@@ -177,23 +101,47 @@ export default async function DashboardLayout({ children }: { children: React.Re
         >
           {t('meta.skipToContent')}
         </a>
-        <AppSidebar
-          organizationMemberships={organizationMemberships}
-          currentOrgId={authObject.orgId ?? null}
-          showVerificationLink={showVerificationLink}
-        />
-        <SidebarInset id='main-content' tabIndex={-1} className='scroll-mt-16'>
-          <Header
-            initialNotifications={notificationState.notifications}
-            initialUnreadCount={notificationState.unreadCount}
+        <Suspense fallback={<DashboardSidebarFallback />}>
+          <DashboardSidebar
+            clerkUserId={authObject.userId}
+            currentOrgId={authObject.orgId ?? null}
           />
+        </Suspense>
+        <SidebarInset id='main-content' tabIndex={-1} className='scroll-mt-16'>
+          <Suspense fallback={<HeaderFallback />}>
+            <DashboardHeader clerkUserId={authObject.userId} />
+          </Suspense>
           <InfobarProvider defaultOpen={false}>
-            {shouldRequireOnboarding ? <OnboardingGate forceOpen /> : null}
+            <Suspense fallback={null}>
+              <DashboardOnboarding
+                clerkUserId={authObject.userId}
+                currentOrgId={authObject.orgId ?? null}
+              />
+            </Suspense>
             {children}
             <InfoSidebar side='right' />
           </InfobarProvider>
         </SidebarInset>
       </SidebarProvider>
     </KBar>
+  );
+}
+
+function HeaderFallback() {
+  return <Header initialNotifications={[]} initialUnreadCount={0} />;
+}
+
+function DashboardSidebarFallback() {
+  return (
+    <div className='bg-sidebar text-sidebar-foreground hidden h-svh w-[--sidebar-width] flex-col md:flex'>
+      <div className='p-4'>
+        <div className='bg-sidebar-accent h-10 animate-pulse rounded-lg' />
+      </div>
+      <div className='space-y-3 p-4'>
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className='bg-sidebar-accent h-8 animate-pulse rounded-md' />
+        ))}
+      </div>
+    </div>
   );
 }
