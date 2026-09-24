@@ -6,14 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
 import { toast } from 'sonner';
+import APIKeysPageSkeleton from './api-keys-page-skeleton';
 import {
   createAPIKey,
   getAPIKeys,
   revokeAPIKey,
   type APIKey,
+  type APIKeyEnvironment,
   type CreatedAPIKey
 } from '../api-keys';
 
@@ -30,6 +39,7 @@ export default function APIKeysPage() {
   const { locale, t } = useI18n();
   const [keys, setKeys] = useState<APIKey[]>([]);
   const [loading, setLoading] = useState(true);
+  const [environment, setEnvironment] = useState<APIKeyEnvironment>('live');
   const [name, setName] = useState('');
   const [writeEnabled, setWriteEnabled] = useState(true);
   const [open, setOpen] = useState(false);
@@ -56,11 +66,12 @@ export default function APIKeysPage() {
   };
 
   useEffect(() => {
-    void getAPIKeys()
+    setLoading(true);
+    void getAPIKeys(environment)
       .then(setKeys)
       .catch((value: unknown) => setError(value instanceof Error ? value.message : 'Error'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [environment]);
   const sortedKeys = useMemo(
     () =>
       [...keys].sort((a, b) => {
@@ -83,7 +94,7 @@ export default function APIKeysPage() {
     if (!name.trim()) return;
     setPending(true);
     try {
-      const result = await createAPIKey({ name: name.trim(), writeEnabled });
+      const result = await createAPIKey({ name: name.trim(), environment, writeEnabled });
       setCreated(result);
       setOpen(false);
       setName('');
@@ -91,6 +102,7 @@ export default function APIKeysPage() {
         {
           id: result.publicId,
           name: result.name,
+          environment: result.environment,
           writeEnabled: result.writeEnabled,
           createdAt: new Date().toISOString()
         },
@@ -126,15 +138,7 @@ export default function APIKeysPage() {
     year: '2-digit'
   };
   if (loading) {
-    return (
-      <div
-        className='fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-white'
-        role='status'
-        aria-label='Loading'
-      >
-        <Icons.spinner className='text-muted-foreground size-8 animate-spin' />
-      </div>
-    );
+    return <APIKeysPageSkeleton />;
   }
   return (
     <PageContainer
@@ -142,10 +146,24 @@ export default function APIKeysPage() {
       pageDescription={t('pages.developer.apiKeys.description')}
       contentClassName='mx-auto w-full max-w-[1280px]'
     >
-      <div className='relative flex justify-between gap-2'>
-        <Button variant='outline' onClick={() => setColumnsOpen((current) => !current)}>
-          {t('pages.developer.apiKeys.editColumns')}
-        </Button>
+      <div className='relative flex flex-wrap justify-between gap-2'>
+        <div className='flex flex-wrap gap-2'>
+          <Select
+            value={environment}
+            onValueChange={(value) => setEnvironment(value as APIKeyEnvironment)}
+          >
+            <SelectTrigger className='w-32' aria-label={t('pages.developer.apiKeys.environment')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='live'>{t('pages.developer.apiKeys.live')}</SelectItem>
+              <SelectItem value='test'>{t('pages.developer.apiKeys.test')}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant='outline' onClick={() => setColumnsOpen((current) => !current)}>
+            {t('pages.developer.apiKeys.editColumns')}
+          </Button>
+        </div>
         <Button onClick={() => setOpen(true)}>{t('pages.developer.apiKeys.add')}</Button>
         {columnsOpen && (
           <div className='bg-popover absolute top-full left-0 z-10 mt-2 w-56 rounded-md border p-2 shadow-md'>

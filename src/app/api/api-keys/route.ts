@@ -1,8 +1,11 @@
 import { internalApiRequest } from '@/lib/internal-api';
 import { NextResponse } from 'next/server';
 
-export async function GET() {
-  const response = await internalApiRequest('/api-keys');
+export async function GET(request: Request) {
+  const environment = new URL(request.url).searchParams.get('environment') ?? 'live';
+  const response = await internalApiRequest(
+    `/api-keys?environment=${encodeURIComponent(environment)}`
+  );
   return new NextResponse(await response.text(), {
     status: response.status,
     headers: { 'content-type': 'application/json' }
