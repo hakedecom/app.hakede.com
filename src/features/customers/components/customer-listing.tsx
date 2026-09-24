@@ -4,10 +4,10 @@ import { customerKeys } from '../api/queries';
 import { getCustomersServer } from '../api/server-service';
 import { CustomersTable } from './customers-table';
 
-export default function CustomerListingPage() {
+export default async function CustomerListingPage() {
   const filters = { page: 1, limit: 10 };
   const queryClient = getQueryClient();
-  void queryClient.prefetchQuery({
+  await queryClient.prefetchQuery({
     queryKey: customerKeys.list(filters),
     queryFn: () => getCustomersServer(filters)
   });
