@@ -23,6 +23,7 @@ import { useAppForm } from '@/lib/form';
 import { createProductMutation, updateProductMutation } from '../api/mutations';
 import { productSchema, type MeterConfig, type ProductFormValues } from '../schemas/product';
 import type { Product, ProductMutationPayload } from '../api/types';
+import ProductCreditsSection, { type ProductCreditDraft } from './product-credits-section';
 import { CountryFlag } from '@/components/country-flag';
 import {
   Select,
@@ -2741,6 +2742,9 @@ export default function ProductForm({
       : (initialData?.country_prices ?? []).map((item) => ({ ...item }))
   );
   const [pppAvailable, setPppAvailable] = useState(false);
+  const [productCredits, setProductCredits] = useState<ProductCreditDraft[]>(
+    () => initialData?.credit_entitlements ?? []
+  );
   const [localizedPricingMode, setLocalizedPricingMode] = useState<'by_country' | 'by_currency'>(
     initialData?.pricing_mode ?? 'by_country'
   );
@@ -2905,6 +2909,7 @@ export default function ProductForm({
                 units_per_credit: config.unitsPerCredit
               }))
             : [],
+        credit_entitlements: productCredits,
         country_prices:
           localizedPricingMode === 'by_country'
             ? countryOverrides.filter(
@@ -3193,6 +3198,10 @@ export default function ProductForm({
             />
           </CardContent>
         </Card>
+        <ProductCreditsSection
+          initialCredits={initialData?.credit_entitlements}
+          onChange={setProductCredits}
+        />
         <Card>
           <CardHeader>
             <CardTitle>{t('pages.products.entitlementsTitle')}</CardTitle>

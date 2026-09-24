@@ -34,6 +34,7 @@ export interface Product {
     price_per_unit: number;
     units_per_credit: number;
   }>;
+  credit_entitlements?: ProductCreditEntitlement[];
   org_id?: string;
   organization_id?: string;
   image_url?: string;
@@ -98,9 +99,34 @@ export type ProductMutationPayload = {
     price_per_unit: number;
     units_per_credit: number;
   }>;
+  credit_entitlements?: ProductCreditEntitlement[];
   country_prices?: Array<{ country: string; currency: string; amount: number }>;
   currency_prices?: Array<{ currency: string; amount: number }>;
   image_data?: string;
   image_content_type?: string;
   remove_image?: boolean;
+};
+
+export type ProductCreditEntitlement = {
+  credit_entitlement_id: string;
+  credit_name?: string;
+  unit_name?: string;
+  type?: 'custom' | 'fiat';
+  credits_amount: number;
+  currency?: string | null;
+  expires_after_days?: number | null;
+  rollover_enabled?: boolean;
+  max_rollover_count?: number | null;
+  overage_enabled?: boolean;
+  overage_behavior?: string | null;
+  proration_behavior?: string | null;
+  low_balance_threshold_percent?: number | null;
+  trial_credits_expire_after_trial?: boolean;
+  metadata?: Record<string, string>;
+  overage_limit?: number | null;
+  price_per_unit?: number | null;
+  rollover_percentage?: number | null;
+  rollover_timeframe_count?: number | null;
+  rollover_timeframe_interval?: string | null;
+  trial_credits?: number | null;
 };

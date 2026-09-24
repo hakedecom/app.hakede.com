@@ -41,6 +41,36 @@ const meterConfigSchema = z
   })
   .strict();
 
+const productCreditEntitlementSchema = z
+  .object({
+    credit_entitlement_id: z.string().trim().min(1).max(255),
+    credit_name: z.string().max(255).optional(),
+    unit_name: z.string().max(255).optional(),
+    type: z.enum(['custom', 'fiat']).optional(),
+    credits_amount: z.number().finite().positive().max(1_000_000_000),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable()
+      .optional(),
+    expires_after_days: z.number().int().min(0).max(36500).nullable().optional(),
+    rollover_enabled: z.boolean().optional(),
+    max_rollover_count: z.number().int().min(0).nullable().optional(),
+    overage_enabled: z.boolean().optional(),
+    overage_behavior: z.string().max(64).nullable().optional(),
+    proration_behavior: z.string().max(64).nullable().optional(),
+    low_balance_threshold_percent: z.number().int().min(0).max(100).nullable().optional(),
+    trial_credits_expire_after_trial: z.boolean().optional(),
+    metadata: z.record(z.string().max(100), z.string().max(1000)).optional(),
+    overage_limit: z.number().finite().min(0).nullable().optional(),
+    price_per_unit: z.number().finite().min(0).nullable().optional(),
+    rollover_percentage: z.number().int().min(0).max(100).nullable().optional(),
+    rollover_timeframe_count: z.number().int().min(0).nullable().optional(),
+    rollover_timeframe_interval: z.string().max(32).nullable().optional(),
+    trial_credits: z.number().finite().min(0).nullable().optional()
+  })
+  .strict();
+
 export const productMutationApiSchema = z
   .object({
     name: z.string().trim().min(1).max(255),
@@ -52,6 +82,7 @@ export const productMutationApiSchema = z
     addon_ids: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
     meter_ids: z.array(z.string().trim().min(1).max(255)).max(50).optional(),
     meter_configs: z.array(meterConfigSchema).max(50).optional(),
+    credit_entitlements: z.array(productCreditEntitlementSchema).max(5).optional(),
     country_prices: z.array(countryPriceSchema).max(250).optional(),
     currency_prices: z.array(localizedPriceSchema).max(250).optional(),
     image_data: z.string().max(5_000_000).optional(),
