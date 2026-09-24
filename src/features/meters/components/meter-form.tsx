@@ -19,6 +19,8 @@ type Condition = MeterFormValues['groups'][number]['clauses'][number];
 type Group = MeterFormValues['groups'][number];
 
 const aggregationTypes: MeterAggregationType[] = ['count', 'sum', 'max', 'last'];
+const maxFilterGroups = 10;
+const maxConditionsPerGroup = 10;
 const operators: MeterOperator[] = [
   'equals',
   'not_equals',
@@ -165,9 +167,24 @@ export default function MeterForm({
       return;
     }
 
+    if (filterEnabled && groups.length > maxFilterGroups) {
+      setError(t('pages.products.meterMaxFilterGroups'));
+      return;
+    }
+    if (filterEnabled && groups.some((group) => group.clauses.length > maxConditionsPerGroup)) {
+      setError(t('pages.products.meterMaxConditionsPerGroup'));
+      return;
+    }
+
     const parsed = meterSchema.safeParse(values);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? t('pages.products.meterCreateError'));
+      const issue = parsed.error.issues[0];
+      const isFilterPropertyError = issue?.path.at(-1) === 'key';
+      const validationMessage = isFilterPropertyError
+        ? t('pages.products.filterPropertyRequired')
+        : (issue?.message ?? t('pages.products.meterCreateError'));
+      if (isFilterPropertyError) toast.error(validationMessage);
+      else setError(validationMessage);
       return;
     }
 
@@ -213,13 +230,13 @@ export default function MeterForm({
 
   return (
     <div
-      className={`grid w-full gap-6 ${hidePayloadExample ? '' : 'lg:grid-cols-[minmax(0,1fr)_24rem]'}`}
+      className={`grid w-full items-start gap-6 ${hidePayloadExample ? '' : 'lg:grid-cols-[minmax(0,1fr)_24rem]'}`}
     >
       <Card>
         <CardHeader>
           <CardTitle>{t('pages.products.meterName')}</CardTitle>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='space-y-6 pb-10'>
           <FormField
             label={t('pages.products.meterName')}
             hint={t('pages.products.meterNameHint')}
@@ -313,7 +330,7 @@ export default function MeterForm({
               placeholder={t('pages.products.measurementUnitPlaceholder')}
             />
           </FormField>
-          <div className='space-y-3 border-t pt-5'>
+          <div className='mt-4 space-y-3 border-t pt-7'>
             <div className='flex items-center justify-between gap-4'>
               <div>
                 <p className='text-sm font-medium'>{t('pages.products.enableEventFiltering')}</p>
@@ -336,28 +353,30 @@ export default function MeterForm({
             )}
           </div>
           {error && <p className='text-destructive text-sm'>{error}</p>}
-          <div className='flex justify-end gap-2'>
-            <Button type='button' variant='outline' onClick={onCancel ?? (() => router.back())}>
-              {t('common.cancel')}
-            </Button>
-            <LoadingButton type='button' loading={saving} onClick={() => void submit()}>
-              {t('pages.products.createNewMeter')}
-            </LoadingButton>
-          </div>
         </CardContent>
       </Card>
       {!hidePayloadExample && (
-        <Card className='h-fit lg:sticky lg:top-24'>
-          <CardHeader>
-            <CardTitle>{t('pages.products.eventPayloadExample')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <pre className='bg-muted max-h-[34rem] overflow-auto rounded-lg border p-4 text-xs leading-5'>
-              {payloadPreview}
-            </pre>
-          </CardContent>
-        </Card>
+        <div className='space-y-4 lg:sticky lg:top-6 lg:self-start'>
+          <Card className='h-fit'>
+            <CardHeader>
+              <CardTitle>{t('pages.products.eventPayloadExample')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <pre className='bg-muted max-h-[34rem] overflow-auto rounded-lg border p-4 text-xs leading-5'>
+                {payloadPreview}
+              </pre>
+            </CardContent>
+          </Card>
+        </div>
       )}
+      <div className='flex justify-between gap-2 lg:col-start-1'>
+        <Button type='button' variant='outline' onClick={onCancel ?? (() => router.back())}>
+          {t('common.cancel')}
+        </Button>
+        <LoadingButton type='button' loading={saving} onClick={() => void submit()}>
+          {t('pages.products.createNewMeter')}
+        </LoadingButton>
+      </div>
     </div>
   );
 }
@@ -467,9 +486,10 @@ function FilterEditor({
           {group.clauses.map((condition, conditionIndex) => (
             <div
               key={conditionIndex}
-              className='grid gap-2 md:grid-cols-[1.2fr_1fr_0.8fr_1.2fr_auto]'
+              className='grid gap-2 md:grid-cols-[repeat(4,minmax(0,1fr))_auto]'
             >
               <Input
+                className='h-10 min-w-0 w-full'
                 value={condition.key}
                 onChange={(event) =>
                   updateCondition(groupIndex, conditionIndex, (current) => ({
@@ -480,7 +500,7 @@ function FilterEditor({
                 placeholder={t('pages.products.propertyKey')}
               />
               <select
-                className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
                 value={condition.operator}
                 onChange={(event) =>
                   updateCondition(groupIndex, conditionIndex, (current) => ({
@@ -496,7 +516,7 @@ function FilterEditor({
                 ))}
               </select>
               <select
-                className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
                 value={condition.value_type}
                 onChange={(event) =>
                   updateCondition(groupIndex, conditionIndex, (current) => ({
@@ -517,7 +537,7 @@ function FilterEditor({
               </select>
               {condition.value_type === 'boolean' ? (
                 <select
-                  className='border-input bg-background h-10 rounded-md border px-2 text-sm'
+                  className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
                   value={String(condition.value)}
                   onChange={(event) =>
                     updateCondition(groupIndex, conditionIndex, (current) => ({
@@ -531,6 +551,7 @@ function FilterEditor({
                 </select>
               ) : (
                 <Input
+                  className='h-10 min-w-0 w-full'
                   type={condition.value_type === 'number' ? 'number' : 'text'}
                   value={condition.value as string | number}
                   onChange={(event) =>
@@ -564,6 +585,7 @@ function FilterEditor({
             type='button'
             variant='secondary'
             size='sm'
+            disabled={group.clauses.length >= maxConditionsPerGroup}
             onClick={() =>
               updateGroup(groupIndex, (current) => ({
                 ...current,
@@ -579,6 +601,7 @@ function FilterEditor({
         type='button'
         variant='secondary'
         size='sm'
+        disabled={groups.length >= maxFilterGroups}
         onClick={() => setGroups((current) => [...current, newGroup()])}
       >
         + {t('pages.products.addGroup')}

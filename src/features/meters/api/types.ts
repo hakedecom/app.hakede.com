@@ -52,6 +52,48 @@ export type MetersResponse = {
   total: number;
 };
 
+export type MeterEvent = {
+  eventId: string;
+  eventName: string;
+  customerId: string;
+  timestamp: string;
+  ingestedAt: string;
+};
+
+export type MeterEventsResponse = {
+  items: MeterEvent[];
+  total: number;
+};
+
+export type MeterCustomer = {
+  customer_email: string;
+  customer_id: string;
+  subscription_id: string;
+  free_threshold: number;
+  currency: string;
+  price_per_unit: string;
+  last_submitted_event_timestamp: string;
+  total_price: string;
+  consumed_units: string;
+  chargeable_units: string;
+};
+
+export type MeterCustomersResponse = {
+  items: MeterCustomer[];
+  total: number;
+};
+
+export type MeterUsagePoint = {
+  date: string;
+  quantity: number;
+};
+
+export type MeterUsageResponse = {
+  items: MeterUsagePoint[];
+  total: number;
+  allTime: number;
+};
+
 export type MeterMutationPayload = {
   id?: string;
   name: string;

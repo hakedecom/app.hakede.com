@@ -24,7 +24,7 @@ const conditionSchema = z
 
 const groupSchema = z.object({
   conjunction: z.enum(['and', 'or']),
-  clauses: z.array(conditionSchema).max(100)
+  clauses: z.array(conditionSchema).max(10)
 });
 
 export const meterSchema = z
@@ -37,7 +37,7 @@ export const meterSchema = z
     measurementUnit: z.string().trim().min(1).max(64),
     filterEnabled: z.boolean(),
     filterConjunction: z.enum(['and', 'or']),
-    groups: z.array(groupSchema).max(50)
+    groups: z.array(groupSchema).max(10)
   })
   .superRefine((value, context) => {
     if (value.aggregationType !== 'count' && !value.aggregationKey) {
