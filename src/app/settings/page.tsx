@@ -1,6 +1,4 @@
-import AccountSettingsPage from '@/features/settings/components/account-settings-page';
-import { getLocalTotpGateState, getLocalTotpStatus } from '@/features/security/local-totp';
-import { getBusinessCheckoutSettings } from '@/features/settings/business-settings';
+import { getLocalTotpGateState } from '@/features/security/local-totp';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
 import {
   getDeviceGrantCookieName,
@@ -11,11 +9,12 @@ import {
   revokeCurrentSession
 } from '@/features/security/server';
 import { auth } from '@clerk/nextjs/server';
-import { internalApiRequest } from '@/lib/internal-api';
 import type { Metadata } from 'next';
 import { unstable_noStore as noStore } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
+import SettingsData from './settings-data';
 
 export const metadata: Metadata = {
   title: 'Hakede | Settings',
@@ -67,24 +66,26 @@ export default async function SettingsPage() {
     }
   }
 
-  const [meResponse, totpState, businessSettings] = await Promise.all([
-    internalApiRequest('/me'),
-    getLocalTotpStatus(authObject.userId),
-    getBusinessCheckoutSettings(authObject.orgId ?? null)
-  ]);
-
-  if (!meResponse.ok) throw new Error(`Could not load user profile (HTTP ${meResponse.status})`);
-  const me = (await meResponse.json()) as { phone_number?: string | null };
-
   return (
     <>
       {isSessionGuardEnabled() ? <DeviceGrantRefresher /> : null}
-      <AccountSettingsPage
-        initialPhoneNumber={me.phone_number ?? null}
-        localTotpEnabled={totpState.enabled}
-        businessSettings={businessSettings}
-        canManageBusiness={authObject.orgRole === 'org:admin'}
-      />
+      <Suspense fallback={<SettingsSkeleton />}>
+        <SettingsData
+          userId={authObject.userId}
+          organizationId={authObject.orgId ?? null}
+          canManageBusiness={authObject.orgRole === 'org:admin'}
+        />
+      </Suspense>
     </>
+  );
+}
+
+function SettingsSkeleton() {
+  return (
+    <div className='flex flex-1 flex-col gap-4 p-4 md:p-6'>
+      <div className='bg-muted h-9 w-56 animate-pulse rounded-md' />
+      <div className='bg-muted h-48 w-full animate-pulse rounded-xl' />
+      <div className='bg-muted h-48 w-full animate-pulse rounded-xl' />
+    </div>
   );
 }
