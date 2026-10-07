@@ -141,7 +141,6 @@ export async function disableLocalTotp(input: { token?: string; recoveryCode?: s
 
     const sideEffects = await Promise.allSettled([
       createSystemNotification({
-        userId: userId,
         title: t('settings.security.totp.disabledNoticeTitle'),
         body: t('settings.security.totp.disabledNoticeBody'),
         href: '/settings'

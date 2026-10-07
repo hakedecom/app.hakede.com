@@ -19,7 +19,7 @@ export async function markNotificationAsRead(notificationId: string) {
     const userId = await getCurrentUserId();
     if (!userId) return { success: false };
 
-    await markUserNotificationRead('', parsed.data);
+    await markUserNotificationRead(parsed.data);
     return { success: true };
   } catch (error) {
     console.error('Failed to mark notification as read', error);
@@ -32,7 +32,7 @@ export async function markAllNotificationsAsRead() {
     const userId = await getCurrentUserId();
     if (!userId) return { success: false };
 
-    await markAllUserNotificationsRead('');
+    await markAllUserNotificationsRead();
     return { success: true };
   } catch (error) {
     console.error('Failed to mark all notifications as read', error);

@@ -4,7 +4,8 @@ export type UserNotification = {
   body: string;
   href: string | null;
   isRead: boolean;
-  createdAt: Date;
+  // Internal API serializes timestamps as RFC3339 JSON strings.
+  createdAt: string;
   sendMail: boolean;
   sentMail: boolean;
 };

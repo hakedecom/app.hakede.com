@@ -18,7 +18,6 @@ export async function getUserNotifications(
 
 /** Server-only entry point for trusted system events and future mail workers. */
 export async function createSystemNotification(input: {
-  userId: string;
   title: string;
   body: string;
   href?: string;
@@ -37,14 +36,14 @@ export async function createSystemNotification(input: {
   return response.json();
 }
 
-export async function markUserNotificationRead(userId: string, notificationId: string) {
+export async function markUserNotificationRead(notificationId: string) {
   const response = await internalApiRequest(`/notifications/${notificationId}/read`, {
     method: 'PATCH'
   });
   if (!response.ok) throw new Error(`Could not update notification (HTTP ${response.status})`);
 }
 
-export async function markAllUserNotificationsRead(userId: string) {
+export async function markAllUserNotificationsRead() {
   const response = await internalApiRequest('/notifications/read-all', { method: 'POST' });
   if (!response.ok) throw new Error(`Could not update notifications (HTTP ${response.status})`);
 }
