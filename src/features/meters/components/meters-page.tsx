@@ -666,15 +666,17 @@ function MeterDetails({ meter }: { meter: Meter }) {
                       {customer.price_per_unit}
                     </td>
                     <td className='whitespace-nowrap p-3'>
-                      {new Date(customer.last_submitted_event_timestamp).toLocaleString(
-                        dateLocale,
-                        {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        }
-                      )}
+                      {customer.last_submitted_event_timestamp
+                        ? new Date(customer.last_submitted_event_timestamp).toLocaleString(
+                            dateLocale,
+                            {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            }
+                          )
+                        : '—'}
                     </td>
                     <td className='whitespace-nowrap p-3'>
                       {customer.currency === 'USD' ? '$' : `${customer.currency} `}

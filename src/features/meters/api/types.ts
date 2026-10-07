@@ -72,7 +72,7 @@ export type MeterCustomer = {
   free_threshold: number;
   currency: string;
   price_per_unit: string;
-  last_submitted_event_timestamp: string;
+  last_submitted_event_timestamp: string | null;
   total_price: string;
   consumed_units: string;
   chargeable_units: string;
