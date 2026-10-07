@@ -1,0 +1,117 @@
+import type {
+  Entitlement,
+  EntitlementFile,
+  EntitlementGrant,
+  EntitlementInput,
+  EntitlementGrantStatus,
+  StagedEntitlementFile
+} from './types';
+
+export type EntitlementsResponse = { items: Entitlement[]; total: number };
+export type EntitlementGrantsResponse = { items: EntitlementGrant[]; total: number };
+
+export async function getEntitlementGrants(
+  id: string,
+  options: { search?: string; status?: EntitlementGrantStatus | 'all' } = {}
+): Promise<EntitlementGrantsResponse> {
+  const params = new URLSearchParams({ limit: '100' });
+  if (options.search) params.set('search', options.search);
+  if (options.status && options.status !== 'all') params.set('status', options.status);
+  const response = await fetch(
+    `/api/entitlements/${encodeURIComponent(id)}/grants?${params.toString()}`,
+    { cache: 'no-store' }
+  );
+  if (!response.ok) throw new Error(`Could not load entitlement grants (HTTP ${response.status})`);
+  return response.json() as Promise<EntitlementGrantsResponse>;
+}
+
+export async function getEntitlements(): Promise<EntitlementsResponse> {
+  const response = await fetch('/api/entitlements', { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load entitlements (HTTP ${response.status})`);
+  return response.json() as Promise<EntitlementsResponse>;
+}
+
+export async function createEntitlement(data: EntitlementInput): Promise<Entitlement> {
+  const response = await fetch('/api/entitlements', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error(`Could not create entitlement (HTTP ${response.status})`);
+  return response.json() as Promise<Entitlement>;
+}
+
+export async function updateEntitlement(id: string, data: EntitlementInput): Promise<Entitlement> {
+  const response = await fetch(`/api/entitlements/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error(`Could not update entitlement (HTTP ${response.status})`);
+  return response.json() as Promise<Entitlement>;
+}
+
+export async function deleteEntitlement(id: string) {
+  const response = await fetch(`/api/entitlements/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error(`Could not delete entitlement (HTTP ${response.status})`);
+}
+
+export async function getEntitlement(id: string): Promise<Entitlement> {
+  const response = await fetch(`/api/entitlements/${encodeURIComponent(id)}`, {
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error(`Could not load entitlement (HTTP ${response.status})`);
+  return response.json() as Promise<Entitlement>;
+}
+
+export async function getEntitlementFiles(id: string): Promise<EntitlementFile[]> {
+  const response = await fetch(`/api/entitlements/${encodeURIComponent(id)}/files`, {
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error(`Could not load entitlement files (HTTP ${response.status})`);
+  return response.json() as Promise<EntitlementFile[]>;
+}
+
+export function getEntitlementFileDownloadUrl(entitlementId: string, fileId: string) {
+  return `/api/entitlements/${encodeURIComponent(entitlementId)}/files/${encodeURIComponent(fileId)}`;
+}
+
+export function uploadEntitlementFile(
+  file: File,
+  onProgress?: (progress: number) => void
+): Promise<StagedEntitlementFile> {
+  const formData = new FormData();
+  formData.set('file', file, file.name);
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', '/api/entitlements/files');
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    });
+    request.addEventListener('load', () => {
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error(`Could not upload entitlement file (HTTP ${request.status})`));
+        return;
+      }
+      try {
+        resolve(JSON.parse(request.responseText) as StagedEntitlementFile);
+      } catch {
+        reject(new Error('Could not read uploaded entitlement file response'));
+      }
+    });
+    request.addEventListener('error', () => reject(new Error('Could not upload entitlement file')));
+    request.addEventListener('abort', () =>
+      reject(new Error('Entitlement file upload was cancelled'))
+    );
+    request.send(formData);
+  });
+}
+
+export async function cleanupEntitlementFiles(files: StagedEntitlementFile[]) {
+  if (files.length === 0) return;
+  await fetch('/api/entitlements/files', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ files })
+  });
+}

@@ -48,6 +48,8 @@ const baseConfig: NextConfig = {
     )
   ],
   experimental: {
+    // The entitlement upload route accepts files up to 25 MiB plus multipart overhead.
+    proxyClientMaxBodySize: '30mb',
     serverActions: {
       allowedOrigins: serverActionAllowedOrigins
     }
