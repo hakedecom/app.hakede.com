@@ -175,6 +175,8 @@ export function CustomersTable() {
   const filters = {
     page: params.page,
     limit: normalizePageSize(params.perPage),
+    ...(params.name && { name: params.name }),
+    ...(params.email && { email: params.email }),
     ...(params.createdAtFrom && { createdAtFrom: params.createdAtFrom }),
     ...(params.createdAtTo && { createdAtTo: params.createdAtTo })
   };

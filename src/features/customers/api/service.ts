@@ -6,6 +6,8 @@ export async function getCustomers(filters: CustomerFilters): Promise<CustomersR
     page: String(filters.page),
     limit: String(normalizePageSize(filters.limit))
   });
+  if (filters.name) params.set('name', filters.name);
+  if (filters.email) params.set('email', filters.email);
   if (filters.createdAtFrom) params.set('created_at_gte', filters.createdAtFrom);
   if (filters.createdAtTo) params.set('created_at_lte', filters.createdAtTo);
   const response = await fetch(`/api/customers?${params.toString()}`);
