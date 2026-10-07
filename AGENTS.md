@@ -261,6 +261,20 @@ NEXT_PUBLIC_SENTRY_DISABLED="false"  # Set to "true" to disable in dev
 - shadcn/ui components use `cn()` utility for class merging
 - Server components by default, `'use client'` only when needed
 
+### Form UI References
+
+- For every new form field or form-related feature, use the existing visual language from these reference routes before creating new markup or styles:
+  - `/dashboard/forms/basic`
+  - `/dashboard/forms/sheet-form`
+  - `/dashboard/forms/advanced`
+- Reuse the shared form field components and their input, select, checkbox, label, spacing, validation, Sheet, and Dialog patterns. Do not invent a separate input style when an equivalent reference component exists.
+
+### Loading UI References
+
+- Whenever a view loads data for a table, card, list, detail panel, or other visible region, add a loading skeleton that matches the loaded UI's dimensions, spacing, borders, typography hierarchy, and responsive layout.
+- Skeletons must cover all visible data-owned regions, including headings, toolbars, filters, rows/cards, actions, and pagination where applicable. Avoid generic full-screen or table-only placeholders when the loaded view contains more structure.
+- Preserve existing empty and error states; show skeletons only while the relevant data is pending or being fetched.
+
 ---
 
 ## Theming System
