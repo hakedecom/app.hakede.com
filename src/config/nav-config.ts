@@ -61,6 +61,37 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           ]
         },
         {
+          title: t('nav.items.entitlements'),
+          url: '/dashboard/entitlements',
+          icon: 'puzzle',
+          isActive: false,
+          items: []
+        },
+        {
+          title: t('nav.items.sales'),
+          url: '#',
+          icon: 'sales',
+          isActive: false,
+          items: [
+            {
+              title: t('nav.items.subscriptions'),
+              url: '/dashboard/sales/subscriptions',
+              icon: 'billing'
+            },
+            {
+              title: t('nav.items.licenseKeys'),
+              url: '/dashboard/sales/license-keys',
+              icon: 'key'
+            },
+            { title: t('nav.items.discounts'), url: '/dashboard/sales/discounts', icon: 'billing' },
+            {
+              title: t('nav.items.milestones'),
+              url: '/dashboard/sales/milestones',
+              icon: 'trendingUp'
+            }
+          ]
+        },
+        {
           title: t('nav.items.customers'),
           url: '/customers',
           icon: 'teams',

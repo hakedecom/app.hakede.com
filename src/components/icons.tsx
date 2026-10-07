@@ -6,11 +6,13 @@ import {
   IconBell,
   IconBold,
   IconBox,
+  IconBrandDiscord,
   IconBrandGithub,
   IconBrandGoogle,
   IconBrandTwitter,
   IconBrightness,
   IconCalendar,
+  IconCash,
   IconCheck,
   IconChecks,
   IconChevronDown,
@@ -43,6 +45,8 @@ import {
   IconFileTypeDoc,
   IconFileTypeXls,
   IconFileZip,
+  IconFilter,
+  IconFlag,
   IconFolder,
   IconGripVertical,
   IconHelpCircle,
@@ -65,6 +69,7 @@ import {
   IconPaperclip,
   IconPhone,
   IconPhoto,
+  IconPuzzle,
   IconPizza,
   IconPlus,
   IconProps,
@@ -116,11 +121,13 @@ export const Icons = {
   info: IconInfoCircle,
   spinner: IconLoader2,
   search: IconSearch,
+  filter: IconFilter,
   settings: IconSettings,
   trash: IconTrash,
   copy: IconCopy,
   download: IconDownload,
   key: IconKey,
+  discord: IconBrandDiscord,
   qrCode: IconQrcode,
 
   // Navigation / Chevrons
@@ -169,6 +176,7 @@ export const Icons = {
   fileTypeDoc: IconFileTypeDoc,
   fileTypeXls: IconFileTypeXls,
   fileZip: IconFileZip,
+  flag: IconFlag,
   media: IconPhoto,
   music: IconMusic,
 
@@ -197,12 +205,14 @@ export const Icons = {
 
   // Commerce / Plans
   billing: IconCreditCard,
+  sales: IconCash,
   creditCard: IconCreditCard,
   product: IconBox,
   pro: IconCrown,
   exclusive: IconStar,
   sparkles: IconSparkles,
   badgeCheck: IconRosetteDiscountCheck,
+  puzzle: IconPuzzle,
   lock: IconLock,
 
   // Data / Charts
