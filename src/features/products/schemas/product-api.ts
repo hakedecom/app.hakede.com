@@ -4,7 +4,7 @@ const priceSchema = z
   .object({
     type: z.enum(['one_time', 'recurring', 'usage']),
     currency: z.string().regex(/^[A-Z]{3}$/, 'Currency must be a 3-letter ISO code'),
-    amount: z.number().int().min(0).max(100_000_000),
+    amount: z.number().int().min(1).max(100_000_000),
     discount_percent: z.number().min(0).max(100).optional(),
     tax_inclusive: z.boolean().optional(),
     purchasing_power_parity: z.boolean().optional(),

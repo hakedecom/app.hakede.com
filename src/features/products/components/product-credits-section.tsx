@@ -176,6 +176,21 @@ export default function ProductCreditsSection({
       return;
     }
 
+    if (!importDefaults && rollover) {
+      const timeframeCount = Number(rolloverTimeframeCount);
+      if (!Number.isInteger(timeframeCount) || timeframeCount < 1) {
+        toast.error(t('pages.products.creditValidationRollover'));
+        return;
+      }
+    }
+    if (!importDefaults && overage) {
+      const unitPrice = Number(pricePerUnit);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        toast.error(t('pages.products.creditValidationPrice'));
+        return;
+      }
+    }
+
     const existing: Partial<ProductCreditDraft> = editingCredit ?? {};
     const nextCredit: ProductCreditDraft = {
       ...existing,
@@ -588,10 +603,18 @@ export default function ProductCreditsSection({
                                             setRolloverTimeframe(event.target.value)
                                           }
                                         >
-                                          <option>{t('pages.products.creditDay')}</option>
-                                          <option>{t('pages.products.creditWeek')}</option>
-                                          <option>{t('pages.products.creditMonth')}</option>
-                                          <option>{t('pages.products.creditYear')}</option>
+                                          <option value='Day'>
+                                            {t('pages.products.creditDay')}
+                                          </option>
+                                          <option value='Week'>
+                                            {t('pages.products.creditWeek')}
+                                          </option>
+                                          <option value='Month'>
+                                            {t('pages.products.creditMonth')}
+                                          </option>
+                                          <option value='Year'>
+                                            {t('pages.products.creditYear')}
+                                          </option>
                                         </select>
                                       </div>
                                       <p className='text-muted-foreground text-xs'>
