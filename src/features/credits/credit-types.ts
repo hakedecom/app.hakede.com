@@ -26,7 +26,7 @@ export type CreditBalance = {
   customerEmail: string;
   balance: number;
   overage: number;
-  lastTransaction: string;
+  lastTransaction: string | null;
 };
 
 export function generateCreditEntityId(): string {

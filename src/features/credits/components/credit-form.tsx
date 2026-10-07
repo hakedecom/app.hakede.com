@@ -372,10 +372,10 @@ export default function CreditForm({
                     value={rolloverTimeframe}
                     onChange={(event) => setRolloverTimeframe(event.target.value)}
                   >
-                    <option>{t('pages.products.creditDay')}</option>
-                    <option>{t('pages.products.creditWeek')}</option>
-                    <option>{t('pages.products.creditMonth')}</option>
-                    <option>{t('pages.products.creditYear')}</option>
+                    <option value='Day'>{t('pages.products.creditDay')}</option>
+                    <option value='Week'>{t('pages.products.creditWeek')}</option>
+                    <option value='Month'>{t('pages.products.creditMonth')}</option>
+                    <option value='Year'>{t('pages.products.creditYear')}</option>
                   </select>
                 </div>
               </Field>

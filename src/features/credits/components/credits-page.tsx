@@ -460,7 +460,8 @@ function formatExpiry(expiry: string, t: (key: string) => string) {
   return `${t('pages.products.creditExpiresIn')} ${expiry}${t('pages.products.creditExpiryDaysSuffix')}`;
 }
 
-function formatCreditDateTime(value: string, locale: string) {
+function formatCreditDateTime(value: string | null, locale: string) {
+  if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
