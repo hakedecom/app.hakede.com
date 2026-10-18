@@ -443,7 +443,12 @@ export default function CollectionCreatePage({ title }: { title: string }) {
           groups: checkoutGroups.map((group) => ({
             name: group.name,
             product_ids: group.productIds
-          }))
+          })),
+          effective_at_on_upgrade: upgradeStart,
+          effective_at_on_downgrade: downgradeStart,
+          proration_billing_mode_on_upgrade: upgradeCharge,
+          proration_billing_mode_on_downgrade: downgradeCharge,
+          on_payment_failure: paymentFailure
         })
       });
       if (!response.ok) {
