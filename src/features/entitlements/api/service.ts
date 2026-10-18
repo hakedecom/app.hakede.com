@@ -47,7 +47,8 @@ export async function createEntitlement(data: EntitlementInput): Promise<Entitle
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
-  if (!response.ok) throw new Error(`Could not create entitlement (HTTP ${response.status})`);
+  if (!response.ok)
+    throw new Error(await entitlementErrorMessage(response, 'Could not create entitlement'));
   return response.json() as Promise<Entitlement>;
 }
 
@@ -57,8 +58,19 @@ export async function updateEntitlement(id: string, data: EntitlementInput): Pro
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
-  if (!response.ok) throw new Error(`Could not update entitlement (HTTP ${response.status})`);
+  if (!response.ok)
+    throw new Error(await entitlementErrorMessage(response, 'Could not update entitlement'));
   return response.json() as Promise<Entitlement>;
+}
+
+async function entitlementErrorMessage(response: Response, fallback: string) {
+  try {
+    const body = (await response.json()) as { error?: { message?: string } };
+    if (body.error?.message) return body.error.message;
+  } catch {
+    // Keep the generic message when the response is not JSON.
+  }
+  return `${fallback} (HTTP ${response.status})`;
 }
 
 export async function deleteEntitlement(id: string) {

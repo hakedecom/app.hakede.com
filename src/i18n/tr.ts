@@ -1289,6 +1289,11 @@ export const tr = {
       uploadInProgress: 'Yükleniyor',
       filesHint: 'En fazla 10 dosya · Dosya başına 500 MiB’a kadar',
       externalLink: 'Harici indirme bağlantısı',
+      externalLinkHint:
+        'İsteğe bağlıdır. Dosyaları buraya yüklüyorsanız boş bırakın. Tam bir http:// veya https:// adresi kullanın.',
+      externalLinkInvalid:
+        'Geçerli bir http:// veya https:// adresi girin veya bu alanı boş bırakın.',
+      providerFileUploadForbidden: 'Bu dosyanın yüklenmesine izin verilmedi.',
       instructions: 'Talimatlar',
       fulfillmentMode: 'Teslim yöntemi',
       automatic: 'Otomatik',

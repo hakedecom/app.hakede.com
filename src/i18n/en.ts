@@ -1245,6 +1245,10 @@ export const en = {
       uploadInProgress: 'Uploading',
       filesHint: 'Max 10 files · Up to 500 MiB per file',
       externalLink: 'External download link',
+      externalLinkHint:
+        'Optional. Leave blank when you upload files here. Use a full http:// or https:// URL.',
+      externalLinkInvalid: 'Enter a valid http:// or https:// URL, or leave this field blank.',
+      providerFileUploadForbidden: 'This file cannot be uploaded.',
       instructions: 'Instructions',
       fulfillmentMode: 'Fulfillment mode',
       automatic: 'Automatic',

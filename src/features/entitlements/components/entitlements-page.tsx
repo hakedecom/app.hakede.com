@@ -133,7 +133,21 @@ const getEntitlementIconClass = (type: string) => {
 };
 
 export default function EntitlementsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const externalLinkHint = t('pages.entitlements.externalLinkHint');
+  const externalLinkInvalid = t('pages.entitlements.externalLinkInvalid');
+  const localizedExternalLinkHint =
+    externalLinkHint === 'pages.entitlements.externalLinkHint'
+      ? locale === 'tr'
+        ? 'İsteğe bağlıdır. Dosyaları buraya yüklüyorsanız boş bırakın. Tam bir http:// veya https:// adresi kullanın.'
+        : 'Optional. Leave blank when you upload files here. Use a full http:// or https:// URL.'
+      : externalLinkHint;
+  const localizedExternalLinkInvalid =
+    externalLinkInvalid === 'pages.entitlements.externalLinkInvalid'
+      ? locale === 'tr'
+        ? 'Geçerli bir http:// veya https:// adresi girin veya bu alanı boş bırakın.'
+        : 'Enter a valid http:// or https:// URL, or leave this field blank.'
+      : externalLinkInvalid;
   const [sheet, setSheet] = useState<EntitlementType | null>(null);
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [nextEntitlementCursor, setNextEntitlementCursor] = useState<string | null>(null);
@@ -174,6 +188,7 @@ export default function EntitlementsPage() {
   const [featureIdError, setFeatureIdError] = useState(false);
   const [descriptionError, setDescriptionError] = useState(false);
   const [filesError, setFilesError] = useState(false);
+  const [externalUrlError, setExternalUrlError] = useState(false);
   const [licenseConfigError, setLicenseConfigError] = useState(false);
   const selectedEntitlementId = selected?.id;
   const uploadProgress =
@@ -188,7 +203,7 @@ export default function EntitlementsPage() {
       const response = await getEntitlements();
       setEntitlements(response.items);
       setNextEntitlementCursor(response.next_cursor);
-    } catch {
+    } catch (error) {
       toast.error(t('pages.entitlements.loadError'));
     } finally {
       setLoading(false);
@@ -202,7 +217,7 @@ export default function EntitlementsPage() {
       const response = await getEntitlements(nextEntitlementCursor);
       setEntitlements((current) => [...current, ...response.items]);
       setNextEntitlementCursor(response.next_cursor);
-    } catch {
+    } catch (error) {
       toast.error(t('pages.entitlements.loadError'));
     } finally {
       setLoadingMoreEntitlements(false);
@@ -295,6 +310,7 @@ export default function EntitlementsPage() {
     setNameError(false);
     setFeatureIdError(false);
     setDescriptionError(false);
+    setExternalUrlError(false);
     setFilesError(false);
     setLicenseConfigError(false);
   };
@@ -345,6 +361,7 @@ export default function EntitlementsPage() {
     setMetadataError(false);
     setFeatureIdError(false);
     setDescriptionError(false);
+    setExternalUrlError(false);
     setLicenseConfigError(false);
     if (item.type === 'digital_files') {
       setExistingFiles([]);
@@ -375,10 +392,24 @@ export default function EntitlementsPage() {
       metadataEnabled &&
       (metadataEntries.length === 0 ||
         metadataEntries.some((entry) => !entry.key.trim() || !entry.value.trim()));
+    const externalUrl = externalDownloadUrl.trim();
+    let invalidExternalUrl = false;
+    if (type === 'digital_files' && externalUrl) {
+      try {
+        const parsed = new URL(externalUrl);
+        invalidExternalUrl =
+          !['http:', 'https:'].includes(parsed.protocol) ||
+          !parsed.hostname ||
+          externalUrl.length > 2048;
+      } catch {
+        invalidExternalUrl = true;
+      }
+    }
     const invalidFeatureFlagDetails =
       type === 'feature_flag' && (!featureId.trim() || !description.trim());
     setNameError(missingName);
     setFilesError(missingFiles);
+    setExternalUrlError(invalidExternalUrl);
     setLicenseConfigError(invalidLicenseConfig);
     setMetadataError(invalidMetadata);
     setFeatureIdError(type === 'feature_flag' && !featureId.trim());
@@ -387,6 +418,7 @@ export default function EntitlementsPage() {
     if (
       missingName ||
       missingFiles ||
+      invalidExternalUrl ||
       invalidLicenseConfig ||
       invalidMetadata ||
       invalidFeatureFlagDetails
@@ -432,7 +464,7 @@ export default function EntitlementsPage() {
         removed_file_ids: editing ? removedFileIds : [],
         configuration:
           type === 'digital_files'
-            ? { external_url: externalDownloadUrl.trim(), instructions: instructions.trim() }
+            ? { external_url: externalUrl, instructions: instructions.trim() }
             : type === 'license_key'
               ? {
                   fulfillment_mode: fulfillmentMode,
@@ -462,14 +494,19 @@ export default function EntitlementsPage() {
         t(editing ? 'pages.entitlements.updateSuccess' : 'pages.entitlements.createSuccess')
       );
       closeSheet();
-    } catch {
+    } catch (error) {
       await cleanupEntitlementFiles(stagedFiles);
       setFileUploadStates((current) =>
         current.map((state) =>
           state.status === 'uploading' ? { ...state, status: 'error' } : state
         )
       );
-      toast.error(t('fileUploader.entitlementCreateFailed'));
+      const message = error instanceof Error ? error.message : '';
+      toast.error(
+        message.startsWith('Bu dosyanın yüklenmesine izin verilmedi.')
+          ? message
+          : t('fileUploader.entitlementCreateFailed')
+      );
     } finally {
       setSaving(false);
     }
@@ -942,7 +979,8 @@ export default function EntitlementsPage() {
                           </span>
                           <a
                             href={
-                              editing ? getEntitlementFileDownloadUrl(editing.id, file.id) : '#'
+                              file.download_url ||
+                              (editing ? getEntitlementFileDownloadUrl(editing.id, file.id) : '#')
                             }
                             download={file.file_name}
                             aria-label={`${t('pages.entitlements.downloadFile')}: ${file.file_name}`}
@@ -1031,9 +1069,17 @@ export default function EntitlementsPage() {
               <Input
                 type='url'
                 value={externalDownloadUrl}
-                onChange={(event) => setExternalDownloadUrl(event.target.value)}
+                onChange={(event) => {
+                  setExternalDownloadUrl(event.target.value);
+                  if (externalUrlError) setExternalUrlError(false);
+                }}
                 placeholder='https://www.example.com/product.zip'
+                aria-invalid={externalUrlError}
               />
+              <p className='mt-1 text-xs text-muted-foreground'>{localizedExternalLinkHint}</p>
+              {externalUrlError && (
+                <p className='mt-1 text-sm text-destructive'>{localizedExternalLinkInvalid}</p>
+              )}
             </FormField>
             <FormField label={t('pages.entitlements.instructions')}>
               <Textarea

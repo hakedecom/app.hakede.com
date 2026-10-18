@@ -41,6 +41,7 @@ export type EntitlementFile = {
   checksum_sha256: string;
   status: string;
   created_at: string;
+  download_url?: string;
 };
 
 export type EntitlementGrantStatus = 'Pending' | 'Delivered' | 'Failed' | 'Revoked';
