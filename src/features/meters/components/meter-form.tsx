@@ -40,6 +40,20 @@ function newGroup(): Group {
   return { conjunction: 'and', clauses: [] };
 }
 
+function supportsValueType(operator: MeterOperator) {
+  return operator === 'equals' || operator === 'not_equals';
+}
+
+function fixedValueType(operator: MeterOperator): 'string' | 'number' {
+  return operator === 'contains' || operator === 'does_not_contain' ? 'string' : 'number';
+}
+
+function valueForOperator(operator: MeterOperator, value: Condition['value']) {
+  if (supportsValueType(operator)) return value;
+  if (fixedValueType(operator) === 'number') return typeof value === 'number' ? value : 0;
+  return String(value ?? '');
+}
+
 function labelFor(t: (key: string) => string, key: string) {
   const labels: Record<string, string> = {
     count: 'pages.products.count',
@@ -142,6 +156,17 @@ export default function MeterForm({
   async function submit() {
     setError('');
     setFieldErrors({});
+    const normalizedGroups = groups.map((group) => ({
+      ...group,
+      clauses: group.clauses.map((condition) => {
+        if (supportsValueType(condition.operator)) return condition;
+        return {
+          ...condition,
+          value_type: fixedValueType(condition.operator),
+          value: valueForOperator(condition.operator, condition.value)
+        };
+      })
+    }));
     const values = {
       name,
       description,
@@ -151,7 +176,7 @@ export default function MeterForm({
       measurementUnit,
       filterEnabled,
       filterConjunction,
-      groups
+      groups: normalizedGroups
     } satisfies MeterFormValues;
 
     const nextFieldErrors: Record<string, string> = {};
@@ -503,10 +528,17 @@ function FilterEditor({
                 className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
                 value={condition.operator}
                 onChange={(event) =>
-                  updateCondition(groupIndex, conditionIndex, (current) => ({
-                    ...current,
-                    operator: event.target.value as MeterOperator
-                  }))
+                  updateCondition(groupIndex, conditionIndex, (current) => {
+                    const operator = event.target.value as MeterOperator;
+                    return {
+                      ...current,
+                      operator,
+                      value_type: supportsValueType(operator)
+                        ? current.value_type
+                        : fixedValueType(operator),
+                      value: valueForOperator(operator, current.value)
+                    };
+                  })
                 }
               >
                 {operators.map((operator) => (
@@ -515,27 +547,29 @@ function FilterEditor({
                   </option>
                 ))}
               </select>
-              <select
-                className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
-                value={condition.value_type}
-                onChange={(event) =>
-                  updateCondition(groupIndex, conditionIndex, (current) => ({
-                    ...current,
-                    value_type: event.target.value as 'string' | 'number' | 'boolean',
-                    value:
-                      event.target.value === 'number'
-                        ? 0
-                        : event.target.value === 'boolean'
-                          ? true
-                          : ''
-                  }))
-                }
-              >
-                <option value='string'>{t('pages.products.string')}</option>
-                <option value='number'>{t('pages.products.number')}</option>
-                <option value='boolean'>{t('pages.products.boolean')}</option>
-              </select>
-              {condition.value_type === 'boolean' ? (
+              {supportsValueType(condition.operator) ? (
+                <select
+                  className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
+                  value={condition.value_type}
+                  onChange={(event) =>
+                    updateCondition(groupIndex, conditionIndex, (current) => ({
+                      ...current,
+                      value_type: event.target.value as 'string' | 'number' | 'boolean',
+                      value:
+                        event.target.value === 'number'
+                          ? 0
+                          : event.target.value === 'boolean'
+                            ? true
+                            : ''
+                    }))
+                  }
+                >
+                  <option value='string'>{t('pages.products.string')}</option>
+                  <option value='number'>{t('pages.products.number')}</option>
+                  <option value='boolean'>{t('pages.products.boolean')}</option>
+                </select>
+              ) : null}
+              {supportsValueType(condition.operator) && condition.value_type === 'boolean' ? (
                 <select
                   className='border-input bg-background h-10 min-w-0 w-full rounded-md border px-2 text-sm'
                   value={String(condition.value)}
@@ -551,19 +585,33 @@ function FilterEditor({
                 </select>
               ) : (
                 <Input
-                  className='h-10 min-w-0 w-full'
-                  type={condition.value_type === 'number' ? 'number' : 'text'}
+                  className={`h-10 min-w-0 w-full ${supportsValueType(condition.operator) ? '' : 'md:col-span-2'}`}
+                  type={
+                    (supportsValueType(condition.operator) && condition.value_type === 'number') ||
+                    (!supportsValueType(condition.operator) &&
+                      fixedValueType(condition.operator) === 'number')
+                      ? 'number'
+                      : 'text'
+                  }
                   value={condition.value as string | number}
                   onChange={(event) =>
                     updateCondition(groupIndex, conditionIndex, (current) => ({
                       ...current,
                       value:
-                        condition.value_type === 'number'
+                        (supportsValueType(condition.operator) &&
+                          condition.value_type === 'number') ||
+                        (!supportsValueType(condition.operator) &&
+                          fixedValueType(condition.operator) === 'number')
                           ? Number(event.target.value)
                           : event.target.value
                     }))
                   }
-                  placeholder={t('pages.products.valuePlaceholder')}
+                  placeholder={
+                    !supportsValueType(condition.operator) &&
+                    fixedValueType(condition.operator) === 'number'
+                      ? t('pages.products.number')
+                      : t('pages.products.valuePlaceholder')
+                  }
                 />
               )}
               <Button
