@@ -52,8 +52,10 @@ export type ProductFilters = {
   categories?: string;
   search?: string;
   productType?: 'one_time' | 'subscription' | 'usage';
+  status?: 'draft' | 'active' | 'archived';
   brandId?: string;
   view?: 'active' | 'archived';
+  before?: string;
 };
 
 export type ProductsResponse = {
@@ -61,6 +63,7 @@ export type ProductsResponse = {
   total: number;
   active_total: number;
   archived_total: number;
+  next_cursor: string | null;
 };
 
 export type ProductByIdResponse = Product;

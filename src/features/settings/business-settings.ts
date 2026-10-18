@@ -179,7 +179,7 @@ export async function getBusinessCheckoutSettings(
     ...settings,
     // The API stores only PPP overrides. The UI needs the complete effective
     // map so unchanged countries never produce an undefined percentage.
-    pppPrices: { ...DEFAULT_PPP_PRICES, ...(settings.pppPrices ?? {}) }
+    pppPrices: { ...DEFAULT_PPP_PRICES, ...settings.pppPrices }
   };
 }
 
@@ -468,7 +468,22 @@ export async function beginBusinessArchiveOtp() {
     return { ok: false as const, code: 'UNAUTHORIZED' as const };
   }
   const response = await internalApiRequest('/business/archive/otp', { method: 'POST' });
-  if (!response.ok) return { ok: false as const, code: 'UNKNOWN' as const };
+  if (!response.ok) {
+    if (response.status === 429) return { ok: false as const, code: 'RATE_LIMITED' as const };
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    const message = payload?.error?.message;
+    if (message === 'last business cannot be archived')
+      return { ok: false as const, code: 'LAST_BUSINESS' as const };
+    if (message === 'active brands must be archived first')
+      return { ok: false as const, code: 'HAS_ACTIVE_BRANDS' as const };
+    if (message === 'email unavailable')
+      return { ok: false as const, code: 'EMAIL_UNAVAILABLE' as const };
+    if (response.status === 502)
+      return { ok: false as const, code: 'MAIL_DELIVERY_FAILED' as const };
+    return { ok: false as const, code: 'UNKNOWN' as const };
+  }
   return (await response.json()) as { ok: true; email: string };
 }
 
@@ -505,17 +520,14 @@ const brandSchema = z.object({
   supportEmail: z.string().trim().max(255),
   description: z.string().trim().max(2000)
 });
+const createBrandSchema = brandSchema.omit({ supportEmail: true });
 
 export async function createBusinessBrand(formData: FormData) {
-  const parsed = brandSchema.safeParse({
+  const parsed = createBrandSchema.safeParse({
     name: formData.get('name'),
-    supportEmail: formData.get('supportEmail'),
     description: formData.get('description')
   });
   if (!parsed.success) return { ok: false as const, code: 'INVALID_INPUT' as const };
-  if (parsed.data.supportEmail && !z.email().safeParse(parsed.data.supportEmail).success) {
-    return { ok: false as const, code: 'INVALID_INPUT' as const };
-  }
 
   const logo = formData.get('logo');
   const logoDataUrl = logo instanceof File && logo.size > 0 ? await toBrandLogoDataUrl(logo) : null;
@@ -528,7 +540,6 @@ export async function createBusinessBrand(formData: FormData) {
       method: 'POST',
       body: JSON.stringify({
         name: parsed.data.name,
-        supportEmail: parsed.data.supportEmail,
         description: parsed.data.description,
         logoDataUrl: logoDataUrl ?? ''
       })
@@ -538,9 +549,11 @@ export async function createBusinessBrand(formData: FormData) {
         return { ok: false as const, code: 'BUSINESS_NOT_APPROVED' as const };
       return { ok: false as const, code: 'UNKNOWN' as const };
     }
-    const payload = (await response.json()) as { brand?: { id: string; name: string } };
+    const payload = (await response.json()) as {
+      brand?: { id: string; name: string; clerkOrgId: string };
+    };
     const brand = payload.brand;
-    if (!brand) return { ok: false as const, code: 'UNKNOWN' as const };
+    if (!brand?.clerkOrgId) return { ok: false as const, code: 'UNKNOWN' as const };
     refreshSettings();
     return { ok: true as const, brand };
   } catch {

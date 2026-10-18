@@ -9,8 +9,10 @@ export async function getProductsServer(filters: ProductFilters): Promise<Produc
   if (filters.search) params.set('search', filters.search);
   if (filters.categories) params.set('tax_category', filters.categories);
   if (filters.productType) params.set('product_type', filters.productType);
+  if (filters.status) params.set('status', filters.status);
   if (filters.brandId) params.set('brand_id', filters.brandId);
   if (filters.view) params.set('view', filters.view);
+  if (filters.before) params.set('before', filters.before);
 
   const response = await internalApiRequest(`/products?${params.toString()}`);
   if (!response.ok) {
@@ -25,16 +27,6 @@ export async function getProductByIdServer(id: string): Promise<ProductByIdRespo
   if (response.ok) {
     return response.json() as Promise<ProductByIdResponse>;
   }
-
-  if (response.status === 404) {
-    const listResponse = await internalApiRequest('/products?limit=1000');
-    if (listResponse.ok) {
-      const products = (await listResponse.json()) as ProductsResponse;
-      const product = products.items.find((item) => item.id === id);
-      if (product) return product;
-    }
-  }
-
   throw new Error(`Could not load product (HTTP ${response.status})`);
 }
 

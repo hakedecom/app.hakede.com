@@ -33,3 +33,17 @@ export async function DELETE(request: Request) {
     headers: { 'content-type': 'application/json' }
   });
 }
+
+export async function PATCH(request: Request) {
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
+  const response = await internalApiRequest(`/api-keys/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: await request.text(),
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return new NextResponse(await response.text(), {
+    status: response.status,
+    headers: { 'content-type': 'application/json' }
+  });
+}

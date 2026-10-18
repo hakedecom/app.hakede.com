@@ -51,7 +51,8 @@ const baseConfig: NextConfig = {
     // The entitlement upload route accepts files up to 25 MiB plus multipart overhead.
     proxyClientMaxBodySize: '30mb',
     serverActions: {
-      allowedOrigins: serverActionAllowedOrigins
+      allowedOrigins: serverActionAllowedOrigins,
+      bodySizeLimit: '8mb'
     }
   },
   images: {
@@ -80,6 +81,18 @@ const baseConfig: NextConfig = {
         protocol: 'https',
         hostname: 'flagcdn.com',
         port: ''
+      },
+      {
+        protocol: 'https',
+        hostname: 'assets.dodopayments.com',
+        port: '',
+        pathname: '/prod-dodo-backend-test-mode/businesses/**'
+      },
+      {
+        protocol: 'https',
+        hostname: 'assets.dodopayments.com',
+        port: '',
+        pathname: '/prod-dodo-backend-live-mode/businesses/**'
       }
     ]
   },

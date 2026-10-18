@@ -69,16 +69,13 @@ export default function ForgotPasswordView() {
     }
     if (!signIn || !(await authorizeCodeSend(identifier))) return;
 
-    const { error: createError } = await signIn.create({ identifier });
-    if (createError) {
-      setError(t('auth.forgotPassword.genericError'));
-      return;
-    }
-
-    const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
-    if (sendError) {
-      setError(t('auth.forgotPassword.genericError'));
-      return;
+    try {
+      const { error: createError } = await signIn.create({ identifier });
+      if (!createError) {
+        await signIn.resetPasswordEmailCode.sendCode().catch(() => undefined);
+      }
+    } catch {
+      // Keep the public response identical whether the account exists or the provider rejects it.
     }
 
     setSentEmail(identifier);
@@ -105,11 +102,7 @@ export default function ForgotPasswordView() {
     setError(null);
     if (!signIn || cooldown > 0 || !(await authorizeCodeSend(sentEmail))) return;
 
-    const { error: resendError } = await signIn.resetPasswordEmailCode.sendCode();
-    if (resendError) {
-      setError(t('auth.forgotPassword.genericError'));
-      return;
-    }
+    await signIn.resetPasswordEmailCode.sendCode().catch(() => undefined);
     setCooldown(60);
   }
 

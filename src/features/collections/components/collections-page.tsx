@@ -137,6 +137,10 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
   const router = useRouter();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [activeCount, setActiveCount] = useState(0);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [open, setOpen] = useState(false);
@@ -161,12 +165,25 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
   });
 
   async function loadCollections() {
-    const query = view === 'archived' ? '?view=archived' : '';
-    const response = await fetch(`/api/collections${query}`, { cache: 'no-store' });
+    const params = new URLSearchParams({ view, limit: '20' });
+    const cursor = cursors[pageIndex];
+    if (cursor) params.set('before', cursor);
+    const response = await fetch(`/api/collections?${params}`, { cache: 'no-store' });
     if (!response.ok) throw new Error('Could not load collections');
-    const data = (await response.json()) as { items: Collection[]; archived_total?: number };
+    const data = (await response.json()) as {
+      items: Collection[];
+      active_total?: number;
+      archived_total?: number;
+      next_cursor?: string | null;
+    };
     setCollections(data.items ?? []);
-    setArchivedCount(data.archived_total ?? 0);
+    if (typeof data.active_total === 'number' && data.active_total >= 0) {
+      setActiveCount(data.active_total);
+    }
+    if (typeof data.archived_total === 'number' && data.archived_total >= 0) {
+      setArchivedCount(data.archived_total);
+    }
+    setNextCursor(data.next_cursor ?? null);
   }
 
   useEffect(() => {
@@ -188,7 +205,7 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
       })
       .catch(() => setError(t('pages.collections.loadError')))
       .finally(() => setLoading(false));
-  }, [t, view]);
+  }, [t, view, pageIndex]);
 
   const selectedProducts = useMemo(
     () =>
@@ -198,7 +215,6 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
     [products, selectedProductIds]
   );
   const availableProducts = products.filter((product) => !selectedProductIds.includes(product.id));
-  const activeCollections = collections.filter((collection) => collection.status !== 'archived');
   const collectionColumns: CollectionColumn[] =
     view === 'archived'
       ? [
@@ -467,8 +483,8 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
       {view === 'active' && (
         <div className='grid gap-4 md:grid-cols-3'>
           {[
-            [t('pages.collections.all'), collections.length],
-            [t('pages.collections.active'), activeCollections.length],
+            [t('pages.collections.all'), activeCount + archivedCount],
+            [t('pages.collections.active'), activeCount],
             [t('pages.collections.archived'), archivedCount]
           ].map(([label, count]) => (
             <div key={String(label)} className='rounded-xl border px-5 py-5'>
@@ -520,14 +536,30 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
         <div className='text-muted-foreground flex items-center gap-2'>
           <span>
             {t('pages.collections.viewing', {
-              from: collections.length ? 1 : 0,
-              to: collections.length
+              from: collections.length ? pageIndex * 20 + 1 : 0,
+              to: pageIndex * 20 + collections.length
             })}
           </span>
-          <Button type='button' variant='outline' size='icon-sm' disabled>
+          <Button
+            type='button'
+            variant='outline'
+            size='icon-sm'
+            disabled={pageIndex === 0}
+            onClick={() => setPageIndex((index) => index - 1)}
+          >
             <Icons.chevronLeft className='size-4' />
           </Button>
-          <Button type='button' variant='outline' size='icon-sm' disabled>
+          <Button
+            type='button'
+            variant='outline'
+            size='icon-sm'
+            disabled={!nextCursor}
+            onClick={() => {
+              if (!nextCursor) return;
+              setCursors((current) => [...current.slice(0, pageIndex + 1), nextCursor]);
+              setPageIndex((index) => index + 1);
+            }}
+          >
             <Icons.chevronRight className='size-4' />
           </Button>
         </div>
@@ -609,6 +641,7 @@ export default function CollectionsPage({ view = 'active' }: CollectionsPageProp
             <label className='space-y-1.5 text-sm'>
               <span>{t('pages.collections.description')}</span>
               <textarea
+                aria-label={t('pages.collections.description')}
                 className='border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm'
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}

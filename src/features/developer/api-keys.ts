@@ -5,8 +5,11 @@ export interface APIKey {
   name: string;
   environment: APIKeyEnvironment;
   writeEnabled: boolean;
+  permissions: APIKeyPermissions;
   createdAt: string;
 }
+export type APIKeyPermission = 'none' | 'read' | 'write';
+export type APIKeyPermissions = Record<string, APIKeyPermission>;
 export type APIKeyEnvironment = 'live' | 'test';
 export interface CreatedAPIKey {
   id: string;
@@ -15,6 +18,7 @@ export interface CreatedAPIKey {
   environment: APIKeyEnvironment;
   secret: string;
   writeEnabled: boolean;
+  permissions: APIKeyPermissions;
 }
 
 export async function getAPIKeys(environment: APIKeyEnvironment): Promise<APIKey[]> {
@@ -27,6 +31,7 @@ export async function createAPIKey(input: {
   name: string;
   environment: APIKeyEnvironment;
   writeEnabled: boolean;
+  permissions: APIKeyPermissions;
 }): Promise<CreatedAPIKey> {
   const response = await fetch('/api/api-keys', {
     method: 'POST',
@@ -35,6 +40,19 @@ export async function createAPIKey(input: {
   });
   if (!response.ok) throw new Error(`Could not create API key (HTTP ${response.status})`);
   return (await response.json()) as CreatedAPIKey;
+}
+
+export async function updateAPIKeyPermissions(
+  id: string,
+  permissions: APIKeyPermissions
+): Promise<void> {
+  const response = await fetch(`/api/api-keys?id=${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ permissions })
+  });
+  if (!response.ok)
+    throw new Error(`Could not update API key permissions (HTTP ${response.status})`);
 }
 
 export async function revokeAPIKey(id: string): Promise<void> {

@@ -12,12 +12,12 @@ export type MeterConfig = z.infer<typeof meterConfigSchema>;
 
 export const productSchema = z
   .object({
-    name: z.string().trim().min(1, 'Product name is required').max(255),
+    name: z.string().trim().min(1, 'Product name is required').max(100),
     brandId: z.string().optional(),
     taxCategory: z
       .union([z.literal(''), z.enum(['digital_products', 'saas', 'e_book', 'edtech'])])
       .refine((value): boolean => value !== '', 'Tax category is required'),
-    description: z.string().max(5000),
+    description: z.string().max(1000),
     pricingType: z.enum(['one_time', 'recurring', 'usage']),
     priceAmount: z.number().min(0.01, 'Price must be at least 0.01.').optional(),
     currency: z.string().length(3),
@@ -97,6 +97,7 @@ export const productSchema = z
     if (
       values.pricingType === 'one_time' &&
       values.payWhatYouWant &&
+      values.suggestedAmount > 0 &&
       values.suggestedAmount <= (values.priceAmount ?? 0)
     ) {
       context.addIssue({

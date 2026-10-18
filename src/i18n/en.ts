@@ -1,4 +1,172 @@
 export const en = {
+  fileUploader: {
+    loadFailed: 'Could not load files.',
+    entitlementCreateFailed: 'Could not create the entitlement.',
+    singleLimit: 'You can upload only one file at a time.',
+    limit: 'You can upload up to {{count}} files.',
+    rejected: 'The file {{name}} was rejected.',
+    uploading: 'Uploading {{count}} file(s)...',
+    uploaded: '{{count}} file(s) uploaded.',
+    uploadFailed: 'Could not upload {{count}} file(s).',
+    uploadLabel: 'Upload files',
+    dropHere: 'Drop the files here',
+    selectFiles: 'Drag and drop files here, or click to select files',
+    singleSize: 'You can upload one file up to {{size}}.',
+    multipleSize: 'You can upload up to {{count}} files, {{size}} each.',
+    unlimitedSize: 'You can upload multiple files, up to {{size}} each.',
+    remove: 'Remove file'
+  },
+  clerk: {
+    continueWithProvider: 'Continue with {{provider|titleize}}',
+    accountCreationSubtitle: 'Create your account to continue.',
+    signInSubtitle: 'Sign in to continue.',
+    divider: 'or',
+    emailLabel: 'Email address',
+    emailOrUsernameLabel: 'Email address or username',
+    emailOrUsernamePlaceholder: 'email or username',
+    lastUsed: 'Last used',
+    passwordTitle: 'Enter your password',
+    passwordSubtitle: 'Enter the password associated with your account.',
+    missingFieldsTitle: 'Fill in missing fields',
+    missingFieldsSubtitle: 'Please fill in the remaining details to continue.',
+    developmentMode: 'Development mode'
+  },
+  localizedMisc: {
+    notFoundTitle: 'Something is missing',
+    notFoundDescription: 'The page you are looking for does not exist or has been moved.',
+    backToHome: 'Back to home',
+    noSearchResults: 'No results found.',
+    webhooksDescription: 'Manage webhook endpoints and delivery events.',
+    webhooksComingSoon: 'Webhooks coming soon.',
+    statisticsError: 'Statistics could not be loaded. Please try again.',
+    retrying: 'Retrying...',
+    optional: 'optional',
+    tagPlaceholder: 'Type and press Enter...',
+    addTag: 'Add {{label}}',
+    removeTag: 'Remove {{tag}}',
+    confirmTitle: 'Are you sure?',
+    confirmDescription: 'This action cannot be undone.',
+    untitledGroup: 'Untitled group',
+    payInUsd: 'Pay in USD',
+    subtotal: 'Subtotal',
+    tax: 'Tax',
+    total: 'Total',
+    timezoneSearch: 'Search timezone...',
+    timezoneEmpty: 'No timezone found.',
+    downloadExample: 'e.g. Download the zip file and run the installer.',
+    licenseExample: 'e.g. Pro License Key',
+    accessExample: 'e.g. API access',
+    accessKeyExample: 'e.g. api_access',
+    accessDescriptionExample: 'e.g. Grants REST API access with configurable rate limits',
+    limitExample: 'e.g. rate_limit',
+    units: 'units'
+  },
+  apiPermissions: {
+    createTitle: 'Create API Key',
+    editTitle: 'Edit Key Permissions',
+    previewTitle: 'Key Permissions',
+    createDescription: 'Give the key a name, then grant access per resource. Write includes Read.',
+    keyName: 'Key Name',
+    keyPlaceholder: 'Eg. Refunds Bot',
+    selectAll: 'Select all',
+    setAll: 'Set all',
+    accessGiven: '{{count}}/{{total}} access given',
+    createKey: 'Create Key',
+    savePermissions: 'Save permissions',
+    permissionsUpdated: 'API key permissions updated.',
+    permissionsUpdateError: 'Could not update API key permissions.',
+    fullAccess: 'Full access',
+    restrictedAccess: 'Access to {{count}} of {{total}} resources',
+    noAccess: 'No resources have access.',
+    resourceOne: '{{count}} resource',
+    resourceCount: '{{count}} resources',
+    levels: {
+      none: 'None',
+      read: 'Read',
+      write: 'Write'
+    },
+    groups: {
+      '0': 'Transactions & Payouts',
+      '1': 'Catalog & Billing',
+      '2': 'Customers & Checkout',
+      '3': 'Developer',
+      '4': 'Brands'
+    },
+    resources: {
+      payments: {
+        name: 'Payments',
+        description: 'Create, list, get payments'
+      },
+      refunds: {
+        name: 'Refunds',
+        description: 'Create refunds, list, get'
+      },
+      disputes: {
+        name: 'Disputes',
+        description: 'List, get, accept, challenge disputes'
+      },
+      payouts: {
+        name: 'Payouts',
+        description: 'Read-only ledger access'
+      },
+      balances: {
+        name: 'Balances',
+        description: 'Read-only ledger access'
+      },
+      subscriptions: {
+        name: 'Subscriptions',
+        description: 'Create, update, list subscriptions'
+      },
+      products: {
+        name: 'Products',
+        description: 'Create, update, list products & collections'
+      },
+      discounts: {
+        name: 'Discounts',
+        description: 'Create, update, list discounts'
+      },
+      license_keys: {
+        name: 'License Keys',
+        description: 'Create, update, list license keys'
+      },
+      customers: {
+        name: 'Customers',
+        description: 'Create, update, list customers'
+      },
+      checkout_sessions: {
+        name: 'Checkout Sessions',
+        description: 'Create, list, get checkout sessions'
+      },
+      webhooks: {
+        name: 'Webhooks',
+        description: 'Create, update, list webhooks'
+      },
+      events: {
+        name: 'Events',
+        description: 'List, get, ingest events'
+      },
+      meters: {
+        name: 'Meters',
+        description: 'Create, list, delete meters'
+      },
+      entitlements: {
+        name: 'Entitlements',
+        description: 'Create, list, manage entitlements'
+      },
+      credits: {
+        name: 'Credits',
+        description: 'Create, list, manage credit entitlements'
+      },
+      moderation: {
+        name: 'Moderation',
+        description: 'Screen text and images for policy violations'
+      },
+      brands: {
+        name: 'Brands',
+        description: 'Create, update, list brands'
+      }
+    }
+  },
   meta: {
     appName: 'Hakede',
     appDescription:
@@ -38,6 +206,7 @@ export const en = {
     read: 'Read',
     noContent: 'No content available',
     learnMore: 'Learn more',
+    loadMore: 'Load more',
     language: 'Language',
     contactSupport: 'Contact support',
     needHelp: 'Need help?',
@@ -55,6 +224,11 @@ export const en = {
     hide: 'Hide'
   },
   errors: {
+    offline: {
+      title: 'We are temporarily offline',
+      description: 'We will be back shortly. Please try again in a moment.',
+      retry: 'Try again'
+    },
     dashboard: {
       title: 'We could not load this page',
       description: 'Your data is safe. Please try again in a moment.',
@@ -92,7 +266,7 @@ export const en = {
         additionalVerification:
           'Additional verification is required to finish signing in (Clerk: {{status}}).',
         noClientTrustMethod: 'No supported device verification method was found',
-        googleAccountNotFound: 'No account is associated with this Google account.',
+        googleAccountNotFound: 'We could not continue your sign-in. Please try again.',
         generic: 'We could not continue your sign-in. Please try again.'
       }
     },
@@ -109,10 +283,9 @@ export const en = {
       tryAnotherMethod: 'Try another method',
       errors: {
         invalidEmail: 'Enter a valid email address.',
-        accountExists: 'An account already exists with this email address. Sign in instead.',
+        accountExists: 'We could not continue your registration. Please try again.',
         invalidCode: 'The verification code is invalid or has expired.',
-        googleAccountExists:
-          'An account is already associated with this Google account. Sign in instead.',
+        googleAccountExists: 'We could not continue your registration. Please try again.',
         additionalRequirements: 'We need additional information to finish your registration.',
         generic: 'We could not continue your registration. Please try again.'
       }
@@ -142,18 +315,29 @@ export const en = {
         generic: 'We could not verify your code. Try again.'
       }
     },
+    sessionRevoked: {
+      title: 'Your session has ended',
+      description: 'We could not verify this session. You are being signed out securely.',
+      redirecting: 'Redirecting you to sign in...',
+      signIn: 'Go to sign in'
+    },
+    deviceCheck: {
+      failedTitle: 'Device verification could not finish',
+      failedDescription: 'Please try again to continue to your dashboard.',
+      retry: 'Try again'
+    },
     noAccount: "Don't have an account?",
     signUpTitle: 'Create your Hakede account',
     signUpDescription: 'Create your Hakede account.',
     hasAccount: 'Already have an account?',
     forgotPassword: {
       title: 'Reset your password',
-      description: 'Enter your email address and we will send you a verification code.',
+      description: 'Enter the email address associated with your account.',
       emailLabel: 'Email address',
       emailPlaceholder: 'you@example.com',
       continue: 'Continue',
       codeTitle: 'Check your email',
-      codeDescription: 'Enter the verification code sent to {{email}}.',
+      codeDescription: 'If an account exists for {{email}}, a verification code has been sent.',
       codeLabel: 'Verification code',
       codePlaceholder: 'Enter code',
       verify: 'Verify code',
@@ -257,6 +441,11 @@ export const en = {
     notifications: 'Notifications',
     signOut: 'Sign out'
   },
+  verificationBanner: {
+    title: 'Action needed:',
+    description: 'You must complete the business verification steps.',
+    action: 'Complete verification'
+  },
   settings: {
     title: 'Settings',
     description: 'Manage your account, security, and workspace preferences.',
@@ -271,6 +460,87 @@ export const en = {
       design: 'Design',
       promotions: 'Promotions',
       byop: 'BYOP'
+    },
+    directory: {
+      groups: {
+        profile: 'Your Profile',
+        business: 'Business Settings',
+        payments: 'Payments & Commerce'
+      },
+      items: {
+        account: {
+          title: 'Account',
+          description: 'Personal details, password, 2FA authentication and email'
+        },
+        business: {
+          title: 'Business',
+          description: 'Business info, brands, timezone and account archival'
+        },
+        verification: {
+          title: 'Verification',
+          description: 'Identity, bank details and verification status'
+        },
+        storefront: {
+          title: 'Storefront',
+          description: 'Storefront preferences and configuration'
+        },
+        'team-access': {
+          title: 'Team & Access',
+          description: 'Manage team members, their roles and invites'
+        },
+        communication: {
+          title: 'Communication',
+          description: 'Customer emails, internal emails and notifications'
+        },
+        'tracking-integrations': {
+          title: 'Tracking Integrations',
+          description: 'Google Analytics, Tag Manager and Meta Pixel'
+        },
+        reports: {
+          title: 'Reports',
+          description: 'Payout summaries, fees and transaction reports'
+        },
+        'payment-methods': {
+          title: 'Payment Methods',
+          description: 'Enable and manage accepted payment methods'
+        },
+        pricing: {
+          title: 'Pricing',
+          description: 'Adaptive currency, fees, Charm Pricing and 3D Secure'
+        },
+        promotions: {
+          title: 'Promotions',
+          description: 'Discount codes, fee waivers and custom pricing'
+        },
+        byop: {
+          title: 'BYOP',
+          description: 'Merchant of record vs. bring your own processor'
+        },
+        subscriptions: {
+          title: 'Subscriptions',
+          description: 'Subscription rules, trials and cancellations'
+        },
+        'revenue-recovery': {
+          title: 'Revenue Recovery',
+          description: 'Cart recovery, dunning and payment retries'
+        },
+        payouts: {
+          title: 'Payouts',
+          description: 'Payout amount, frequency and settlement currency'
+        },
+        blocklist: {
+          title: 'Blocklist',
+          description: 'Blocked customers and payment methods'
+        },
+        'dispute-resolution': {
+          title: 'Dispute Resolution',
+          description: 'Visa RDR and chargebacks'
+        },
+        'branding-appearance': {
+          title: 'Branding & Appearance',
+          description: 'Checkout, storefront and customer portal themes'
+        }
+      }
     },
     subscriptions: {
       title: 'Subscription settings',
@@ -789,7 +1059,20 @@ export const en = {
       title: 'Change email',
       description:
         'Changing your login email updates account access. Verification of your current and new email is required.',
-      action: 'Change email'
+      action: 'Change email',
+
+      newEmailLabel: 'New email address',
+      verifyCurrentTitle: 'Verify your current email',
+      verifyNewTitle: 'Verify your new email',
+      codeDescription: 'Enter the six-digit code sent to {{email}}.',
+      codeLabel: 'Email verification code',
+      continue: 'Continue',
+      verify: 'Verify email',
+      cancel: 'Cancel',
+      invalidEmail: 'Enter an email address different from your current one.',
+      invalidCode: 'The verification code is invalid or has expired.',
+      failed: 'We could not change your email. Please try again.',
+      success: 'Your email address has been changed.'
     },
     noPhone: 'No phone number added',
     copied: 'Copied to clipboard.',
@@ -879,13 +1162,19 @@ export const en = {
     developer: {
       apiKeys: {
         title: 'API Keys',
-        description: 'Create and manage your API keys.',
+        description: 'Create and manage API keys that authenticate requests to Hakede.',
         editColumns: 'Edit Columns',
         toggleColumns: 'Toggle Columns',
         environment: 'Environment',
         live: 'Live',
         test: 'Test',
-        add: 'Add API key',
+        add: 'Create New Key',
+        keysCreated: '{{count}} keys created',
+        actions: 'Actions',
+        rowsPerPage: 'Rows per page',
+        viewing: 'Viewing {{start}} - {{end}} of {{total}}',
+        previousPage: 'Previous page',
+        nextPage: 'Next page',
         name: 'Name',
         created: 'Created',
         expires: 'Expires At',
@@ -913,6 +1202,7 @@ export const en = {
       }
     },
     entitlements: {
+      loadError: 'Could not load entitlements.',
       metadataTitle: 'Dashboard: Entitlements',
       title: 'Entitlements',
       description: 'Deliver access, files, and licenses to customers after purchase.',
@@ -948,12 +1238,12 @@ export const en = {
       removeFile: 'Remove file',
       downloadFile: 'Download file',
       addMore: 'Add more',
-      fileTooLarge: 'Files larger than 25 MB cannot be uploaded.',
+      fileTooLarge: 'Files larger than 500 MiB cannot be uploaded.',
       maxFilesReached: 'You can add up to 10 files.',
       uploadWaiting: 'Waiting',
       uploadComplete: 'Uploaded',
       uploadInProgress: 'Uploading',
-      filesHint: 'Max 10 files · Up to 25MB per file',
+      filesHint: 'Max 10 files · Up to 500 MiB per file',
       externalLink: 'External download link',
       instructions: 'Instructions',
       fulfillmentMode: 'Fulfillment mode',
@@ -1590,6 +1880,115 @@ export const en = {
       title: 'Users',
       description: 'Manage users (React Query + nuqs table pattern.)',
       addUser: 'Add User'
+    },
+    licenseKeysPage: {
+      title: 'License Keys',
+      detailsTitle: 'License Key Details',
+      newKey: 'New License Key',
+      createKey: 'Create License Key',
+      createDescription: 'Create a license key and assign it to a customer and product.',
+      key: 'License Key',
+      keyRequired: 'License key is required',
+      product: 'Product',
+      productRequired: 'Select a product',
+      customer: 'Customer',
+      customerRequired: 'Select a customer',
+      loadingProducts: 'Loading products...',
+      loadingCustomers: 'Loading customers...',
+      searchProduct: 'Search product...',
+      searchCustomer: 'Search by name or email...',
+      noProducts: 'No products found.',
+      noCustomers: 'No customers found.',
+      keyExample: 'e.g. XXXX-XXXX-XXXX-XXXX',
+      limitExample: 'e.g. 5',
+      addCustomer: 'Add customer',
+      newCustomer: 'New Customer',
+      newCustomerDescription: 'Add a customer to assign the license key.',
+      name: 'Name',
+      email: 'Email',
+      phoneNumber: 'Phone Number',
+      invalidPhone: 'Enter a valid international phone number',
+      createCustomer: 'Create Customer',
+      customerCreated: 'Customer created',
+      keyCreated: 'License key created successfully',
+      futureExpiry: 'Select a future expiry date and time',
+      enterActivationLimit: 'Enter an activation limit',
+      activationsLimit: 'Activations Limit',
+      unlimitedActivations: 'Unlimited activations',
+      expiryDate: 'Expiry Date',
+      status: 'Status',
+      active: 'Active',
+      disabled: 'Disabled',
+      deactivated: 'Deactivated',
+      expired: 'Expired',
+      revoked: 'Revoked',
+      oneTime: 'One time',
+      subscription: 'Subscription',
+      usage: 'Usage based',
+      productId: 'Product ID',
+      productType: 'Product Type',
+      licenseId: 'License ID',
+      customerId: 'Customer ID',
+      expiry: 'Expiry',
+      neverExpires: 'Never Expires',
+      editColumns: 'Edit Columns',
+      filters: 'Filters',
+      allStatuses: 'All statuses',
+      selectDateRange: 'Select Date Range',
+      createdDate: 'Created Date',
+      createdFrom: 'Created from',
+      createdTo: 'Created to',
+      reset: 'Reset',
+      noKeys: 'No License Keys Available',
+      noKeysDescription: 'Start generating license keys to activate your products.',
+      noKeysFound: 'No license keys found.',
+      searchColumns: 'Search columns...',
+      noColumns: 'No columns found.',
+      instanceCount: 'Instance Count',
+      activationLimit: 'Activation Limit',
+      unlimited: 'Unlimited',
+      paymentId: 'Payment ID',
+      instanceName: 'Instance Name',
+      instanceId: 'Instance ID',
+      activatedTime: 'Activated Time',
+      actions: 'Actions',
+      rename: 'Rename',
+      deactivate: 'Deactivate',
+      disableKey: 'Disable Key',
+      enable: 'Enable',
+      disable: 'Disable',
+      noData: 'No data available',
+      disableConfirm: 'Are you sure you want to disable this license key?',
+      disableDescription:
+        "This license key will be disabled immediately and the customer won't be able to use it anymore.",
+      enableConfirm: 'Enable this license key?',
+      enableDescription: 'The customer will be able to use this key again until it expires.',
+      close: 'Close',
+      renameInstance: 'Rename Instance',
+      renameDescription: 'Change the name shown for this activation.',
+      save: 'Save',
+      deactivateConfirm: 'Deactivate this instance?',
+      deactivateDescription: 'This activation will stop working immediately.',
+      keyDisabled: 'License key disabled',
+      keyEnabled: 'License key enabled',
+      instanceRenamed: 'Instance renamed',
+      instanceDeactivated: 'Instance deactivated',
+      requestFailed: 'The operation could not be completed. Please try again.',
+      keyExists: 'This license key already exists.',
+      productNotActive: 'Select an active product to create a license key.',
+      customerOrProductMissing: 'The selected customer or product could not be found.',
+      invalidKeyInput: 'Check the license key details and try again.',
+      invalidCustomerEmail: 'Enter a valid email address.',
+      invalidCustomerPhone: 'Enter a valid international phone number.',
+      invalidRequestBody: 'The customer details were not accepted. Refresh the page and try again.',
+      originRejected: 'The request origin was rejected. Refresh the page and try again.',
+      crossSiteRejected: 'Cross-site requests are not allowed.',
+      customerCreateFailed: 'The customer could not be created. Please try again.',
+      invalidInstanceName: 'Enter a valid instance name.',
+      rowsPerPage: 'Rows per page',
+      page: 'Page',
+      totalRows: '{{count}} row(s) total.',
+      selectedRows: '{{count}} row(s) selected.'
     },
     customers: {
       metadataTitle: 'Dashboard: Customers',

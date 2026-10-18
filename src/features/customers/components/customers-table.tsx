@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import type { ColumnDef, Table } from '@tanstack/react-table';
@@ -172,15 +173,43 @@ export function CustomersTable() {
     createdAtFrom: parseAsString,
     createdAtTo: parseAsString
   });
+  const [pageCursors, setPageCursors] = useState<Record<string, string>>({});
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  const filterSignature = JSON.stringify({
+    perPage: params.perPage,
+    name: params.name,
+    email: params.email,
+    createdAtFrom: params.createdAtFrom,
+    createdAtTo: params.createdAtTo
+  });
   const filters = {
     page: params.page,
     limit: normalizePageSize(params.perPage),
     ...(params.name && { name: params.name }),
     ...(params.email && { email: params.email }),
     ...(params.createdAtFrom && { createdAtFrom: params.createdAtFrom }),
-    ...(params.createdAtTo && { createdAtTo: params.createdAtTo })
+    ...(params.createdAtTo && { createdAtTo: params.createdAtTo }),
+    ...(params.page > 1 && pageCursors[`${filterSignature}:${params.page}`]
+      ? { before: pageCursors[`${filterSignature}:${params.page}`] }
+      : {})
   };
   const { data } = useSuspenseQuery(customersQueryOptions(filters));
+  const total = data.total >= 0 ? data.total : (totals[filterSignature] ?? 0);
+  useEffect(() => {
+    if (!data.next_cursor) return;
+    const key = `${filterSignature}:${params.page + 1}`;
+    setPageCursors((current) =>
+      current[key] === data.next_cursor ? current : { ...current, [key]: data.next_cursor! }
+    );
+  }, [data.next_cursor, filterSignature, params.page]);
+  useEffect(() => {
+    if (data.total < 0) return;
+    setTotals((current) =>
+      current[filterSignature] === data.total
+        ? current
+        : { ...current, [filterSignature]: data.total }
+    );
+  }, [data.total, filterSignature]);
   const visibleItems = data.items.filter((customer) => {
     const nameMatches =
       !params.name ||
@@ -194,7 +223,7 @@ export function CustomersTable() {
   const { table } = useDataTable({
     data: visibleItems,
     columns,
-    pageCount: Math.max(1, Math.ceil(data.total / normalizePageSize(params.perPage))),
+    pageCount: Math.max(1, Math.ceil(total / normalizePageSize(params.perPage))),
     shallow: true
   });
   return (

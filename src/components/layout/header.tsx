@@ -13,7 +13,7 @@ type HeaderProps = {
 
 export default function Header({ initialNotifications, initialUnreadCount }: HeaderProps) {
   return (
-    <header className='bg-background/60 sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 backdrop-blur-md md:h-14'>
+    <header className='bg-background/60 sticky top-[var(--sidebar-top,0px)] z-20 flex h-16 shrink-0 items-center justify-between gap-2 backdrop-blur-md md:h-14'>
       <div className='flex items-center gap-2 px-4'>
         <Breadcrumbs />
       </div>

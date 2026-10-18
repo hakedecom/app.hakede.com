@@ -31,12 +31,18 @@ const clerkProxy = clerkMiddleware(async (_, req) => {
   }
 
   if (
+    req.nextUrl.pathname === '/dashboard' ||
+    req.nextUrl.pathname.startsWith('/dashboard/') ||
     req.nextUrl.pathname === '/settings' ||
+    req.nextUrl.pathname.startsWith('/settings/') ||
+    req.nextUrl.pathname === '/auth/session-revoked' ||
+    req.nextUrl.pathname === '/security/device-check' ||
     req.nextUrl.pathname === '/auth/totp' ||
     req.nextUrl.pathname === '/2fa' ||
     req.nextUrl.pathname.startsWith('/2fa/')
   ) {
-    response.headers.set('Cache-Control', 'no-store');
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    response.headers.set('Pragma', 'no-cache');
   }
 
   return response;
@@ -55,10 +61,18 @@ function rejectCrossSiteMutation(request: NextRequest): NextResponse | null {
   const origin = request.headers.get('origin');
   if (!origin) return null;
 
+  const host = request.headers.get('host');
+  const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const protocol =
+    forwardedProtocol === 'http' || forwardedProtocol === 'https'
+      ? `${forwardedProtocol}:`
+      : request.nextUrl.protocol;
+  const hostOrigin = host ? `${protocol}//${host}` : null;
   const allowedOrigins = new Set([
-    request.nextUrl.origin,
+    hostOrigin,
     ...(process.env.NEXT_PUBLIC_APP_URL ? [new URL(process.env.NEXT_PUBLIC_APP_URL).origin] : [])
   ]);
+
   if (!allowedOrigins.has(origin)) {
     return NextResponse.json({ error: 'Origin rejected.' }, { status: 403 });
   }

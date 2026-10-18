@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn } from '@clerk/nextjs';
@@ -42,12 +43,12 @@ export function CustomSignIn() {
   }, []);
 
   useEffect(() => {
-    if (searchParams.get('sso') !== 'account-not-found' || ssoErrorShownRef.current) {
+    if (searchParams.get('sso') !== 'failed' || ssoErrorShownRef.current) {
       return;
     }
 
     ssoErrorShownRef.current = true;
-    toast.error(t('auth.customSignIn.errors.googleAccountNotFound'));
+    toast.error(t('auth.customSignIn.errors.generic'));
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete('sso');
@@ -85,11 +86,7 @@ export function CustomSignIn() {
       navigate: ({ decorateUrl }) => {
         // Keep the RSC request alive while preserving Clerk's session decoration.
         const destination = decorateUrl(returnTo);
-        if (destination.startsWith('http')) {
-          window.location.assign(destination);
-          return;
-        }
-        router.replace(destination);
+        window.location.replace(destination);
       }
     });
 
@@ -219,6 +216,24 @@ export function CustomSignIn() {
         className='fixed bottom-4 left-4 z-50 min-w-[132px] bg-background/95 backdrop-blur'
       />
       <div className='flex w-full max-w-sm flex-col items-center gap-8'>
+        <div className='h-7'>
+          <Image
+            src='/brand/hakede-lockup-navy.svg'
+            alt='Hakede'
+            width={141}
+            height={28}
+            priority
+            className='h-7 w-auto dark:hidden'
+          />
+          <Image
+            src='/brand/hakede-lockup-white.svg'
+            alt='Hakede'
+            width={141}
+            height={28}
+            priority
+            className='hidden h-7 w-auto dark:block'
+          />
+        </div>
         {step === 'email-code' || step === 'client-trust' ? (
           <form className='flex w-full flex-col items-center gap-6' onSubmit={verifyEmailCode}>
             <div className='flex flex-col items-center gap-2 text-center'>

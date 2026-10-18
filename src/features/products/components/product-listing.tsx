@@ -15,7 +15,8 @@ const emptyProductsResponse: ProductsResponse = {
   items: [],
   total: 0,
   active_total: 0,
-  archived_total: 0
+  archived_total: 0,
+  next_cursor: null
 };
 
 function isExpectedUnauthorized(error: unknown) {

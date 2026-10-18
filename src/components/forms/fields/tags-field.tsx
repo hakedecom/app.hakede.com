@@ -7,6 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import { useI18n } from '@/i18n/provider';
 
 /**
  * Free-text tag list over a `string[]` value. Use with `mode='array'` on the
@@ -16,9 +17,10 @@ export function TagsField({
   label,
   description,
   required,
-  placeholder = 'Type and press Enter...'
+  placeholder
 }: BaseFieldProps & { placeholder?: string }) {
   const field = useFieldContext<string[]>();
+  const { t } = useI18n();
   const isInvalid = useFieldInvalid();
   const [tagInput, setTagInput] = React.useState('');
   const values = field.state.value || [];
@@ -47,13 +49,13 @@ export function TagsField({
               addTag();
             }
           }}
-          placeholder={placeholder}
-          aria-label={`Add a ${label.toLowerCase().replace(/ \*$/, '')}`}
+          placeholder={placeholder ?? t('localizedMisc.tagPlaceholder')}
+          aria-label={t('localizedMisc.addTag', { label: label.replace(/ \*$/, '') })}
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? `${field.name}-error` : undefined}
         />
         <Button type='button' variant='secondary' onClick={addTag}>
-          Add
+          {t('common.create')}
         </Button>
       </div>
       {values.length > 0 && (
@@ -64,7 +66,7 @@ export function TagsField({
               <button
                 type='button'
                 onClick={() => field.removeValue(idx)}
-                aria-label={`Remove ${tag}`}
+                aria-label={t('localizedMisc.removeTag', { tag })}
                 className='hover:text-destructive ml-0.5'
               >
                 <Icons.close className='h-3 w-3' />

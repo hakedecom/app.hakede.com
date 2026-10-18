@@ -576,6 +576,7 @@ CREATE TABLE public.business_api_keys (
     environment character varying(8) DEFAULT 'live'::character varying NOT NULL,
     write_enabled boolean DEFAULT true NOT NULL,
     scopes text[] DEFAULT '{}'::text[] NOT NULL,
+    permissions jsonb DEFAULT '{}'::jsonb NOT NULL,
     key_prefix character varying(32) NOT NULL,
     key_hash character varying(128) NOT NULL,
     key_last_four character varying(4),
@@ -5852,6 +5853,13 @@ CREATE INDEX license_keys_api_list_idx ON public.license_keys USING btree (busin
 --
 
 CREATE UNIQUE INDEX license_keys_business_hash_idx ON public.license_keys USING btree (business_id, key_hash);
+
+
+--
+-- Name: license_keys_public_hash_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX license_keys_public_hash_idx ON public.license_keys USING btree (key_hash);
 
 
 --

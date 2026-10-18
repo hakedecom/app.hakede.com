@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignUp } from '@clerk/nextjs';
@@ -90,11 +91,7 @@ export function CustomSignUp() {
     const { error: clerkError } = await signUp.finalize({
       navigate: ({ decorateUrl }) => {
         const destination = decorateUrl(returnTo);
-        if (destination.startsWith('http')) {
-          window.location.assign(destination);
-          return;
-        }
-        router.replace(destination);
+        window.location.replace(destination);
       }
     });
 
@@ -180,6 +177,24 @@ export function CustomSignUp() {
         className='fixed bottom-4 left-4 z-50 min-w-[132px] bg-background/95 backdrop-blur'
       />
       <div className='flex w-full max-w-sm flex-col items-center gap-8'>
+        <div className='h-7'>
+          <Image
+            src='/brand/hakede-lockup-navy.svg'
+            alt='Hakede'
+            width={141}
+            height={28}
+            priority
+            className='h-7 w-auto dark:hidden'
+          />
+          <Image
+            src='/brand/hakede-lockup-white.svg'
+            alt='Hakede'
+            width={141}
+            height={28}
+            priority
+            className='hidden h-7 w-auto dark:block'
+          />
+        </div>
         {step === 'email-code' ? (
           <form className='flex w-full flex-col items-center gap-6' onSubmit={verifyEmailCode}>
             <div className='flex flex-col items-center gap-2 text-center'>

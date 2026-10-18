@@ -13,9 +13,11 @@ export interface CustomerFilters {
   email?: string;
   createdAtFrom?: string;
   createdAtTo?: string;
+  before?: string;
 }
 
 export interface CustomersResponse {
   items: Customer[];
   total: number;
+  next_cursor: string | null;
 }

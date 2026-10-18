@@ -48,11 +48,7 @@ export function SsoSignUpCallback() {
         const { error } = await signUp.finalize({
           navigate: ({ decorateUrl }) => {
             const destination = decorateUrl(returnTo);
-            if (destination.startsWith('http')) {
-              window.location.assign(destination);
-              return;
-            }
-            router.replace(destination);
+            window.location.replace(destination);
           }
         });
 

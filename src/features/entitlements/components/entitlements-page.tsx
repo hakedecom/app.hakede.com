@@ -74,7 +74,7 @@ const integrations = [
 ] as const;
 
 const maxEntitlementFiles = 10;
-const maxEntitlementFileBytes = 25 * 1024 * 1024;
+const maxEntitlementFileBytes = 500 * 1024 * 1024;
 
 type FileUploadState = { progress: number; status: 'pending' | 'uploading' | 'complete' | 'error' };
 type CustomerStatus = 'all' | 'pending' | 'delivered' | 'failed' | 'revoked';
@@ -136,11 +136,15 @@ export default function EntitlementsPage() {
   const { t } = useI18n();
   const [sheet, setSheet] = useState<EntitlementType | null>(null);
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
+  const [nextEntitlementCursor, setNextEntitlementCursor] = useState<string | null>(null);
+  const [loadingMoreEntitlements, setLoadingMoreEntitlements] = useState(false);
   const [selected, setSelected] = useState<Entitlement | null>(null);
   const [customerStatus, setCustomerStatus] = useState<CustomerStatus>('all');
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerGrants, setCustomerGrants] = useState<EntitlementGrant[]>([]);
   const [customerGrantsLoading, setCustomerGrantsLoading] = useState(false);
+  const [customerGrantsCursor, setCustomerGrantsCursor] = useState<string | null>(null);
+  const [customerGrantsLoadingMore, setCustomerGrantsLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -183,10 +187,25 @@ export default function EntitlementsPage() {
     try {
       const response = await getEntitlements();
       setEntitlements(response.items);
+      setNextEntitlementCursor(response.next_cursor);
     } catch {
-      toast.error('Erişimler yüklenemedi.');
+      toast.error(t('pages.entitlements.loadError'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMoreEntitlements = async () => {
+    if (!nextEntitlementCursor || loadingMoreEntitlements) return;
+    setLoadingMoreEntitlements(true);
+    try {
+      const response = await getEntitlements(nextEntitlementCursor);
+      setEntitlements((current) => [...current, ...response.items]);
+      setNextEntitlementCursor(response.next_cursor);
+    } catch {
+      toast.error(t('pages.entitlements.loadError'));
+    } finally {
+      setLoadingMoreEntitlements(false);
     }
   };
 
@@ -197,6 +216,7 @@ export default function EntitlementsPage() {
   useEffect(() => {
     if (!selectedEntitlementId) {
       setCustomerGrants([]);
+      setCustomerGrantsCursor(null);
       return;
     }
     let cancelled = false;
@@ -205,9 +225,13 @@ export default function EntitlementsPage() {
         ? 'all'
         : ((customerStatus[0].toUpperCase() + customerStatus.slice(1)) as EntitlementGrantStatus);
     setCustomerGrantsLoading(true);
+    setCustomerGrantsCursor(null);
     void getEntitlementGrants(selectedEntitlementId, { search: customerSearch, status })
       .then((response) => {
-        if (!cancelled) setCustomerGrants(response.items);
+        if (!cancelled) {
+          setCustomerGrants(response.items);
+          setCustomerGrantsCursor(response.next_cursor);
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -222,6 +246,28 @@ export default function EntitlementsPage() {
       cancelled = true;
     };
   }, [customerSearch, customerStatus, selectedEntitlementId, t]);
+
+  const loadMoreCustomerGrants = async () => {
+    if (!selectedEntitlementId || !customerGrantsCursor || customerGrantsLoadingMore) return;
+    const status: EntitlementGrantStatus | 'all' =
+      customerStatus === 'all'
+        ? 'all'
+        : ((customerStatus[0].toUpperCase() + customerStatus.slice(1)) as EntitlementGrantStatus);
+    setCustomerGrantsLoadingMore(true);
+    try {
+      const response = await getEntitlementGrants(selectedEntitlementId, {
+        search: customerSearch,
+        status,
+        before: customerGrantsCursor
+      });
+      setCustomerGrants((current) => [...current, ...response.items]);
+      setCustomerGrantsCursor(response.next_cursor);
+    } catch {
+      toast.error(t('pages.entitlements.customersLoadError'));
+    } finally {
+      setCustomerGrantsLoadingMore(false);
+    }
+  };
 
   const closeSheet = () => {
     setSheet(null);
@@ -306,7 +352,7 @@ export default function EntitlementsPage() {
       try {
         setExistingFiles(await getEntitlementFiles(item.id));
       } catch {
-        toast.error('Dosyalar yüklenemedi.');
+        toast.error(t('fileUploader.loadFailed'));
       } finally {
         setFilesLoading(false);
       }
@@ -423,7 +469,7 @@ export default function EntitlementsPage() {
           state.status === 'uploading' ? { ...state, status: 'error' } : state
         )
       );
-      toast.error('Erişim oluşturulamadı.');
+      toast.error(t('fileUploader.entitlementCreateFailed'));
     } finally {
       setSaving(false);
     }
@@ -514,7 +560,7 @@ export default function EntitlementsPage() {
           <div className='flex-1 overflow-y-auto p-3'>
             {loading ? (
               <div className='flex flex-1 items-center justify-center text-sm text-muted-foreground'>
-                Yükleniyor…
+                {t('common.loading')}
               </div>
             ) : entitlements.length === 0 ? (
               <div className='flex h-full flex-col items-center justify-center px-6 text-center'>
@@ -554,6 +600,16 @@ export default function EntitlementsPage() {
                     </button>
                   );
                 })}
+                {nextEntitlementCursor && (
+                  <Button
+                    className='w-full'
+                    variant='outline'
+                    disabled={loadingMoreEntitlements}
+                    onClick={() => void loadMoreEntitlements()}
+                  >
+                    {t('common.loadMore')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -701,6 +757,16 @@ export default function EntitlementsPage() {
                         </div>
                       )}
                     </div>
+                    {customerGrantsCursor && !customerGrantsLoading && (
+                      <Button
+                        variant='outline'
+                        className='w-full'
+                        disabled={customerGrantsLoadingMore}
+                        onClick={() => void loadMoreCustomerGrants()}
+                      >
+                        {t('common.loadMore')}
+                      </Button>
+                    )}
                   </div>
                 </div>
               );
@@ -973,7 +1039,7 @@ export default function EntitlementsPage() {
               <Textarea
                 value={instructions}
                 onChange={(event) => setInstructions(event.target.value)}
-                placeholder='e.g. Download the zip file and run the installer.'
+                placeholder={t('localizedMisc.downloadExample')}
               />
             </FormField>
           </div>
@@ -1019,7 +1085,7 @@ export default function EntitlementsPage() {
                   setName(event.target.value);
                   if (event.target.value.trim()) setNameError(false);
                 }}
-                placeholder='e.g. Pro License Key'
+                placeholder={t('localizedMisc.licenseExample')}
               />
             </FormField>
             <FormField label={t('pages.entitlements.fulfillmentMode')}>
@@ -1201,7 +1267,7 @@ export default function EntitlementsPage() {
                   setName(event.target.value);
                   if (event.target.value.trim()) setNameError(false);
                 }}
-                placeholder='e.g. API access'
+                placeholder={t('localizedMisc.accessExample')}
               />
             </FormField>
             <FormField
@@ -1216,7 +1282,7 @@ export default function EntitlementsPage() {
                   setFeatureId(event.target.value);
                   if (event.target.value.trim()) setFeatureIdError(false);
                 }}
-                placeholder='e.g. api_access'
+                placeholder={t('localizedMisc.accessKeyExample')}
               />
             </FormField>
             <FormField
@@ -1232,7 +1298,7 @@ export default function EntitlementsPage() {
                   setDescription(event.target.value);
                   if (event.target.value.trim()) setDescriptionError(false);
                 }}
-                placeholder='e.g. Grants REST API access with configurable rate limits'
+                placeholder={t('localizedMisc.accessDescriptionExample')}
               />
             </FormField>
             <div className='flex items-start justify-between gap-4'>
@@ -1275,7 +1341,7 @@ export default function EntitlementsPage() {
                           )
                         )
                       }
-                      placeholder='e.g. rate_limit'
+                      placeholder={t('localizedMisc.limitExample')}
                     />
                     <Input
                       aria-label={t('pages.entitlements.metadataValue')}

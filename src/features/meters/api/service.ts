@@ -6,8 +6,15 @@ import type {
   MeterUsageResponse
 } from './types';
 
-export async function getMeters(view: 'active' | 'archived' = 'active'): Promise<MetersResponse> {
-  const response = await fetch(`/api/meters?view=${view}`, { cache: 'no-store' });
+export async function getMeters(
+  view: 'active' | 'archived' = 'active',
+  options: { before?: string; search?: string; ids?: string[] } = {}
+): Promise<MetersResponse> {
+  const params = new URLSearchParams({ view, limit: '50' });
+  if (options.before) params.set('before', options.before);
+  if (options.search) params.set('search', options.search);
+  if (options.ids?.length) params.set('ids', options.ids.slice(0, 50).join(','));
+  const response = await fetch(`/api/meters?${params}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load meters (HTTP ${response.status})`);
   return response.json() as Promise<MetersResponse>;
 }

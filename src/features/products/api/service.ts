@@ -42,8 +42,10 @@ export async function getProducts(filters: ProductFilters): Promise<ProductsResp
   if (filters.search) params.set('search', filters.search);
   if (filters.categories) params.set('tax_category', filters.categories);
   if (filters.productType) params.set('product_type', filters.productType);
+  if (filters.status) params.set('status', filters.status);
   if (filters.brandId) params.set('brand_id', filters.brandId);
   if (filters.view) params.set('view', filters.view);
+  if (filters.before) params.set('before', filters.before);
   const response = await fetch(`/api/products?${params.toString()}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load products (HTTP ${response.status})`);
   return response.json() as Promise<ProductsResponse>;

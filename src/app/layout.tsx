@@ -3,6 +3,7 @@ import { AuthDebugListener } from '@/features/auth/components/auth-debug-listene
 import { ClerkSessionRecovery } from '@/features/auth/components/clerk-session-recovery';
 import { fontVariables } from '@/components/themes/font.config';
 import { DEFAULT_THEME, THEMES } from '@/components/themes/theme.config';
+import { THEME_MODE_COOKIE_NAME } from '@/components/themes/theme-mode';
 import ThemeProvider from '@/components/themes/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { getServerI18n } from '@/i18n/server';
@@ -26,12 +27,14 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: 'Hakede',
-  description:
-    'Hakede admin panel. Built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript.',
+  description: 'Hakede merchant dashboard.',
+  icons: {
+    icon: [{ url: '/brand/favicon-mark3.png', type: 'image/png' }],
+    apple: [{ url: '/brand/favicon-mark3.png', type: 'image/png' }]
+  },
   openGraph: {
     title: 'Hakede',
-    description:
-      'Hakede admin panel. Built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript.',
+    description: 'Hakede merchant dashboard.',
     siteName: 'Hakede',
     type: 'website',
     images: [
@@ -46,9 +49,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Hakede',
-    description:
-      'Hakede admin panel. Built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript.',
-    images: ['/shadcn-dashboard.png']
+    description: 'Hakede merchant dashboard.',
+    images: ['/brand/favicon-mark1.png']
   }
 };
 
@@ -61,11 +63,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const activeThemeValue = cookieStore.get('active_theme')?.value;
   const isValidTheme = THEMES.some((theme) => theme.value === activeThemeValue);
   const themeToApply = isValidTheme ? activeThemeValue! : DEFAULT_THEME;
+  const themeMode = cookieStore.get(THEME_MODE_COOKIE_NAME)?.value === 'dark' ? 'dark' : 'light';
   const clerkLocalization = await loadClerkLocalization(locale);
-  const mergedClerkLocalization = getClerkLocalization(clerkLocalization, locale, messages);
+  const mergedClerkLocalization = getClerkLocalization(clerkLocalization, messages);
 
   return (
-    <html lang={locale} suppressHydrationWarning data-theme={themeToApply}>
+    <html
+      lang={locale}
+      suppressHydrationWarning
+      data-theme={themeToApply}
+      className={themeMode === 'dark' ? 'dark' : undefined}
+      style={{ colorScheme: themeMode }}
+    >
       <body
         className={cn(
           'bg-background overflow-x-hidden overscroll-none font-sans antialiased',
@@ -97,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <AuthDebugListener />
             <ThemeProvider
               attribute='class'
-              defaultTheme='light'
+              defaultTheme={themeMode}
               enableSystem={false}
               disableTransitionOnChange
               enableColorScheme

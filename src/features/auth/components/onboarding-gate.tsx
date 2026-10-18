@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useClerk, useOrganizationList } from '@clerk/nextjs';
 import { CountryFlag } from '@/components/country-flag';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -364,8 +365,14 @@ function BaseOnboardingGateContent({
         <div className='border-b border-border'>
           <div className='mx-auto flex w-full max-w-4xl items-center justify-between px-6 py-5 sm:px-10 lg:px-0'>
             <div className='flex items-center gap-3'>
-              <div className='bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full'>
-                <Icons.logo className='size-4' />
+              <div className='flex size-9 items-center justify-center overflow-hidden rounded-full'>
+                <Image
+                  src='/brand/favicon-mark1.png'
+                  alt='Hakede'
+                  width={36}
+                  height={36}
+                  className='size-full object-cover'
+                />
               </div>
               <span className='text-sm font-semibold'>{t('meta.appName')}</span>
             </div>

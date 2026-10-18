@@ -9,6 +9,7 @@ export async function getCustomersServer(filters: CustomerFilters): Promise<Cust
   if (filters.email) params.set('email', filters.email);
   if (filters.createdAtFrom) params.set('created_at_gte', filters.createdAtFrom);
   if (filters.createdAtTo) params.set('created_at_lte', filters.createdAtTo);
+  if (filters.before) params.set('before', filters.before);
   const response = await internalApiRequest(`/customers?${params.toString()}`);
   if (!response.ok) throw new Error(`Could not load customers (HTTP ${response.status})`);
   return (await response.json()) as CustomersResponse;

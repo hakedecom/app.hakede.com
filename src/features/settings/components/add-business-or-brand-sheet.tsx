@@ -16,9 +16,8 @@ import {
   createBusinessBrand,
   createIndependentBusiness
 } from '@/features/settings/business-settings';
+import { requestOrganizationSwitch } from '@/features/auth/client/organization-switch';
 import { useI18n } from '@/i18n/provider';
-import { useClerk } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import type React from 'react';
 import { toast } from 'sonner';
@@ -33,8 +32,6 @@ export function AddBusinessOrBrandSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useI18n();
-  const clerk = useClerk();
-  const router = useRouter();
   const [flow, setFlow] = useState<Flow>('choice');
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -59,23 +56,33 @@ export function AddBusinessOrBrandSheet({
       }
       toast.success(t('settings.business.created'));
       close();
-      router.refresh();
+      try {
+        await requestOrganizationSwitch(result.brand.clerkOrgId, result.brand.name);
+      } catch (error) {
+        console.error('Failed to activate newly created brand:', error);
+        toast.error(t('settings.business.saveFailed'));
+      }
     });
   }
 
   function createBusiness() {
     if (!formRef.current) return;
     const name = new FormData(formRef.current).get('name');
+    const businessName = typeof name === 'string' ? name.trim() : '';
     startTransition(async () => {
-      const result = await createIndependentBusiness(typeof name === 'string' ? name : '');
+      const result = await createIndependentBusiness(businessName);
       if (!result.ok) {
         toast.error(t('settings.business.saveFailed'));
         return;
       }
-      await clerk.setActive({ organization: result.organizationId });
       toast.success(t('settings.business.created'));
       close();
-      router.refresh();
+      try {
+        await requestOrganizationSwitch(result.organizationId, businessName);
+      } catch (error) {
+        console.error('Failed to activate newly created business:', error);
+        toast.error(t('settings.business.saveFailed'));
+      }
     });
   }
 
@@ -117,14 +124,6 @@ export function AddBusinessOrBrandSheet({
             <div className='flex-1 space-y-5 overflow-y-auto px-6 py-5'>
               <Field label={t('settings.business.brandName')} required>
                 <Input name='name' required minLength={2} maxLength={120} placeholder='Acme' />
-              </Field>
-              <Field label={t('settings.business.supportEmail')}>
-                <Input
-                  name='supportEmail'
-                  type='email'
-                  maxLength={255}
-                  placeholder='support@example.com'
-                />
               </Field>
               <Field label={t('settings.business.brandDescription')}>
                 <Textarea name='description' maxLength={2000} className='min-h-28 resize-y' />

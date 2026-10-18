@@ -76,8 +76,13 @@ async function postJson<T>(path: string, body: unknown) {
   return { response, data };
 }
 
+function deviceRequestError(stage: 'REGISTER' | 'CHALLENGE' | 'VERIFY', status: number) {
+  return new Error(`DEVICE_${stage}_HTTP_${status}`);
+}
+
 export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollment: boolean }) {
   const device = await getOrCreateDeviceKey();
+  let registeredDeviceId = device.deviceId;
 
   if (allowEnrollment) {
     const publicKeyJwk = await crypto.subtle.exportKey('jwk', device.keyPair.publicKey);
@@ -90,24 +95,23 @@ export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollmen
       }
     );
     if (!registration.response.ok) {
-      throw new Error(
-        registration.data?.error === 'DEVICE_NOT_TRUSTED'
-          ? 'DEVICE_NOT_TRUSTED'
-          : 'DEVICE_SETUP_FAILED'
-      );
+      const reason = registration.data?.error ?? 'UNKNOWN';
+      throw new Error(`DEVICE_REGISTER_HTTP_${registration.response.status}:${reason}`);
     }
+    if (!registration.data?.deviceId) {
+      throw new Error('DEVICE_REGISTER_INVALID_RESPONSE');
+    }
+    registeredDeviceId = registration.data.deviceId;
   }
 
   const challenge = await postJson<{ challengeId: string; nonce: string }>(
     '/api/security/device/challenge',
     {
-      deviceId: device.deviceId
+      deviceId: registeredDeviceId
     }
   );
   if (!challenge.response.ok || !challenge.data) {
-    throw new Error(
-      challenge.response.status === 403 ? 'DEVICE_NOT_TRUSTED' : 'DEVICE_CHALLENGE_FAILED'
-    );
+    throw deviceRequestError('CHALLENGE', challenge.response.status);
   }
 
   const signature = await crypto.subtle.sign(
@@ -121,8 +125,6 @@ export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollmen
     signature: bytesToBase64Url(signature)
   });
   if (!verification.response.ok) {
-    throw new Error(
-      verification.response.status === 401 ? 'SESSION_REVOKED' : 'DEVICE_VERIFICATION_FAILED'
-    );
+    throw deviceRequestError('VERIFY', verification.response.status);
   }
 }

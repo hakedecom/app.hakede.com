@@ -112,8 +112,20 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
           }
         ]);
       });
-  }, [organization?.name]);
+  }, [organization?.name, t]);
 
+  const filterSignature = JSON.stringify({
+    perPage: params.perPage,
+    name: params.name,
+    category: params.category,
+    productType: params.productType,
+    brandId: params.brandId,
+    view
+  });
+  const [pageCursors, setPageCursors] = useState<Record<string, string>>({});
+  const [totals, setTotals] = useState<
+    Record<string, { total: number; active: number; archived: number }>
+  >({});
   const filters = {
     page: params.page,
     limit: normalizePageSize(params.perPage),
@@ -123,12 +135,39 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
       productType: params.productType as 'one_time' | 'subscription' | 'usage'
     }),
     ...(params.brandId && { brandId: params.brandId }),
-    ...(view === 'archived' && { view })
+    ...(view === 'archived' && { view }),
+    ...(params.page > 1 && pageCursors[`${filterSignature}:${params.page}`]
+      ? { before: pageCursors[`${filterSignature}:${params.page}`] }
+      : {})
   };
 
   const { data, isFetching } = useSuspenseQuery(productsQueryOptions(filters));
+  const cachedTotals = totals[filterSignature];
+  const effectiveTotal = data.total >= 0 ? data.total : (cachedTotals?.total ?? 0);
+  const effectiveActive = data.active_total >= 0 ? data.active_total : (cachedTotals?.active ?? 0);
+  const effectiveArchived =
+    data.archived_total >= 0 ? data.archived_total : (cachedTotals?.archived ?? 0);
 
-  const pageCount = Math.ceil(data.total / normalizePageSize(params.perPage));
+  useEffect(() => {
+    if (!data.next_cursor) return;
+    const key = `${filterSignature}:${params.page + 1}`;
+    setPageCursors((current) =>
+      current[key] === data.next_cursor ? current : { ...current, [key]: data.next_cursor! }
+    );
+  }, [data.next_cursor, filterSignature, params.page]);
+  useEffect(() => {
+    if (data.total < 0 || data.active_total < 0 || data.archived_total < 0) return;
+    setTotals((current) => ({
+      ...current,
+      [filterSignature]: {
+        total: data.total,
+        active: data.active_total,
+        archived: data.archived_total
+      }
+    }));
+  }, [data.active_total, data.archived_total, data.total, filterSignature]);
+
+  const pageCount = Math.ceil(effectiveTotal / normalizePageSize(params.perPage));
 
   const { table } = useDataTable({
     data: data.items,
@@ -152,8 +191,8 @@ export function ProductTable({ view = 'active' }: ProductTableProps) {
   }, [data.items.length, table]);
 
   const showingArchived = view === 'archived';
-  const activeTotal = data.active_total ?? (showingArchived ? 0 : data.total);
-  const archivedTotal = data.archived_total ?? (showingArchived ? data.total : 0);
+  const activeTotal = effectiveActive;
+  const archivedTotal = effectiveArchived;
   return (
     <div className='space-y-5'>
       {!showingArchived && (

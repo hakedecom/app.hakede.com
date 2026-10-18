@@ -159,6 +159,7 @@ export function BrandEditorSheet({
                         alt=''
                         width={48}
                         height={48}
+                        loading='lazy'
                         unoptimized
                         className='size-12 rounded-md object-cover'
                       />

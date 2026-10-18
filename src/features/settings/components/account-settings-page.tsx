@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EditPersonalDetailsSheet } from './edit-personal-details-sheet';
+import { ChangeEmailCard } from './change-email-card';
 import { LocalTotpManager } from './local-totp-manager';
 import { BusinessSettingsPanel } from './business-settings-panel';
 import { SubscriptionSettingsPanel } from './subscription-settings-panel';
@@ -83,12 +84,14 @@ export default function AccountSettingsPage({
   initialPhoneNumber,
   localTotpEnabled,
   businessSettings,
-  canManageBusiness
+  canManageBusiness,
+  hideNavigation = false
 }: {
   initialPhoneNumber: string | null;
   localTotpEnabled: boolean;
   businessSettings: React.ComponentProps<typeof BusinessSettingsPanel>['initialSettings'];
   canManageBusiness: boolean;
+  hideNavigation?: boolean;
 }) {
   const { t } = useI18n();
   const { signOut } = useClerk();
@@ -118,16 +121,18 @@ export default function AccountSettingsPage({
   return (
     <div className='mx-auto w-full max-w-[100rem] px-4 py-6 md:px-6 md:py-8'>
       <Tabs value={activeTab} onValueChange={(value) => void setTabParam(value as SettingTab)}>
-        <TabsList
-          variant='line'
-          className='mb-6 flex h-auto w-full justify-start gap-5 overflow-x-auto border-b px-0 pb-2'
-        >
-          {SETTING_TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className='shrink-0 px-1.5 pb-2'>
-              {t(`settings.tabs.${tab}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {!hideNavigation && (
+          <TabsList
+            variant='line'
+            className='mb-6 flex h-auto w-full justify-start gap-5 overflow-x-auto border-b px-0 pb-2'
+          >
+            {SETTING_TABS.map((tab) => (
+              <TabsTrigger key={tab} value={tab} className='shrink-0 px-1.5 pb-2'>
+                {t(`settings.tabs.${tab}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
 
         <TabsContent value='account' className='space-y-5'>
           <Card className='border-primary/20 bg-gradient-to-r from-primary/8 via-card to-card'>
@@ -220,6 +225,7 @@ export default function AccountSettingsPage({
               </CardContent>
             </Card>
           </div>
+          <ChangeEmailCard />
         </TabsContent>
 
         <TabsContent value='business'>

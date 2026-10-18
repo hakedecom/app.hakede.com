@@ -6,11 +6,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Spinner } from '@/components/ui/spinner';
 import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 
-function getSignInUrl(returnTo: string, accountNotFound: boolean): string {
+function getSignInUrl(returnTo: string, failed: boolean): string {
   const params = new URLSearchParams();
 
-  if (accountNotFound) {
-    params.set('sso', 'account-not-found');
+  if (failed) {
+    params.set('sso', 'failed');
   }
 
   if (returnTo !== '/dashboard/overview') {
@@ -49,11 +49,7 @@ export function SsoSignInCallback() {
         const { error } = await signIn.finalize({
           navigate: ({ decorateUrl }) => {
             const destination = decorateUrl(returnTo);
-            if (destination.startsWith('http')) {
-              window.location.assign(destination);
-              return;
-            }
-            router.replace(destination);
+            window.location.replace(destination);
           }
         });
 
@@ -63,7 +59,7 @@ export function SsoSignInCallback() {
       }
 
       await signIn.reset();
-      router.replace(getSignInUrl(returnTo, false));
+      router.replace(getSignInUrl(returnTo, true));
     })();
   }, [clerk.loaded, returnTo, router, signIn]);
 

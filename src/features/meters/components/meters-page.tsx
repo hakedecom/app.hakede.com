@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconAdjustmentsHorizontal, IconCalendar, IconGauge, IconPlus } from '@tabler/icons-react';
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { DateRange } from 'react-day-picker';
@@ -42,12 +42,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/i18n/provider';
-import { archiveMeter, createMeter, unarchiveMeter } from '../api/service';
+import { archiveMeter, createMeter, getMeters, unarchiveMeter } from '../api/service';
 import {
   meterCustomersQueryOptions,
   meterEventsQueryOptions,
   meterUsageQueryOptions,
-  metersQueryOptions,
   meterKeys
 } from '../api/queries';
 import type { Meter } from '../api/types';
@@ -66,8 +65,14 @@ export default function MetersPage() {
     action: 'copy' | 'archive' | 'restore';
     meter: Meter;
   } | null>(null);
-  const { data, isLoading, isError } = useQuery(metersQueryOptions(view));
-  const meters = data?.items ?? [];
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      queryKey: meterKeys.list(view),
+      queryFn: ({ pageParam }) => getMeters(view, { before: pageParam }),
+      initialPageParam: '',
+      getNextPageParam: (page) => page.next_cursor ?? undefined
+    });
+  const meters = data?.pages.flatMap((page) => page.items) ?? [];
   const selected = meters.find((meter) => meter.id === selectedId) ?? null;
 
   function openCreateSheet() {
@@ -262,6 +267,16 @@ export default function MetersPage() {
                     </span>
                   </div>
                 ))}
+                {hasNextPage && (
+                  <Button
+                    className='w-full'
+                    variant='outline'
+                    disabled={isFetchingNextPage}
+                    onClick={() => void fetchNextPage()}
+                  >
+                    {t('common.loadMore')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -660,7 +675,9 @@ function MeterDetails({ meter }: { meter: Meter }) {
                       </div>
                     </td>
                     <td className='p-3 font-mono text-xs'>{customer.subscription_id}</td>
-                    <td className='whitespace-nowrap p-3'>{customer.free_threshold} units</td>
+                    <td className='whitespace-nowrap p-3'>
+                      {customer.free_threshold} {t('localizedMisc.units')}
+                    </td>
                     <td className='whitespace-nowrap p-3'>
                       {customer.currency === 'USD' ? '$' : `${customer.currency} `}
                       {customer.price_per_unit}

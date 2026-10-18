@@ -73,10 +73,10 @@ const productCreditEntitlementSchema = z
 
 export const productMutationApiSchema = z
   .object({
-    name: z.string().trim().min(1).max(255),
+    name: z.string().trim().min(1).max(100),
     brand_id: z.string().trim().min(1).max(255).optional(),
     tax_category: z.enum(['digital_products', 'saas', 'e_book', 'edtech']),
-    description: z.string().max(5000).optional(),
+    description: z.string().max(1000).optional(),
     price: priceSchema,
     metadata: z.record(z.string().max(100), z.string().max(1000)).optional(),
     addon_ids: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
@@ -135,6 +135,7 @@ export const productMutationApiSchema = z
     if (
       payload.price.pay_what_you_want &&
       payload.price.suggested_amount !== undefined &&
+      payload.price.suggested_amount > 0 &&
       payload.price.suggested_amount <= payload.price.amount
     ) {
       context.addIssue({

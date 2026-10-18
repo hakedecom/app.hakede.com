@@ -50,6 +50,7 @@ export type Meter = {
 export type MetersResponse = {
   items: Meter[];
   total: number;
+  next_cursor: string | null;
 };
 
 export type MeterEvent = {

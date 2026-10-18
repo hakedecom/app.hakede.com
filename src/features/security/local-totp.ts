@@ -1,7 +1,11 @@
 import 'server-only';
 
 import QRCode from 'qrcode';
-import { internalApiRequest } from '@/lib/internal-api';
+import {
+  internalApiRequestUnsafe as internalApiRequest,
+  isInternalApiUnavailableResponse
+} from '@/lib/internal-api';
+import { INTERNAL_API_UNAVAILABLE } from '@/lib/internal-api-error';
 import { sanitizeDashboardReturnTo } from './dashboard-return-to';
 export { sanitizeDashboardReturnTo };
 
@@ -49,7 +53,15 @@ export async function getLocalTotpGateState(_input: {
   sessionId: string;
 }): Promise<LocalTotpGateState> {
   const response = await internalApiRequest('/security/totp/gate');
-  if (!response.ok) return { required: false, verified: true, factorVersion: null };
+  if (isInternalApiUnavailableResponse(response)) {
+    throw new Error(INTERNAL_API_UNAVAILABLE);
+  }
+  if (response.status === 401) {
+    throw new Error('SESSION_EXPIRED');
+  }
+  if (!response.ok) {
+    throw new Error('TOTP_GATE_UNAVAILABLE');
+  }
   return (await response.json()) as LocalTotpGateState;
 }
 

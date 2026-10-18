@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/sheet';
 import { useI18n } from '@/i18n/provider';
 import { toast } from 'sonner';
-import type { CreditRecord } from '../credit-types';
+import type { CreditBalance, CreditRecord } from '../credit-types';
 import { generateCreditEntityId } from '../credit-types';
 import CreditForm from './credit-form';
 
@@ -43,6 +43,8 @@ export default function CreditsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editCredit, setEditCredit] = useState<CreditRecord | null>(null);
   const [credits, setCredits] = useState<CreditRecord[]>([]);
+  const [nextCreditCursor, setNextCreditCursor] = useState<string | null>(null);
+  const [loadingMoreCredits, setLoadingMoreCredits] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hasHydratedCredits, setHasHydratedCredits] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,6 +64,9 @@ export default function CreditsPage() {
         if (!response.ok) throw new Error(`Credit request failed: ${response.status}`);
 
         const payload: unknown = await response.json();
+        if (typeof payload === 'object' && payload !== null && 'next_cursor' in payload) {
+          setNextCreditCursor(typeof payload.next_cursor === 'string' ? payload.next_cursor : null);
+        }
         const items =
           typeof payload === 'object' && payload !== null && 'items' in payload
             ? payload.items
@@ -106,6 +111,30 @@ export default function CreditsPage() {
 
     void loadCredits();
   }, []);
+
+  async function loadMoreCredits() {
+    if (!nextCreditCursor || loadingMoreCredits) return;
+    setLoadingMoreCredits(true);
+    try {
+      const response = await fetch(`/api/credits?before=${encodeURIComponent(nextCreditCursor)}`, {
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error(`Credit request failed: ${response.status}`);
+      const payload = (await response.json()) as {
+        items?: Record<string, unknown>[];
+        next_cursor?: string | null;
+      };
+      const nextItems = (payload.items ?? [])
+        .map((item) => normalizeCredit(item))
+        .filter((credit): credit is CreditRecord => credit !== null);
+      setCredits((current) => [...current, ...nextItems]);
+      setNextCreditCursor(payload.next_cursor ?? null);
+    } catch {
+      toast.error(t('pages.products.creditLoadFailed'));
+    } finally {
+      setLoadingMoreCredits(false);
+    }
+  }
 
   useEffect(() => {
     if (!hasHydratedCredits) return;
@@ -255,6 +284,16 @@ export default function CreditsPage() {
                     </div>
                   );
                 })}
+                {nextCreditCursor && (
+                  <Button
+                    className='w-full'
+                    variant='outline'
+                    disabled={loadingMoreCredits}
+                    onClick={() => void loadMoreCredits()}
+                  >
+                    {t('common.loadMore')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -262,7 +301,11 @@ export default function CreditsPage() {
 
         <Card className='min-h-[560px] overflow-hidden py-0'>
           {selectedCredit ? (
-            <CreditDetails credit={selectedCredit} onEdit={() => setEditCredit(selectedCredit)} />
+            <CreditDetails
+              key={selectedCredit.id}
+              credit={selectedCredit}
+              onEdit={() => setEditCredit(selectedCredit)}
+            />
           ) : (
             <EmptyCreditDetails />
           )}
@@ -350,6 +393,53 @@ function normalizeCredit(item: Record<string, unknown>): CreditRecord | null {
 function CreditDetails({ credit, onEdit }: { credit: CreditRecord; onEdit: () => void }) {
   const { locale, t } = useI18n();
   const unitLabel = credit.unitName || credit.currency;
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [balances, setBalances] = useState<CreditBalance[]>([]);
+  const [balanceLoading, setBalanceLoading] = useState(true);
+  const [balanceError, setBalanceError] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setSearch(searchInput);
+      setPageIndex(0);
+      setCursors([null]);
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ limit: '20' });
+    if (search) params.set('search', search);
+    const cursor = cursors[pageIndex];
+    if (cursor) params.set('before', cursor);
+    setBalanceLoading(true);
+    setBalanceError(false);
+    void fetch(`/api/credits/${encodeURIComponent(credit.id)}/balances?${params}`, {
+      signal: controller.signal,
+      cache: 'no-store'
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Could not load balances (${response.status})`);
+        return response.json() as Promise<{ items: CreditBalance[]; next_cursor: string | null }>;
+      })
+      .then((data) => {
+        setBalances(data.items);
+        setNextCursor(data.next_cursor);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        setBalanceError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBalanceLoading(false);
+      });
+    return () => controller.abort();
+  }, [credit.id, search, pageIndex, cursors]);
 
   return (
     <div className='flex h-full min-h-[560px] flex-col'>
@@ -387,6 +477,8 @@ function CreditDetails({ credit, onEdit }: { credit: CreditRecord; onEdit: () =>
                 className='h-9 pl-9'
                 placeholder={t('pages.products.creditSearchCustomer')}
                 aria-label={t('pages.products.creditSearchCustomer')}
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
               />
             </div>
           </div>
@@ -399,12 +491,22 @@ function CreditDetails({ credit, onEdit }: { credit: CreditRecord; onEdit: () =>
                 <span>{t('pages.products.creditOverage')}</span>
                 <span>{t('pages.products.creditLastTransaction')}</span>
               </div>
-              {credit.balances.length === 0 ? (
+              {balanceLoading ? (
+                <div className='space-y-3 px-4 py-4'>
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <Skeleton key={index} className='h-10 w-full' />
+                  ))}
+                </div>
+              ) : balanceError ? (
+                <div className='text-destructive px-4 py-8 text-center text-sm'>
+                  {t('pages.products.creditLoadFailed')}
+                </div>
+              ) : balances.length === 0 ? (
                 <div className='text-muted-foreground px-4 py-8 text-center text-sm'>
                   {t('pages.products.creditNoCustomers')}
                 </div>
               ) : (
-                credit.balances.map((balance) => (
+                balances.map((balance) => (
                   <div
                     className='grid grid-cols-[minmax(0,1.4fr)_minmax(100px,1fr)_minmax(100px,1fr)_minmax(130px,1.2fr)] items-center gap-3 px-4 py-3 text-sm'
                     key={`${balance.customerEmail}-${balance.lastTransaction}`}
@@ -440,10 +542,26 @@ function CreditDetails({ credit, onEdit }: { credit: CreditRecord; onEdit: () =>
             </div>
             <div className='text-muted-foreground flex items-center gap-2'>
               <span>{t('pages.products.creditViewing')}</span>
-              <Button variant='outline' size='icon-sm' disabled aria-label='Previous page'>
+              <Button
+                variant='outline'
+                size='icon-sm'
+                disabled={pageIndex === 0 || balanceLoading}
+                aria-label='Previous page'
+                onClick={() => setPageIndex((index) => index - 1)}
+              >
                 <IconChevronLeft />
               </Button>
-              <Button variant='outline' size='icon-sm' disabled aria-label='Next page'>
+              <Button
+                variant='outline'
+                size='icon-sm'
+                disabled={!nextCursor || balanceLoading}
+                aria-label='Next page'
+                onClick={() => {
+                  if (!nextCursor) return;
+                  setCursors((current) => [...current.slice(0, pageIndex + 1), nextCursor]);
+                  setPageIndex((index) => index + 1);
+                }}
+              >
                 <IconChevronRight />
               </Button>
             </div>

@@ -56,6 +56,13 @@ const sentryOptions: Sentry.NodeOptions | Sentry.EdgeOptions = {
 };
 
 export async function register() {
+  if (process.env.NODE_ENV === 'production') {
+    const sessionGuardSecret = process.env.SESSION_GUARD_SECRET?.trim();
+    if (!sessionGuardSecret || sessionGuardSecret.length < 32) {
+      throw new Error('SESSION_GUARD_SECRET must contain at least 32 characters in production');
+    }
+  }
+
   if (isSentryEnabled) {
     if (process.env.NEXT_RUNTIME === 'nodejs') {
       // Node.js Sentry configuration

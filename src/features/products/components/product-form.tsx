@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useOrganization } from '@clerk/nextjs';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -589,6 +590,7 @@ function MeterSelectSheet({
 }) {
   const { t } = useI18n();
   const [meters, setMeters] = useState<Meter[]>([]);
+  const [meterSearch, setMeterSearch] = useState('');
   const [draftMeterIds, setDraftMeterIds] = useState(selectedMeterIds);
   const [draftMeterConfigs, setDraftMeterConfigs] = useState<MeterConfig[]>(selectedMeterConfigs);
   const [loading, setLoading] = useState(false);
@@ -603,11 +605,43 @@ function MeterSelectSheet({
     setMeterConfigError('');
     setInvalidPriceMeterIds([]);
     setLoading(true);
-    void getMeters()
-      .then((response) => setMeters(response.items))
+    void Promise.all([
+      getMeters(),
+      selectedMeterIds.length > 0
+        ? getMeters('active', { ids: selectedMeterIds })
+        : Promise.resolve(null)
+    ])
+      .then(([page, selected]) => {
+        const unique = new Map(
+          [...page.items, ...(selected?.items ?? [])].map((meter) => [meter.id, meter])
+        );
+        setMeters([...unique.values()]);
+      })
       .catch(() => setMeters([]))
       .finally(() => setLoading(false));
   }, [open, selectedMeterIds, selectedMeterConfigs]);
+
+  useEffect(() => {
+    const search = meterSearch.trim();
+    if (!open || search.length < 3) return;
+    let cancelled = false;
+    const timeout = window.setTimeout(() => {
+      void getMeters('active', { search })
+        .then((response) => {
+          if (cancelled) return;
+          setMeters((current) => {
+            const unique = new Map(current.map((meter) => [meter.id, meter]));
+            for (const meter of response.items) unique.set(meter.id, meter);
+            return [...unique.values()];
+          });
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [open, meterSearch]);
 
   function newMeterConfig(meterId: string): MeterConfig {
     return {
@@ -679,9 +713,20 @@ function MeterSelectSheet({
                 }
               />
               <DropdownMenuContent className='w-(--anchor-width) p-1' align='start'>
+                <Input
+                  value={meterSearch}
+                  onChange={(event) => setMeterSearch(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder={t('common.search')}
+                  aria-label={t('common.search')}
+                />
                 {loading ? (
                   <div className='text-muted-foreground p-3 text-sm'>{t('common.loading')}</div>
-                ) : meters.filter((meter) => !draftMeterIds.includes(meter.id)).length === 0 ? (
+                ) : meters.filter(
+                    (meter) =>
+                      !draftMeterIds.includes(meter.id) &&
+                      meter.name.toLocaleLowerCase().includes(meterSearch.toLocaleLowerCase())
+                  ).length === 0 ? (
                   <div className='text-muted-foreground p-3 text-center text-sm'>
                     {meters.length === 0
                       ? t('pages.products.noMetersCreated')
@@ -689,7 +734,11 @@ function MeterSelectSheet({
                   </div>
                 ) : (
                   meters
-                    .filter((meter) => !draftMeterIds.includes(meter.id))
+                    .filter(
+                      (meter) =>
+                        !draftMeterIds.includes(meter.id) &&
+                        meter.name.toLocaleLowerCase().includes(meterSearch.toLocaleLowerCase())
+                    )
                     .map((meter) => {
                       return (
                         <DropdownMenuCheckboxItem
@@ -966,6 +1015,7 @@ function PricingFields({
     associatedAddOns: form.state.values.associatedAddonIds.length > 0
   });
   const [addons, setAddons] = useState<Addon[]>([]);
+  const [addonSearch, setAddonSearch] = useState('');
   const [addonSheetOpen, setAddonSheetOpen] = useState(false);
   const [createAddonSheetOpen, setCreateAddonSheetOpen] = useState(false);
   const [draftAddonIds, setDraftAddonIds] = useState<string[]>([]);
@@ -974,15 +1024,63 @@ function PricingFields({
 
   useEffect(() => {
     if (!subscriptionOptions.associatedAddOns || addons.length > 0) return;
-    void fetch('/api/addons')
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { items?: Addon[] } | null) => setAddons(data?.items ?? []));
+    const selected = form.state.values.associatedAddonIds;
+    const requests = ['/api/addons?limit=50'];
+    if (selected.length > 0) {
+      requests.push(`/api/addons?ids=${encodeURIComponent(selected.slice(0, 10).join(','))}`);
+    }
+    void Promise.all(
+      requests.map(async (url) => {
+        const response = await fetch(url);
+        return response.ok ? (((await response.json()) as { items?: Addon[] }).items ?? []) : [];
+      })
+    ).then((pages) => {
+      const unique = new Map(pages.flat().map((addon) => [addon.id, addon]));
+      setAddons([...unique.values()]);
+    });
   }, [addons.length, subscriptionOptions.associatedAddOns]);
 
   useEffect(() => {
+    const search = addonSearch.trim();
+    if (!addonSheetOpen || search.length < 3) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      void fetch(`/api/addons?limit=50&search=${encodeURIComponent(search)}`, {
+        signal: controller.signal
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { items?: Addon[] } | null) => {
+          if (!data?.items) return;
+          setAddons((current) => {
+            const unique = new Map(current.map((addon) => [addon.id, addon]));
+            for (const addon of data.items ?? []) unique.set(addon.id, addon);
+            return [...unique.values()];
+          });
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.name === 'AbortError') return;
+        });
+    }, 300);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [addonSearch, addonSheetOpen]);
+
+  useEffect(() => {
     if (form.state.values.pricingType !== 'usage' || meterCatalog.length > 0) return;
-    void getMeters()
-      .then((response) => setMeterCatalog(response.items))
+    void Promise.all([
+      getMeters(),
+      form.state.values.associatedMeterIds.length > 0
+        ? getMeters('active', { ids: form.state.values.associatedMeterIds })
+        : Promise.resolve(null)
+    ])
+      .then(([page, selected]) => {
+        const unique = new Map(
+          [...page.items, ...(selected?.items ?? [])].map((meter) => [meter.id, meter])
+        );
+        setMeterCatalog([...unique.values()]);
+      })
       .catch(() => setMeterCatalog([]));
   }, [form.state.values.pricingType, meterCatalog.length]);
 
@@ -1505,6 +1603,12 @@ function PricingFields({
                       </Button>
                       <div className='space-y-2'>
                         <p className='text-sm font-medium'>{t('pages.products.addAddOns')}</p>
+                        <Input
+                          value={addonSearch}
+                          onChange={(event) => setAddonSearch(event.target.value)}
+                          placeholder={t('common.search')}
+                          aria-label={t('common.search')}
+                        />
                         <Select
                           onValueChange={(value) => {
                             if (typeof value !== 'string') return;
@@ -1519,7 +1623,13 @@ function PricingFields({
                           <SelectContent>
                             <SelectGroup>
                               {addons
-                                .filter((addon) => !draftAddonIds.includes(addon.id))
+                                .filter(
+                                  (addon) =>
+                                    !draftAddonIds.includes(addon.id) &&
+                                    addon.name
+                                      .toLocaleLowerCase()
+                                      .includes(addonSearch.toLocaleLowerCase())
+                                )
                                 .map((addon) => (
                                   <SelectItem key={addon.id} value={addon.id}>
                                     {addon.name} - {addon.currency} {(addon.price / 100).toFixed(2)}
@@ -1667,7 +1777,13 @@ function PricingFields({
                   onSave={(meterIds, meterConfigs) => {
                     form.setFieldValue('associatedMeterIds', meterIds);
                     form.setFieldValue('associatedMeterConfigs', meterConfigs);
-                    void getMeters().then((response) => setMeterCatalog(response.items));
+                    void getMeters('active', { ids: meterIds }).then((response) =>
+                      setMeterCatalog((current) => {
+                        const unique = new Map(current.map((meter) => [meter.id, meter]));
+                        for (const meter of response.items) unique.set(meter.id, meter);
+                        return [...unique.values()];
+                      })
+                    );
                   }}
                 />
               </div>
@@ -2470,13 +2586,11 @@ function ProductPreview({
   values,
   brands,
   imagePreview,
-  organizationLogoUrl,
   t
 }: {
   values: ProductFormValues;
   brands: Brand[];
   imagePreview: string;
-  organizationLogoUrl?: string | null;
   t: (key: string) => string;
 }) {
   const currency = values.currency || 'USD';
@@ -2484,7 +2598,8 @@ function ProductPreview({
   const payWhatYouWant = values.pricingType === 'one_time' && values.payWhatYouWant;
   const isRecurring = values.pricingType === 'recurring';
   const minimumAmount = Number(values.priceAmount ?? 0);
-  const amount = payWhatYouWant ? Number(values.suggestedAmount ?? 0) : minimumAmount;
+  const amount =
+    payWhatYouWant && values.suggestedAmount > 0 ? values.suggestedAmount : minimumAmount;
   const discount = Number(values.discountPercent ?? 0);
   const discountedAmount = amount * (1 - discount / 100);
   const discountAmount = amount - discountedAmount;
@@ -2497,7 +2612,7 @@ function ProductPreview({
   const taxInclusiveLabel = values.taxInclusive ? t('pages.products.previewTaxIncluded') : '';
   const selectedBrand =
     brands.find((brand) => brand.id === values.brandId) ?? brands.find((brand) => brand.primary);
-  const brandLogoUrl = selectedBrand?.logoDataUrl ?? organizationLogoUrl;
+  const brandLogoUrl = selectedBrand?.logoDataUrl;
   const formatAmount = (value: number) => symbol + value.toFixed(2);
   const hasDescription = Boolean(values.description.trim());
   const hasTrial = isRecurring && values.trialPeriodDays > 0;
@@ -2527,7 +2642,15 @@ function ProductPreview({
         <div className='flex items-center justify-between gap-3 px-5 py-4 text-xs'>
           <div className='flex min-w-0 items-center gap-2'>
             {brandLogoUrl ? (
-              <img src={brandLogoUrl} alt='' className='size-7 rounded object-cover' />
+              <Image
+                src={brandLogoUrl}
+                alt=''
+                width={28}
+                height={28}
+                loading='lazy'
+                unoptimized
+                className='size-7 rounded object-cover'
+              />
             ) : (
               <div className='bg-muted size-7 rounded' />
             )}
@@ -2941,8 +3064,11 @@ export default function ProductForm({
           tax_inclusive: Boolean(value.taxInclusive),
           purchasing_power_parity: Boolean(value.purchasingPowerParity),
           card_optional: value.pricingType === 'recurring' && Boolean(value.cardOptional),
-          pay_what_you_want: value.payWhatYouWant,
-          suggested_amount: Math.round(value.suggestedAmount * 100),
+          pay_what_you_want: value.pricingType === 'one_time' && value.payWhatYouWant,
+          suggested_amount:
+            value.pricingType === 'one_time' && value.payWhatYouWant && value.suggestedAmount > 0
+              ? Math.round(value.suggestedAmount * 100)
+              : undefined,
           payment_frequency_count:
             value.pricingType === 'recurring' ? value.repeatCount : undefined,
           payment_frequency_interval:
@@ -2953,9 +3079,14 @@ export default function ProductForm({
             value.pricingType === 'recurring' ? value.subscriptionPeriodCount : undefined,
           subscription_period_interval:
             value.pricingType === 'recurring' ? value.subscriptionPeriodInterval : undefined,
-          trial_period_days: value.trialPeriodDays,
+          trial_period_days:
+            value.pricingType === 'recurring' && value.trialPeriodDays > 0
+              ? value.trialPeriodDays
+              : undefined,
           trial_amount:
-            value.trialAmount === undefined ? undefined : Math.round(value.trialAmount * 100),
+            value.pricingType === 'recurring' && value.trialPeriodDays > 0 && value.trialAmount
+              ? Math.round(value.trialAmount * 100)
+              : undefined,
           pricing_mode: value.localizedPricing ? localizedPricingMode : undefined
         }
       };
@@ -3062,7 +3193,7 @@ export default function ProductForm({
                   label={t('pages.products.productDescriptionLabel')}
                   placeholder={t('pages.products.productDescriptionPlaceholder')}
                   rows={5}
-                  maxLength={5000}
+                  maxLength={1000}
                 />
               )}
             />
@@ -3243,13 +3374,7 @@ export default function ProductForm({
       </div>
       <form.Subscribe selector={(state) => state.values}>
         {(values) => (
-          <ProductPreview
-            values={values}
-            brands={brands}
-            imagePreview={imagePreview}
-            organizationLogoUrl={organization?.imageUrl}
-            t={t}
-          />
+          <ProductPreview values={values} brands={brands} imagePreview={imagePreview} t={t} />
         )}
       </form.Subscribe>
     </div>

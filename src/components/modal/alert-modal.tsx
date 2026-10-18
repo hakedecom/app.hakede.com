@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { LoadingButton } from '@/components/ui/loading-button';
+import { useI18n } from '@/i18n/provider';
 
 interface AlertModalProps {
   isOpen: boolean;
@@ -19,10 +20,11 @@ export function AlertModal({
   onClose,
   onConfirm,
   loading,
-  title = 'Are you sure?',
-  description = 'This action cannot be undone.',
-  confirmLabel = 'Continue'
+  title,
+  description,
+  confirmLabel
 }: AlertModalProps) {
+  const { t } = useI18n();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -34,13 +36,18 @@ export function AlertModal({
   }
 
   return (
-    <Modal title={title} description={description} isOpen={isOpen} onClose={onClose}>
+    <Modal
+      title={title ?? t('localizedMisc.confirmTitle')}
+      description={description ?? t('localizedMisc.confirmDescription')}
+      isOpen={isOpen}
+      onClose={onClose}
+    >
       <div className='flex w-full items-center justify-end space-x-2 pt-6'>
         <Button variant='outline' onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <LoadingButton loading={loading} type='button' variant='destructive' onClick={onConfirm}>
-          {confirmLabel}
+          {confirmLabel ?? t('common.continue')}
         </LoadingButton>
       </div>
     </Modal>

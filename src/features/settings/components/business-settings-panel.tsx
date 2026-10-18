@@ -227,10 +227,12 @@ function getCharmPrice(
 
 export function BusinessSettingsPanel({
   initialSettings,
-  canManage
+  canManage,
+  view = 'business'
 }: {
   initialSettings: BusinessSettingsState;
   canManage: boolean;
+  view?: 'business' | 'pricing' | 'tracking' | 'storefront' | 'disputes';
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -256,6 +258,11 @@ export function BusinessSettingsPanel({
     String(initialSettings.visaRapidDisputeThresholdCents / 100)
   );
   const hasSecondaryBrands = settings.secondaryBrands.length > 0;
+  const showBusiness = view === 'business';
+  const showPricing = view === 'pricing';
+  const showTracking = view === 'tracking';
+  const showStorefront = view === 'storefront';
+  const showDisputes = view === 'disputes';
 
   useEffect(() => {
     setSettings(initialSettings);
@@ -412,13 +419,6 @@ export function BusinessSettingsPanel({
 
   return (
     <div className='space-y-5'>
-      <Card className='border-primary/20 bg-gradient-to-r from-primary/8 via-card to-card'>
-        <CardHeader>
-          <CardTitle>{t('settings.business.title')}</CardTitle>
-          <CardDescription>{t('settings.business.description')}</CardDescription>
-        </CardHeader>
-      </Card>
-
       {!canManage && (
         <div className='border-warning/30 bg-warning/10 text-warning-foreground flex items-center gap-2 rounded-lg border px-4 py-3 text-sm'>
           <Icons.lock className='size-4 shrink-0' />
@@ -426,459 +426,496 @@ export function BusinessSettingsPanel({
         </div>
       )}
 
-      <div className='grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]'>
-        <Card>
-          <CardHeader>
-            <CardTitle className='text-base'>{t('settings.business.info')}</CardTitle>
-            <CardDescription>{t('settings.business.infoDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <CopyableValue
-              label={t('settings.personal.email')}
-              value={user?.primaryEmailAddress?.emailAddress ?? '-'}
-            />
-            <CopyableValue
-              label={t('settings.business.businessId')}
-              value={settings.businessPublicId ?? '-'}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className='h-fit xl:row-span-2 xl:sticky xl:top-20'>
-          <CardHeader className='space-y-2'>
-            <div className='flex items-center justify-between gap-4'>
-              <CardTitle className='text-base'>{t('settings.business.brands')}</CardTitle>
-              <Button
-                size='icon-sm'
-                disabled={!canManage}
-                onClick={() => setAddSheetOpen(true)}
-                aria-label={t('settings.business.addBusinessOrBrand')}
-              >
-                <Icons.add />
-              </Button>
-            </div>
-            <CardDescription>{t('settings.business.brandsDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <BrandRow
-              title={t('settings.business.primaryBrand')}
-              name={organization?.name ?? '-'}
-              logoDataUrl={settings.primaryBrand.logoDataUrl}
-              description={settings.primaryBrand.description}
-              canManage={canManage}
-              onEdit={() =>
-                setEditingBrand({
-                  id: settings.businessId ?? '',
-                  name: organization?.name ?? '-',
-                  supportEmail: settings.primaryBrand.supportEmail,
-                  description: settings.primaryBrand.description,
-                  logoDataUrl: settings.primaryBrand.logoDataUrl,
-                  primary: true
-                })
-              }
-            />
-            {settings.secondaryBrands.length > 0 && (
-              <div className='border-t pt-4'>
-                <p className='text-muted-foreground mb-2 text-xs font-medium'>
-                  {t('settings.business.secondaryBrands')}
-                </p>
-                <div className='space-y-2'>
-                  {settings.secondaryBrands.map((brand) => (
-                    <BrandRow
-                      key={brand.id}
-                      name={brand.name}
-                      logoDataUrl={brand.logoDataUrl}
-                      description={brand.description}
-                      canManage={canManage}
-                      onEdit={() => setEditingBrand({ ...brand, primary: false })}
-                      onArchive={() => {
-                        setArchiveTargetBrandId('');
-                        setBrandToArchive(brand);
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className='space-y-5 xl:col-start-1 xl:row-start-2'>
+      <div
+        className={cn(
+          'space-y-5',
+          showBusiness && 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]'
+        )}
+      >
+        {showBusiness && (
           <Card>
             <CardHeader>
-              <CardTitle className='text-base'>{t('settings.business.payment')}</CardTitle>
+              <CardTitle className='text-base'>{t('settings.business.info')}</CardTitle>
+              <CardDescription>{t('settings.business.infoDescription')}</CardDescription>
             </CardHeader>
-            <CardContent className='divide-y'>
-              <SettingRow
-                title={t('settings.business.adaptiveCurrency')}
-                description={t('settings.business.adaptiveCurrencyDescription')}
-                control={
-                  <SettingSwitch
-                    checked={settings.adaptiveCurrencyEnabled}
-                    disabled={!canManage || isPending}
-                    onCheckedChange={(checked) => updateToggle('adaptiveCurrencyEnabled', checked)}
-                  />
+            <CardContent className='space-y-4'>
+              <CopyableValue
+                label={t('settings.personal.email')}
+                value={user?.primaryEmailAddress?.emailAddress ?? '-'}
+              />
+              <CopyableValue
+                label={t('settings.business.businessId')}
+                value={settings.businessPublicId ?? '-'}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        {showBusiness && (
+          <Card className='h-fit xl:row-span-2 xl:sticky xl:top-20'>
+            <CardHeader className='space-y-2'>
+              <div className='flex items-center justify-between gap-4'>
+                <CardTitle className='text-base'>{t('settings.business.brands')}</CardTitle>
+                <Button
+                  size='icon-sm'
+                  disabled={!canManage}
+                  onClick={() => setAddSheetOpen(true)}
+                  aria-label={t('settings.business.addBusinessOrBrand')}
+                >
+                  <Icons.add />
+                </Button>
+              </div>
+              <CardDescription>{t('settings.business.brandsDescription')}</CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <BrandRow
+                title={t('settings.business.primaryBrand')}
+                name={organization?.name ?? '-'}
+                logoDataUrl={settings.primaryBrand.logoDataUrl}
+                description={settings.primaryBrand.description}
+                canManage={canManage}
+                onEdit={() =>
+                  setEditingBrand({
+                    id: settings.businessId ?? '',
+                    name: organization?.name ?? '-',
+                    supportEmail: settings.primaryBrand.supportEmail,
+                    description: settings.primaryBrand.description,
+                    logoDataUrl: settings.primaryBrand.logoDataUrl,
+                    primary: true
+                  })
                 }
               />
-              {settings.adaptiveCurrencyEnabled && (
+              {settings.secondaryBrands.length > 0 && (
+                <div className='border-t pt-4'>
+                  <p className='text-muted-foreground mb-2 text-xs font-medium'>
+                    {t('settings.business.secondaryBrands')}
+                  </p>
+                  <div className='space-y-2'>
+                    {settings.secondaryBrands.map((brand) => (
+                      <BrandRow
+                        key={brand.id}
+                        name={brand.name}
+                        logoDataUrl={brand.logoDataUrl}
+                        description={brand.description}
+                        canManage={canManage}
+                        onEdit={() => setEditingBrand({ ...brand, primary: false })}
+                        onArchive={() => {
+                          setArchiveTargetBrandId('');
+                          setBrandToArchive(brand);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        <div className={cn('space-y-5', showBusiness && 'xl:col-start-1 xl:row-start-2')}>
+          {showPricing && (
+            <Card>
+              <CardHeader>
+                <CardTitle className='text-base'>{t('settings.business.payment')}</CardTitle>
+              </CardHeader>
+              <CardContent className='divide-y'>
                 <SettingRow
-                  title={t('settings.business.adaptiveCurrencyFeesInclusive')}
-                  description={t('settings.business.adaptiveCurrencyFeesInclusiveDescription')}
+                  title={t('settings.business.adaptiveCurrency')}
+                  description={t('settings.business.adaptiveCurrencyDescription')}
                   control={
                     <SettingSwitch
-                      checked={settings.adaptiveCurrencyFeesInclusive}
+                      checked={settings.adaptiveCurrencyEnabled}
                       disabled={!canManage || isPending}
                       onCheckedChange={(checked) =>
-                        updateToggle('adaptiveCurrencyFeesInclusive', checked)
+                        updateToggle('adaptiveCurrencyEnabled', checked)
                       }
                     />
                   }
                 />
-              )}
-              <SettingRow
-                title={t('settings.business.purchasingPowerParity')}
-                description={t('settings.business.purchasingPowerParityDescription')}
-                control={
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
-                    onClick={() => setPppOpen(true)}
-                  >
-                    {t('settings.business.edit')}
-                  </Button>
-                }
-                detail={
-                  <p className='text-muted-foreground text-xs'>
-                    {t('settings.business.ppp.configured', {
-                      count: Object.keys(settings.pppPrices).length
-                    })}
-                  </p>
-                }
-              />
-              <SettingRow
-                title={t('settings.business.charmPricing')}
-                description={t('settings.business.charmPricingDescription')}
-                control={
-                  <SettingSwitch
-                    checked={settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled}
-                    disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
-                    onCheckedChange={(checked) => updateToggle('charmPricingEnabled', checked)}
+                {settings.adaptiveCurrencyEnabled && (
+                  <SettingRow
+                    title={t('settings.business.adaptiveCurrencyFeesInclusive')}
+                    description={t('settings.business.adaptiveCurrencyFeesInclusiveDescription')}
+                    control={
+                      <SettingSwitch
+                        checked={settings.adaptiveCurrencyFeesInclusive}
+                        disabled={!canManage || isPending}
+                        onCheckedChange={(checked) =>
+                          updateToggle('adaptiveCurrencyFeesInclusive', checked)
+                        }
+                      />
+                    }
                   />
-                }
-                detail={
-                  settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled ? (
+                )}
+                <SettingRow
+                  title={t('settings.business.purchasingPowerParity')}
+                  description={t('settings.business.purchasingPowerParityDescription')}
+                  control={
                     <Button
                       variant='outline'
                       size='sm'
-                      disabled={!canManage || isPending}
-                      onClick={() => setCharmOpen(true)}
+                      disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
+                      onClick={() => setPppOpen(true)}
                     >
                       {t('settings.business.edit')}
                     </Button>
-                  ) : null
-                }
-              />
-              <SettingRow
-                title={t('settings.business.threeDSecure')}
-                description={t('settings.business.threeDSecureDescription')}
-                control={
-                  <SettingSwitch
-                    checked={settings.threeDSecureEnabled}
-                    disabled={!canManage || isPending}
-                    onCheckedChange={(checked) => updateToggle('threeDSecureEnabled', checked)}
-                  />
-                }
-              />
-              <SettingRow
-                title={t('settings.business.visaRapidDispute')}
-                description={t('settings.business.visaRapidDisputeDescription')}
-                control={
-                  <SettingSwitch
-                    checked={settings.visaRapidDisputeResolutionEnabled}
-                    disabled={!canManage || isPending}
-                    onCheckedChange={(checked) =>
-                      updateToggle('visaRapidDisputeResolutionEnabled', checked)
-                    }
-                  />
-                }
-                detail={
-                  settings.visaRapidDisputeResolutionEnabled ? (
-                    <div className='flex max-w-xs gap-2'>
-                      <Input
-                        aria-label={t('settings.business.visaThreshold')}
-                        value={visaThreshold}
-                        inputMode='decimal'
-                        onChange={(event) => setVisaThreshold(event.target.value)}
-                        disabled={!canManage || isPending}
-                      />
-                      <Button
-                        size='sm'
-                        variant='outline'
-                        disabled={!canManage || isPending}
-                        onClick={saveVisaThreshold}
-                      >
-                        {t('settings.business.save')}
-                      </Button>
-                    </div>
-                  ) : undefined
-                }
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className='text-base'>{t('settings.business.tracking')}</CardTitle>
-            </CardHeader>
-            <CardContent className='divide-y'>
-              <IntegrationRow
-                title={t('settings.business.googleAnalytics')}
-                description={t('settings.business.googleAnalyticsDescription')}
-                checked={settings.googleAnalyticsEnabled}
-                toggle={() =>
-                  updateToggle('googleAnalyticsEnabled', !settings.googleAnalyticsEnabled)
-                }
-                disabled={!canManage || isPending}
-                value={settings.googleAnalyticsMeasurementId ?? ''}
-                placeholder='G-XXXXXXXXXX'
-                save={(value) => saveIntegration('googleAnalyticsMeasurementId', value)}
-              />
-              <IntegrationRow
-                title={t('settings.business.googleTagManager')}
-                description={t('settings.business.googleTagManagerDescription')}
-                checked={settings.googleTagManagerEnabled}
-                toggle={() =>
-                  updateToggle('googleTagManagerEnabled', !settings.googleTagManagerEnabled)
-                }
-                disabled={!canManage || isPending}
-                value={settings.googleTagManagerContainerId ?? ''}
-                placeholder='GTM-XXXXXXX'
-                save={(value) => saveIntegration('googleTagManagerContainerId', value)}
-              />
-              <IntegrationRow
-                title={t('settings.business.metaPixel')}
-                description={t('settings.business.metaPixelDescription')}
-                checked={settings.metaPixelEnabled}
-                toggle={() => updateToggle('metaPixelEnabled', !settings.metaPixelEnabled)}
-                disabled={!canManage || isPending}
-                value={settings.metaPixelId ?? ''}
-                placeholder='123456789012345'
-                save={(value) => saveIntegration('metaPixelId', value)}
-              />
-              <IntegrationRow
-                title={t('settings.business.customerPortalReturnUrl')}
-                description={t('settings.business.customerPortalReturnUrlDescription')}
-                checked={Boolean(settings.customerPortalReturnUrl)}
-                toggle={() => undefined}
-                disabled={!canManage || isPending}
-                value={settings.customerPortalReturnUrl ?? ''}
-                placeholder='https://example.com/account'
-                save={(value) => saveIntegration('customerPortalReturnUrl', value)}
-                showToggle={false}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className='text-base'>{t('settings.business.localization')}</CardTitle>
-              <CardDescription>{t('settings.business.timezoneDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <TimezonePicker
-                value={settings.timezone}
-                disabled={!canManage || isPending}
-                onChange={(timezone) => {
-                  startTransition(async () => {
-                    const result = await updateBusinessTimezone(timezone);
-                    if (handleResult(result)) setSettings((current) => ({ ...current, timezone }));
-                  });
-                }}
-              />
-            </CardContent>
-          </Card>
-
-          <Card className='border-destructive/50 bg-destructive/3'>
-            <CardHeader className='pb-3'>
-              <div className='flex items-start gap-3'>
-                <div className='bg-destructive/10 text-destructive flex size-9 shrink-0 items-center justify-center rounded-lg'>
-                  <Icons.warning className='size-4' />
-                </div>
-                <div className='space-y-1'>
-                  <CardTitle className='text-destructive text-base'>
-                    {t('settings.business.archive.title')}
-                  </CardTitle>
-                  <CardDescription>{t('settings.business.archive.description')}</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
-                <div className='min-w-0 flex-1'>
-                  <p className='text-sm font-medium'>
-                    {t('settings.business.archive.archiveBusiness')}
-                  </p>
-                  <p className='text-muted-foreground mt-1 text-sm'>
-                    {t('settings.business.archive.archiveDescription')}
-                  </p>
-                </div>
-                <Dialog open={archiveDialogOpen} onOpenChange={closeArchiveDialog}>
-                  <Button
-                    variant='destructive'
-                    disabled={!canManage || isPending || hasSecondaryBrands}
-                    onClick={() => setArchiveDialogOpen(true)}
-                  >
-                    {t('settings.business.archive.archiveBusiness')}
-                  </Button>
-                  <DialogContent
-                    showCloseButton={!isPending}
-                    className='w-[calc(100%-2rem)] max-w-lg gap-4 p-5 sm:max-w-lg'
-                  >
-                    {archiveOtpStep === 'confirm' ? (
-                      <>
-                        <div className='bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-md'>
-                          <Icons.warning className='size-4' />
-                        </div>
-                        <DialogHeader className='space-y-1.5'>
-                          <DialogTitle className='font-semibold'>
-                            {t('settings.business.archive.confirmTitle', {
-                              name: organization?.name ?? '-'
-                            })}
-                          </DialogTitle>
-                          <DialogDescription className='leading-5'>
-                            {t('settings.business.archive.confirmDescription')}
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className='border-destructive/70 bg-destructive/5 text-destructive flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs'>
-                          <Icons.info className='size-4 shrink-0' />
-                          {t('settings.business.archive.irreversible')}
-                        </div>
-                        <DialogFooter>
-                          <Button
-                            variant='outline'
-                            onClick={() => closeArchiveDialog(false)}
-                            disabled={isPending}
-                          >
-                            {t('common.cancel')}
-                          </Button>
-                          <Button
-                            variant='destructive'
-                            disabled={!canManage || hasSecondaryBrands || isPending}
-                            onClick={beginArchiveBusinessOtp}
-                          >
-                            {isPending && <Icons.spinner className='animate-spin' />}
-                            {t('settings.business.archive.continue')}
-                          </Button>
-                        </DialogFooter>
-                      </>
-                    ) : (
-                      <>
-                        <div className='bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-md'>
-                          <Icons.warning className='size-4' />
-                        </div>
-                        <DialogHeader className='space-y-1.5'>
-                          <DialogTitle className='font-semibold'>
-                            {t('settings.business.archive.otpTitle')}
-                          </DialogTitle>
-                          <DialogDescription className='leading-5'>
-                            {t('settings.business.archive.otpDescription', {
-                              email: archiveOtpEmail
-                            })}
-                          </DialogDescription>
-                        </DialogHeader>
-                        <InputOTP
-                          maxLength={6}
-                          value={archiveOtpCode}
-                          onChange={setArchiveOtpCode}
-                          containerClassName='justify-center'
-                          aria-label={t('settings.business.archive.otpInputLabel')}
-                        >
-                          <InputOTPGroup>
-                            <InputOTPSlot index={0} />
-                            <InputOTPSlot index={1} />
-                            <InputOTPSlot index={2} />
-                          </InputOTPGroup>
-                          <InputOTPSeparator />
-                          <InputOTPGroup>
-                            <InputOTPSlot index={3} />
-                            <InputOTPSlot index={4} />
-                            <InputOTPSlot index={5} />
-                          </InputOTPGroup>
-                        </InputOTP>
-                        <DialogFooter>
-                          <Button
-                            variant='outline'
-                            onClick={() => closeArchiveDialog(false)}
-                            disabled={isPending}
-                          >
-                            {t('common.cancel')}
-                          </Button>
-                          <Button
-                            variant='destructive'
-                            disabled={archiveOtpCode.length !== 6 || isPending}
-                            onClick={confirmArchiveBusinessOtp}
-                          >
-                            {isPending && <Icons.spinner className='animate-spin' />}
-                            {t('settings.business.archive.confirmArchive')}
-                          </Button>
-                        </DialogFooter>
-                      </>
-                    )}
-                  </DialogContent>
-                </Dialog>
-              </div>
-              <div className='rounded-lg border bg-background/70 p-3'>
-                <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
-                  <p className='text-muted-foreground flex items-center gap-2 text-xs'>
-                    {hasSecondaryBrands ? (
-                      <Icons.warning className='text-destructive size-4 shrink-0' />
-                    ) : (
-                      <Icons.circleCheck className='text-emerald-600 size-4 shrink-0' />
-                    )}
-                    {t(
-                      hasSecondaryBrands
-                        ? 'settings.business.archive.conditionsNotMet'
-                        : 'settings.business.archive.conditionsMet'
-                    )}
-                  </p>
-                  <Button
-                    variant='link'
-                    size='sm'
-                    className='h-auto p-0 text-xs'
-                    onClick={() => setArchiveConditionsOpen((open) => !open)}
-                    aria-expanded={archiveConditionsOpen}
-                  >
-                    {t(
-                      archiveConditionsOpen
-                        ? 'settings.business.archive.hideDetails'
-                        : 'settings.business.archive.seeDetails'
-                    )}
-                  </Button>
-                </div>
-                {archiveConditionsOpen && (
-                  <>
-                    <p className='text-muted-foreground mt-3 flex items-center gap-2 text-xs'>
-                      <Icons.info className='size-4 shrink-0' />
-                      {t('settings.business.archive.conditionsNote')}
+                  }
+                  detail={
+                    <p className='text-muted-foreground text-xs'>
+                      {t('settings.business.ppp.configured', {
+                        count: Object.keys(settings.pppPrices).length
+                      })}
                     </p>
-                    <div className='mt-3 grid gap-2 sm:grid-cols-2'>
-                      {ARCHIVE_CONDITION_KEYS.map((condition) => (
-                        <p key={condition} className='flex items-center gap-2 text-xs'>
-                          {condition === 'noSecondaryBrands' && hasSecondaryBrands ? (
-                            <Icons.warning className='text-destructive size-4 shrink-0' />
-                          ) : (
-                            <Icons.circleCheck className='text-emerald-600 size-4 shrink-0' />
-                          )}
-                          {t(`settings.business.archive.conditions.${condition}`)}
-                        </p>
-                      ))}
-                    </div>
+                  }
+                />
+                <SettingRow
+                  title={t('settings.business.charmPricing')}
+                  description={t('settings.business.charmPricingDescription')}
+                  control={
+                    <SettingSwitch
+                      checked={settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled}
+                      disabled={!canManage || isPending || !settings.adaptiveCurrencyEnabled}
+                      onCheckedChange={(checked) => updateToggle('charmPricingEnabled', checked)}
+                    />
+                  }
+                  detail={
+                    settings.adaptiveCurrencyEnabled && settings.charmPricingEnabled ? (
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        disabled={!canManage || isPending}
+                        onClick={() => setCharmOpen(true)}
+                      >
+                        {t('settings.business.edit')}
+                      </Button>
+                    ) : null
+                  }
+                />
+                <SettingRow
+                  title={t('settings.business.threeDSecure')}
+                  description={t('settings.business.threeDSecureDescription')}
+                  control={
+                    <SettingSwitch
+                      checked={settings.threeDSecureEnabled}
+                      disabled={!canManage || isPending}
+                      onCheckedChange={(checked) => updateToggle('threeDSecureEnabled', checked)}
+                    />
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {showDisputes && (
+            <Card>
+              <CardContent className='divide-y p-0'>
+                <SettingRow
+                  title={t('settings.business.visaRapidDispute')}
+                  description={t('settings.business.visaRapidDisputeDescription')}
+                  control={
+                    <SettingSwitch
+                      checked={settings.visaRapidDisputeResolutionEnabled}
+                      disabled={!canManage || isPending}
+                      onCheckedChange={(checked) =>
+                        updateToggle('visaRapidDisputeResolutionEnabled', checked)
+                      }
+                    />
+                  }
+                  detail={
+                    settings.visaRapidDisputeResolutionEnabled ? (
+                      <div className='flex max-w-xs gap-2'>
+                        <Input
+                          aria-label={t('settings.business.visaThreshold')}
+                          value={visaThreshold}
+                          inputMode='decimal'
+                          onChange={(event) => setVisaThreshold(event.target.value)}
+                          disabled={!canManage || isPending}
+                        />
+                        <Button
+                          size='sm'
+                          variant='outline'
+                          disabled={!canManage || isPending}
+                          onClick={saveVisaThreshold}
+                        >
+                          {t('settings.business.save')}
+                        </Button>
+                      </div>
+                    ) : undefined
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {(showTracking || showStorefront) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className='text-base'>
+                  {showTracking
+                    ? t('settings.business.tracking')
+                    : t('settings.business.customerPortalReturnUrl')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='divide-y'>
+                {showTracking && (
+                  <>
+                    <IntegrationRow
+                      title={t('settings.business.googleAnalytics')}
+                      description={t('settings.business.googleAnalyticsDescription')}
+                      checked={settings.googleAnalyticsEnabled}
+                      toggle={() =>
+                        updateToggle('googleAnalyticsEnabled', !settings.googleAnalyticsEnabled)
+                      }
+                      disabled={!canManage || isPending}
+                      value={settings.googleAnalyticsMeasurementId ?? ''}
+                      placeholder='G-XXXXXXXXXX'
+                      save={(value) => saveIntegration('googleAnalyticsMeasurementId', value)}
+                    />
+                    <IntegrationRow
+                      title={t('settings.business.googleTagManager')}
+                      description={t('settings.business.googleTagManagerDescription')}
+                      checked={settings.googleTagManagerEnabled}
+                      toggle={() =>
+                        updateToggle('googleTagManagerEnabled', !settings.googleTagManagerEnabled)
+                      }
+                      disabled={!canManage || isPending}
+                      value={settings.googleTagManagerContainerId ?? ''}
+                      placeholder='GTM-XXXXXXX'
+                      save={(value) => saveIntegration('googleTagManagerContainerId', value)}
+                    />
+                    <IntegrationRow
+                      title={t('settings.business.metaPixel')}
+                      description={t('settings.business.metaPixelDescription')}
+                      checked={settings.metaPixelEnabled}
+                      toggle={() => updateToggle('metaPixelEnabled', !settings.metaPixelEnabled)}
+                      disabled={!canManage || isPending}
+                      value={settings.metaPixelId ?? ''}
+                      placeholder='123456789012345'
+                      save={(value) => saveIntegration('metaPixelId', value)}
+                    />
                   </>
                 )}
-              </div>
-            </CardContent>
-          </Card>
+                {showStorefront && (
+                  <IntegrationRow
+                    title={t('settings.business.customerPortalReturnUrl')}
+                    description={t('settings.business.customerPortalReturnUrlDescription')}
+                    checked={Boolean(settings.customerPortalReturnUrl)}
+                    toggle={() => undefined}
+                    disabled={!canManage || isPending}
+                    value={settings.customerPortalReturnUrl ?? ''}
+                    placeholder='https://example.com/account'
+                    save={(value) => saveIntegration('customerPortalReturnUrl', value)}
+                    showToggle={false}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {showBusiness && (
+            <Card>
+              <CardHeader>
+                <CardTitle className='text-base'>{t('settings.business.localization')}</CardTitle>
+                <CardDescription>{t('settings.business.timezoneDescription')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <TimezonePicker
+                  value={settings.timezone}
+                  disabled={!canManage || isPending}
+                  onChange={(timezone) => {
+                    startTransition(async () => {
+                      const result = await updateBusinessTimezone(timezone);
+                      if (handleResult(result))
+                        setSettings((current) => ({ ...current, timezone }));
+                    });
+                  }}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {showBusiness && (
+            <Card className='border-destructive/50 bg-destructive/3'>
+              <CardHeader className='pb-3'>
+                <div className='flex items-start gap-3'>
+                  <div className='bg-destructive/10 text-destructive flex size-9 shrink-0 items-center justify-center rounded-lg'>
+                    <Icons.warning className='size-4' />
+                  </div>
+                  <div className='space-y-1'>
+                    <CardTitle className='text-destructive text-base'>
+                      {t('settings.business.archive.title')}
+                    </CardTitle>
+                    <CardDescription>{t('settings.business.archive.description')}</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
+                  <div className='min-w-0 flex-1'>
+                    <p className='text-sm font-medium'>
+                      {t('settings.business.archive.archiveBusiness')}
+                    </p>
+                    <p className='text-muted-foreground mt-1 text-sm'>
+                      {t('settings.business.archive.archiveDescription')}
+                    </p>
+                  </div>
+                  <Dialog open={archiveDialogOpen} onOpenChange={closeArchiveDialog}>
+                    <Button
+                      variant='destructive'
+                      disabled={!canManage || isPending || hasSecondaryBrands}
+                      onClick={() => setArchiveDialogOpen(true)}
+                    >
+                      {t('settings.business.archive.archiveBusiness')}
+                    </Button>
+                    <DialogContent
+                      showCloseButton={!isPending}
+                      className='w-[calc(100%-2rem)] max-w-lg gap-4 p-5 sm:max-w-lg'
+                    >
+                      {archiveOtpStep === 'confirm' ? (
+                        <>
+                          <div className='bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-md'>
+                            <Icons.warning className='size-4' />
+                          </div>
+                          <DialogHeader className='space-y-1.5'>
+                            <DialogTitle className='font-semibold'>
+                              {t('settings.business.archive.confirmTitle', {
+                                name: organization?.name ?? '-'
+                              })}
+                            </DialogTitle>
+                            <DialogDescription className='leading-5'>
+                              {t('settings.business.archive.confirmDescription')}
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className='border-destructive/70 bg-destructive/5 text-destructive flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs'>
+                            <Icons.info className='size-4 shrink-0' />
+                            {t('settings.business.archive.irreversible')}
+                          </div>
+                          <DialogFooter>
+                            <Button
+                              variant='outline'
+                              onClick={() => closeArchiveDialog(false)}
+                              disabled={isPending}
+                            >
+                              {t('common.cancel')}
+                            </Button>
+                            <Button
+                              variant='destructive'
+                              disabled={!canManage || hasSecondaryBrands || isPending}
+                              onClick={beginArchiveBusinessOtp}
+                            >
+                              {isPending && <Icons.spinner className='animate-spin' />}
+                              {t('settings.business.archive.continue')}
+                            </Button>
+                          </DialogFooter>
+                        </>
+                      ) : (
+                        <>
+                          <div className='bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-md'>
+                            <Icons.warning className='size-4' />
+                          </div>
+                          <DialogHeader className='space-y-1.5'>
+                            <DialogTitle className='font-semibold'>
+                              {t('settings.business.archive.otpTitle')}
+                            </DialogTitle>
+                            <DialogDescription className='leading-5'>
+                              {t('settings.business.archive.otpDescription', {
+                                email: archiveOtpEmail
+                              })}
+                            </DialogDescription>
+                          </DialogHeader>
+                          <InputOTP
+                            maxLength={6}
+                            value={archiveOtpCode}
+                            onChange={setArchiveOtpCode}
+                            containerClassName='justify-center'
+                            aria-label={t('settings.business.archive.otpInputLabel')}
+                          >
+                            <InputOTPGroup>
+                              <InputOTPSlot index={0} />
+                              <InputOTPSlot index={1} />
+                              <InputOTPSlot index={2} />
+                            </InputOTPGroup>
+                            <InputOTPSeparator />
+                            <InputOTPGroup>
+                              <InputOTPSlot index={3} />
+                              <InputOTPSlot index={4} />
+                              <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                          </InputOTP>
+                          <DialogFooter>
+                            <Button
+                              variant='outline'
+                              onClick={() => closeArchiveDialog(false)}
+                              disabled={isPending}
+                            >
+                              {t('common.cancel')}
+                            </Button>
+                            <Button
+                              variant='destructive'
+                              disabled={archiveOtpCode.length !== 6 || isPending}
+                              onClick={confirmArchiveBusinessOtp}
+                            >
+                              {isPending && <Icons.spinner className='animate-spin' />}
+                              {t('settings.business.archive.confirmArchive')}
+                            </Button>
+                          </DialogFooter>
+                        </>
+                      )}
+                    </DialogContent>
+                  </Dialog>
+                </div>
+                <div className='rounded-lg border bg-background/70 p-3'>
+                  <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                    <p className='text-muted-foreground flex items-center gap-2 text-xs'>
+                      {hasSecondaryBrands ? (
+                        <Icons.warning className='text-destructive size-4 shrink-0' />
+                      ) : (
+                        <Icons.circleCheck className='text-emerald-600 size-4 shrink-0' />
+                      )}
+                      {t(
+                        hasSecondaryBrands
+                          ? 'settings.business.archive.conditionsNotMet'
+                          : 'settings.business.archive.conditionsMet'
+                      )}
+                    </p>
+                    <Button
+                      variant='link'
+                      size='sm'
+                      className='h-auto p-0 text-xs'
+                      onClick={() => setArchiveConditionsOpen((open) => !open)}
+                      aria-expanded={archiveConditionsOpen}
+                    >
+                      {t(
+                        archiveConditionsOpen
+                          ? 'settings.business.archive.hideDetails'
+                          : 'settings.business.archive.seeDetails'
+                      )}
+                    </Button>
+                  </div>
+                  {archiveConditionsOpen && (
+                    <>
+                      <p className='text-muted-foreground mt-3 flex items-center gap-2 text-xs'>
+                        <Icons.info className='size-4 shrink-0' />
+                        {t('settings.business.archive.conditionsNote')}
+                      </p>
+                      <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+                        {ARCHIVE_CONDITION_KEYS.map((condition) => (
+                          <p key={condition} className='flex items-center gap-2 text-xs'>
+                            {condition === 'noSecondaryBrands' && hasSecondaryBrands ? (
+                              <Icons.warning className='text-destructive size-4 shrink-0' />
+                            ) : (
+                              <Icons.circleCheck className='text-emerald-600 size-4 shrink-0' />
+                            )}
+                            {t(`settings.business.archive.conditions.${condition}`)}
+                          </p>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 
@@ -1035,6 +1072,7 @@ function BrandRow({
             alt=''
             width={36}
             height={36}
+            loading='lazy'
             unoptimized
             className='size-full object-cover'
           />
@@ -1134,6 +1172,7 @@ function IntegrationRow({
   save: (value: string) => void;
   showToggle?: boolean;
 }) {
+  const { t } = useI18n();
   const [input, setInput] = useState(value);
   useEffect(() => setInput(value), [value]);
   return (
@@ -1156,7 +1195,7 @@ function IntegrationRow({
             disabled={disabled}
           />
           <Button variant='outline' size='sm' disabled={disabled} onClick={() => save(input)}>
-            Save
+            {t('common.save')}
           </Button>
         </div>
       )}
@@ -1173,6 +1212,7 @@ function TimezonePicker({
   onChange: (timezone: string) => void;
   disabled: boolean;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const zones = Intl.supportedValuesOf('timeZone');
   return (
@@ -1191,9 +1231,9 @@ function TimezonePicker({
       </PopoverTrigger>
       <PopoverContent align='start' className='w-[var(--anchor-width)] p-0'>
         <Command>
-          <CommandInput placeholder='Search timezone...' />
+          <CommandInput placeholder={t('localizedMisc.timezoneSearch')} />
           <CommandList>
-            <CommandEmpty>No timezone found.</CommandEmpty>
+            <CommandEmpty>{t('localizedMisc.timezoneEmpty')}</CommandEmpty>
             <CommandGroup>
               {zones.map((zone) => (
                 <CommandItem

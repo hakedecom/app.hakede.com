@@ -36,6 +36,9 @@ export function ClerkSessionRecovery() {
 
       isRecoveringRef.current = true;
       preventDefault();
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('[AuthDebug] Clerk reported a stale session');
+      }
       void clerk
         .signOut({ redirectUrl: RECOVERY_URL })
         .catch(() => window.location.replace(RECOVERY_URL));

@@ -283,6 +283,7 @@ export function EditPersonalDetailsSheet({
                     alt=''
                     width={80}
                     height={80}
+                    loading='lazy'
                     unoptimized
                     className='size-full object-cover'
                   />

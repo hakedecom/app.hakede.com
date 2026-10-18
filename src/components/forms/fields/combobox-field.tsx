@@ -24,12 +24,18 @@ export function ComboboxField({
   options,
   placeholder = 'Select an option',
   searchPlaceholder = 'Search...',
-  emptyMessage = 'No results found.'
+  emptyMessage = 'No results found.',
+  onSearchChange,
+  onOptionSelect,
+  selectedLabel
 }: BaseFieldProps & {
-  options: { value: string; label: string; disabled?: boolean }[];
+  options: { value: string; label: string; description?: string; disabled?: boolean }[];
   placeholder?: string;
   searchPlaceholder?: string;
   emptyMessage?: string;
+  onSearchChange?: (search: string) => void;
+  onOptionSelect?: (option: { value: string; label: string; description?: string }) => void;
+  selectedLabel?: string;
 }) {
   const field = useFieldContext<string>();
   const isInvalid = useFieldInvalid();
@@ -62,17 +68,17 @@ export function ComboboxField({
               aria-describedby={isInvalid ? `${field.name}-error` : undefined}
               className={cn(
                 'w-full justify-between font-normal',
-                !selected && 'text-muted-foreground'
+                !selected && !selectedLabel && 'text-muted-foreground'
               )}
             />
           }
         >
-          {selected?.label ?? placeholder}
+          {field.state.value ? selectedLabel || selected?.label || placeholder : placeholder}
           <Icons.chevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
         </PopoverTrigger>
         <PopoverContent className='w-(--anchor-width) p-0'>
-          <Command>
-            <CommandInput placeholder={searchPlaceholder} />
+          <Command shouldFilter={!onSearchChange}>
+            <CommandInput placeholder={searchPlaceholder} onValueChange={onSearchChange} />
             <CommandList id={listboxId}>
               <CommandEmpty>{emptyMessage}</CommandEmpty>
               <CommandGroup>
@@ -81,9 +87,10 @@ export function ComboboxField({
                     key={opt.value}
                     value={opt.value}
                     disabled={opt.disabled}
-                    keywords={[opt.label]}
+                    keywords={[opt.label, ...(opt.description ? [opt.description] : [])]}
                     onSelect={(next) => {
                       field.handleChange(next);
+                      onOptionSelect?.(opt);
                       setOpen(false);
                     }}
                   >
@@ -93,7 +100,16 @@ export function ComboboxField({
                         field.state.value === opt.value ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    {opt.label}
+                    {opt.description ? (
+                      <span className='flex min-w-0 flex-col leading-tight'>
+                        <span className='truncate'>{opt.label}</span>
+                        <span className='text-muted-foreground truncate text-xs'>
+                          {opt.description}
+                        </span>
+                      </span>
+                    ) : (
+                      opt.label
+                    )}
                   </CommandItem>
                 ))}
               </CommandGroup>

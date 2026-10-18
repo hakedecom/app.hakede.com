@@ -30,17 +30,25 @@ export async function POST(request: Request) {
   if (!authObject.userId) return new NextResponse(null, { status: 401 });
 
   const parsed = registerSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return new NextResponse(null, { status: 400 });
+  if (!parsed.success) {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('[AuthDebug] device registration payload rejected', {
+        issues: parsed.error.issues.map((issue) => ({
+          code: issue.code,
+          path: issue.path.join('.')
+        }))
+      });
+    }
+    return NextResponse.json({ error: 'INVALID_DEVICE_PAYLOAD' }, { status: 400 });
+  }
 
   const result = await registerTrustedDevice({
     clerkUserId: authObject.userId,
     ...parsed.data
   });
   if (!result.ok) {
-    return NextResponse.json(
-      { error: result.reason },
-      { status: result.reason === 'DEVICE_NOT_TRUSTED' ? 403 : 400 }
-    );
+    const status = result.status >= 500 ? 502 : result.status;
+    return NextResponse.json({ error: result.reason }, { status });
   }
 
   return NextResponse.json({ deviceId: result.deviceId });

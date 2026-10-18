@@ -2,7 +2,11 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { internalApiRequest } from '@/lib/internal-api';
+import {
+  internalApiRequestUnsafe as internalApiRequest,
+  isInternalApiUnavailableResponse
+} from '@/lib/internal-api';
+import { INTERNAL_API_UNAVAILABLE } from '@/lib/internal-api-error';
 
 const DEVICE_GRANT_TTL_SECONDS = 10 * 60;
 const DEVICE_GRANT_COOKIE =
@@ -24,6 +28,12 @@ function getSecret() {
 
 export function isSessionGuardEnabled() {
   return Boolean(getSecret());
+}
+
+function logAuthDebug(event: string, details: Record<string, boolean | number | string>) {
+  if (process.env.NODE_ENV === 'development') {
+    console.warn(`[AuthDebug] ${event}`, details);
+  }
 }
 
 function hmac(value: string) {
@@ -165,15 +175,29 @@ export async function getSessionSecurityGate({
   headers: Headers;
 }) {
   if (!isSessionGuardEnabled()) {
-    return { allowed: true as const, reason: 'ok' as const };
-  }
-  if (!parseDeviceGrant(deviceGrant, _sessionId))
+    logAuthDebug('session gate denied', { cause: 'SESSION_GUARD_SECRET_UNAVAILABLE' });
     return { allowed: false as const, reason: 'device' as const };
+  }
+  if (!parseDeviceGrant(deviceGrant, _sessionId)) {
+    logAuthDebug('session gate denied', {
+      cause: deviceGrant ? 'DEVICE_GRANT_INVALID_OR_DIFFERENT_SESSION' : 'DEVICE_GRANT_MISSING'
+    });
+    return { allowed: false as const, reason: 'device' as const };
+  }
   const response = await internalApiRequest('/security/session/gate', {
     method: 'POST',
     body: JSON.stringify({ deviceGrant, context: getRequestContext(headers) })
   });
-  if (!response.ok) return { allowed: false as const, reason: 'device' as const };
+  if (isInternalApiUnavailableResponse(response)) {
+    throw new Error(INTERNAL_API_UNAVAILABLE);
+  }
+  if (!response.ok) {
+    logAuthDebug('session gate denied', {
+      cause: 'INTERNAL_SESSION_GATE_UNAVAILABLE',
+      status: response.status
+    });
+    throw new Error('SESSION_GATE_UNAVAILABLE');
+  }
   return (await response.json()) as {
     allowed: boolean;
     reason: 'ok' | 'totp' | 'device' | 'revoked';
@@ -199,9 +223,26 @@ export async function registerTrustedDevice({
     body: JSON.stringify({ deviceId, publicKeyJwk, label, token, recoveryCode })
   });
   if (response.ok) return (await response.json()) as { ok: true; deviceId: string };
+
+  const payload = (await response.json().catch(() => null)) as {
+    error?: { message?: string };
+  } | null;
+  const reason =
+    response.status === 403
+      ? ('DEVICE_NOT_TRUSTED' as const)
+      : response.status === 422
+        ? ('INVALID_KEY' as const)
+        : response.status >= 500
+          ? ('DEVICE_REGISTER_UNAVAILABLE' as const)
+          : ('DEVICE_REGISTER_REJECTED' as const);
+  logAuthDebug('trusted device registration rejected', {
+    status: response.status,
+    upstreamMessage: payload?.error?.message ?? 'unknown'
+  });
   return {
     ok: false as const,
-    reason: response.status === 403 ? ('DEVICE_NOT_TRUSTED' as const) : ('INVALID_KEY' as const)
+    reason,
+    status: response.status
   };
 }
 
@@ -216,6 +257,9 @@ export async function createDeviceChallenge({
     method: 'POST',
     body: JSON.stringify({ deviceId })
   });
+  if (!response.ok) {
+    logAuthDebug('device challenge rejected', { status: response.status });
+  }
   return response.ok ? ((await response.json()) as { challengeId: string; nonce: string }) : null;
 }
 

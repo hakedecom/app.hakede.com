@@ -1,4 +1,173 @@
 export const tr = {
+  fileUploader: {
+    loadFailed: 'Dosyalar yüklenemedi.',
+    entitlementCreateFailed: 'Erişim oluşturulamadı.',
+    singleLimit: 'Bir seferde yalnızca bir dosya yükleyebilirsiniz.',
+    limit: 'En fazla {{count}} dosya yükleyebilirsiniz.',
+    rejected: '{{name}} dosyası kabul edilmedi.',
+    uploading: '{{count}} dosya yükleniyor...',
+    uploaded: '{{count}} dosya yüklendi.',
+    uploadFailed: '{{count}} dosya yüklenemedi.',
+    uploadLabel: 'Dosya yükle',
+    dropHere: 'Dosyaları buraya bırakın',
+    selectFiles: 'Dosyaları buraya sürükleyin veya seçmek için tıklayın',
+    singleSize: 'En fazla {{size}} boyutunda bir dosya yükleyebilirsiniz.',
+    multipleSize: 'Her biri en fazla {{size}} olan {{count}} dosya yükleyebilirsiniz.',
+    unlimitedSize: 'Her biri en fazla {{size}} olan birden fazla dosya yükleyebilirsiniz.',
+    remove: 'Dosyayı kaldır'
+  },
+  clerk: {
+    continueWithProvider: '{{provider|titleize}} ile devam et',
+    accountCreationSubtitle: 'Devam etmek için hesabınızı oluşturun.',
+    signInSubtitle: 'Devam etmek için giriş yapın.',
+    divider: 'veya',
+    emailLabel: 'E-posta adresi',
+    emailOrUsernameLabel: 'E-posta adresi veya kullanıcı adı',
+    emailOrUsernamePlaceholder: 'email veya kullanıcı adı',
+    lastUsed: 'Son kullanılan',
+    passwordTitle: 'Şifrenizi girin',
+    passwordSubtitle: 'Hesabınızla ilişkili şifreyi girin.',
+    missingFieldsTitle: 'Eksik alanları tamamlayın',
+    missingFieldsSubtitle: 'Devam etmek için kalan bilgileri tamamlayın.',
+    developmentMode: 'Geliştirme modu'
+  },
+  localizedMisc: {
+    notFoundTitle: 'Sayfa bulunamadı',
+    notFoundDescription: 'Aradığınız sayfa bulunamadı veya taşınmış olabilir.',
+    backToHome: 'Ana sayfaya dön',
+    noSearchResults: 'Sonuç bulunamadı.',
+    webhooksDescription: 'Webhook adreslerini ve gönderim olaylarını yönetin.',
+    webhooksComingSoon: 'Webhook özelliği yakında kullanıma sunulacak.',
+    statisticsError: 'İstatistikler yüklenemedi. Lütfen yeniden deneyin.',
+    retrying: 'Yeniden deneniyor...',
+    optional: 'isteğe bağlı',
+    tagPlaceholder: 'Yazıp Enter tuşuna basın...',
+    addTag: '{{label}} ekle',
+    removeTag: '{{tag}} kaldır',
+    confirmTitle: 'Emin misiniz?',
+    confirmDescription: 'Bu işlem geri alınamaz.',
+    untitledGroup: 'Adsız grup',
+    payInUsd: 'USD ile öde',
+    subtotal: 'Ara toplam',
+    tax: 'Vergi',
+    total: 'Toplam',
+    timezoneSearch: 'Saat dilimi ara...',
+    timezoneEmpty: 'Saat dilimi bulunamadı.',
+    downloadExample: 'Örn. ZIP dosyasını indirip yükleyiciyi çalıştırın.',
+    licenseExample: 'Örn. Pro lisans anahtarı',
+    accessExample: 'Örn. API erişimi',
+    accessKeyExample: 'Örn. api_access',
+    accessDescriptionExample: 'Örn. Yapılandırılabilir hız sınırlarıyla REST API erişimi sağlar',
+    limitExample: 'Örn. rate_limit',
+    units: 'birim'
+  },
+  apiPermissions: {
+    createTitle: 'API anahtarı oluştur',
+    editTitle: 'Anahtar izinlerini düzenle',
+    previewTitle: 'Anahtar izinleri',
+    createDescription:
+      'Anahtara bir ad verin ve her kaynak için erişim izni belirleyin. Yazma izni okumayı da kapsar.',
+    keyName: 'Anahtar adı',
+    keyPlaceholder: 'Örn. İade botu',
+    selectAll: 'Tümünü seç',
+    setAll: 'Tümünü ayarla',
+    accessGiven: '{{count}}/{{total}} kaynağa erişim verildi',
+    createKey: 'Anahtar oluştur',
+    savePermissions: 'İzinleri kaydet',
+    permissionsUpdated: 'API anahtarı izinleri güncellendi.',
+    permissionsUpdateError: 'API anahtarı izinleri güncellenemedi.',
+    fullAccess: 'Tam erişim',
+    restrictedAccess: '{{total}} kaynaktan {{count}} tanesine erişim',
+    noAccess: 'Hiçbir kaynağa erişim verilmedi.',
+    resourceOne: '{{count}} kaynak',
+    resourceCount: '{{count}} kaynak',
+    levels: {
+      none: 'Hiçbiri',
+      read: 'Okuma',
+      write: 'Yazma'
+    },
+    groups: {
+      '0': 'İşlemler ve para aktarımları',
+      '1': 'Katalog ve faturalandırma',
+      '2': 'Müşteriler ve ödeme',
+      '3': 'Geliştirici',
+      '4': 'Markalar'
+    },
+    resources: {
+      payments: {
+        name: 'Ödemeler',
+        description: 'Ödemeleri oluşturma, listeleme ve görüntüleme'
+      },
+      refunds: {
+        name: 'İadeler',
+        description: 'İadeleri oluşturma, listeleme ve görüntüleme'
+      },
+      disputes: {
+        name: 'İtirazlar',
+        description: 'İtirazları listeleme, görüntüleme, kabul etme ve yanıtlama'
+      },
+      payouts: {
+        name: 'Para aktarımları',
+        description: 'Yalnızca ödeme kayıtlarını görüntüleme'
+      },
+      balances: {
+        name: 'Bakiyeler',
+        description: 'Yalnızca bakiye kayıtlarını görüntüleme'
+      },
+      subscriptions: {
+        name: 'Abonelikler',
+        description: 'Abonelikleri oluşturma, güncelleme ve listeleme'
+      },
+      products: {
+        name: 'Ürünler',
+        description: 'Ürünleri ve koleksiyonları oluşturma, güncelleme ve listeleme'
+      },
+      discounts: {
+        name: 'İndirimler',
+        description: 'İndirimleri oluşturma, güncelleme ve listeleme'
+      },
+      license_keys: {
+        name: 'Lisans anahtarları',
+        description: 'Lisans anahtarlarını oluşturma, güncelleme ve listeleme'
+      },
+      customers: {
+        name: 'Müşteriler',
+        description: 'Müşterileri oluşturma, güncelleme ve listeleme'
+      },
+      checkout_sessions: {
+        name: 'Ödeme oturumları',
+        description: 'Ödeme oturumlarını oluşturma, listeleme ve görüntüleme'
+      },
+      webhooks: {
+        name: 'Webhook’lar',
+        description: 'Webhook’ları oluşturma, güncelleme ve listeleme'
+      },
+      events: {
+        name: 'Olaylar',
+        description: 'Olayları listeleme, görüntüleme ve gönderme'
+      },
+      meters: {
+        name: 'Sayaçlar',
+        description: 'Sayaçları oluşturma, listeleme ve silme'
+      },
+      entitlements: {
+        name: 'Haklar',
+        description: 'Hakları oluşturma, listeleme ve yönetme'
+      },
+      credits: {
+        name: 'Krediler',
+        description: 'Kredi haklarını oluşturma, listeleme ve yönetme'
+      },
+      moderation: {
+        name: 'Moderasyon',
+        description: 'Metin ve görselleri politika ihlallerine karşı tarama'
+      },
+      brands: {
+        name: 'Markalar',
+        description: 'Markaları oluşturma, güncelleme ve listeleme'
+      }
+    }
+  },
   meta: {
     appName: 'Hakede',
     appDescription:
@@ -38,6 +207,7 @@ export const tr = {
     read: 'Okunmuş',
     noContent: 'İçerik bulunamadı',
     learnMore: 'Daha fazla bilgi',
+    loadMore: 'Daha fazla yükle',
     language: 'Dil',
     contactSupport: 'Destek ile iletişime geç',
     needHelp: 'Yardıma mı ihtiyacın var?',
@@ -55,6 +225,11 @@ export const tr = {
     hide: 'Gizle'
   },
   errors: {
+    offline: {
+      title: 'Kısa süreliğine çevrimdışıyız',
+      description: 'Hemen geri döneceğiz. Lütfen biraz sonra yeniden deneyin.',
+      retry: 'Yeniden dene'
+    },
     dashboard: {
       title: 'Bu sayfa yüklenemedi',
       description: 'Verileriniz güvende. Lütfen biraz sonra yeniden deneyin.',
@@ -91,8 +266,7 @@ export const tr = {
         additionalVerification:
           'Giri\u015fi tamamlamak i\u00e7in ek do\u011frulama gerekiyor (Clerk: {{status}}).',
         noClientTrustMethod: 'Desteklenen bir cihaz do\u011frulama y\u00f6ntemi bulunamad\u0131',
-        googleAccountNotFound:
-          'Bu Google hesab\u0131yla ili\u015fkilendirilmi\u015f bir hesap yok.',
+        googleAccountNotFound: 'Giri\u015fe devam edilemedi. L\u00fctfen tekrar deneyin.',
         generic: 'Giri\u015fe devam edilemedi. L\u00fctfen tekrar deneyin.'
       }
     },
@@ -109,10 +283,9 @@ export const tr = {
       tryAnotherMethod: 'Farklı bir yöntem kullan',
       errors: {
         invalidEmail: 'Geçerli bir e-posta adresi girin.',
-        accountExists: 'Bu e-posta adresiyle zaten bir hesap var. Bunun yerine giriş yapın.',
+        accountExists: 'Kayda devam edilemedi. Lütfen tekrar deneyin.',
         invalidCode: 'Doğrulama kodu geçersiz veya süresi dolmuş.',
-        googleAccountExists:
-          'Bu Google hesabıyla zaten ilişkilendirilmiş bir hesap var. Bunun yerine giriş yapın.',
+        googleAccountExists: 'Kayda devam edilemedi. Lütfen tekrar deneyin.',
         additionalRequirements: 'Kaydı tamamlamak için ek bilgi gerekiyor.',
         generic: 'Kayda devam edilemedi. Lütfen tekrar deneyin.'
       }
@@ -146,6 +319,17 @@ export const tr = {
         generic: 'Kodunuz do\u011frulanamad\u0131. L\u00fctfen tekrar deneyin.'
       }
     },
+    sessionRevoked: {
+      title: 'Oturumunuz sonlandırıldı',
+      description: 'Bu oturum doğrulanamadı. Güvenli çıkışınız gerçekleştiriliyor.',
+      redirecting: 'Giriş sayfasına yönlendiriliyorsunuz...',
+      signIn: 'Giriş sayfasına git'
+    },
+    deviceCheck: {
+      failedTitle: 'Cihaz doğrulaması tamamlanamadı',
+      failedDescription: 'Panele devam etmek için yeniden deneyin.',
+      retry: 'Yeniden dene'
+    },
     signInTitle: "Hakede'ye giriş yap",
     signInDescription: "Hakede'ye giriş yap.",
     noAccount: 'Hesabın yok mu?',
@@ -154,12 +338,12 @@ export const tr = {
     hasAccount: 'Zaten hesabın var mı?',
     forgotPassword: {
       title: 'Şifrenizi sıfırlayın',
-      description: 'E-posta adresinizi girin, size bir doğrulama kodu gönderelim.',
+      description: 'Hesabınızla ilişkili e-posta adresini girin.',
       emailLabel: 'E-posta adresi',
       emailPlaceholder: 'ornek@eposta.com',
       continue: 'İleri',
       codeTitle: 'E-postanızı kontrol edin',
-      codeDescription: '{{email}} adresine gönderilen doğrulama kodunu girin.',
+      codeDescription: '{{email}} adresiyle bir hesap varsa doğrulama kodu gönderildi.',
       codeLabel: 'Doğrulama kodu',
       codePlaceholder: 'Kodu girin',
       verify: 'Kodu doğrula',
@@ -262,6 +446,11 @@ export const tr = {
     notifications: 'Bildirimler',
     signOut: 'Çıkış yap'
   },
+  verificationBanner: {
+    title: 'İşlem gerekli:',
+    description: 'İşletme doğrulama adımlarını tamamlamalısınız.',
+    action: 'Doğrulamaya git'
+  },
   settings: {
     title: 'Ayarlar',
     description: 'Hesap, güvenlik ve çalışma alanı tercihlerinizi yönetin.',
@@ -276,6 +465,87 @@ export const tr = {
       design: 'Tasarım',
       promotions: 'Promosyonlar',
       byop: 'BYOP'
+    },
+    directory: {
+      groups: {
+        profile: 'Profiliniz',
+        business: 'İşletme Ayarları',
+        payments: 'Ödemeler ve Ticaret'
+      },
+      items: {
+        account: {
+          title: 'Hesap',
+          description: 'Kişisel bilgiler, parola, iki aşamalı doğrulama ve e-posta'
+        },
+        business: {
+          title: 'İşletme',
+          description: 'İşletme bilgileri, markalar, saat dilimi ve işletme arşivleme'
+        },
+        verification: {
+          title: 'Doğrulama',
+          description: 'Kimlik, banka bilgileri ve doğrulama durumu'
+        },
+        storefront: {
+          title: 'Mağaza Vitrini',
+          description: 'Mağaza vitrini tercihleri ve yapılandırması'
+        },
+        'team-access': {
+          title: 'Ekip ve Erişim',
+          description: 'Ekip üyelerini, rollerini ve davetleri yönetin'
+        },
+        communication: {
+          title: 'İletişim',
+          description: 'Müşteri e-postaları, dahili e-postalar ve bildirimler'
+        },
+        'tracking-integrations': {
+          title: 'Takip Entegrasyonları',
+          description: 'Google Analytics, Tag Manager ve Meta Pixel'
+        },
+        reports: {
+          title: 'Raporlar',
+          description: 'Ödeme aktarma özetleri, ücretler ve işlem raporları'
+        },
+        'payment-methods': {
+          title: 'Ödeme Yöntemleri',
+          description: 'Kabul edilen ödeme yöntemlerini etkinleştirin ve yönetin'
+        },
+        pricing: {
+          title: 'Fiyatlandırma',
+          description: 'Uyarlanabilir para birimi, ücretler, cazip fiyatlandırma ve 3D Secure'
+        },
+        promotions: {
+          title: 'Promosyonlar',
+          description: 'İndirim kodları, ücret muafiyetleri ve özel fiyatlandırma'
+        },
+        byop: {
+          title: 'BYOP',
+          description: 'Kayıtlı satıcı veya kendi ödeme sağlayıcınızı kullanma'
+        },
+        subscriptions: {
+          title: 'Abonelikler',
+          description: 'Abonelik kuralları, denemeler ve iptaller'
+        },
+        'revenue-recovery': {
+          title: 'Gelir Kurtarma',
+          description: 'Terk edilmiş sepet, ödeme takibi ve tekrar denemeler'
+        },
+        payouts: {
+          title: 'Ödeme Aktarımları',
+          description: 'Aktarım tutarı, sıklığı ve ödeme para birimi'
+        },
+        blocklist: {
+          title: 'Engelleme Listesi',
+          description: 'Engellenen müşteriler ve ödeme yöntemleri'
+        },
+        'dispute-resolution': {
+          title: 'İtiraz Çözümü',
+          description: 'Visa RDR ve chargeback işlemleri'
+        },
+        'branding-appearance': {
+          title: 'Marka ve Görünüm',
+          description: 'Ödeme ekranı, mağaza vitrini ve müşteri portalı temaları'
+        }
+      }
     },
     subscriptions: {
       title: 'Abonelik ayarlar\u0131',
@@ -741,7 +1011,7 @@ export const tr = {
       description: 'Profil ve iletişim bilgilerinizi yönetin.',
       edit: 'Kişisel bilgileri düzenle',
       unnamed: 'Adsız hesap',
-      accountHolder: 'Hakeden',
+      accountHolder: 'Sahip',
       email: 'E-posta',
       phone: 'Telefon',
       firstName: 'Ad',
@@ -833,7 +1103,20 @@ export const tr = {
       title: 'E-posta değiştir',
       description:
         'Giriş e-postanızı değiştirmek hesap erişiminizi günceller. Mevcut ve yeni e-posta için doğrulama gerekir.',
-      action: 'E-posta değiştir'
+      action: 'E-posta değiştir',
+
+      newEmailLabel: 'Yeni e-posta adresi',
+      verifyCurrentTitle: 'Mevcut e-postanızı doğrulayın',
+      verifyNewTitle: 'Yeni e-postanızı doğrulayın',
+      codeDescription: '{{email}} adresine gönderilen altı haneli kodu girin.',
+      codeLabel: 'E-posta doğrulama kodu',
+      continue: 'Devam et',
+      verify: 'E-postayı doğrula',
+      cancel: 'İptal',
+      invalidEmail: 'Mevcut adresinizden farklı bir e-posta girin.',
+      invalidCode: 'Doğrulama kodu geçersiz veya süresi dolmuş.',
+      failed: 'E-posta değiştirilemedi. Lütfen tekrar deneyin.',
+      success: 'E-posta adresiniz değiştirildi.'
     },
     noPhone: 'Telefon numarası eklenmemiş',
     copied: 'Panoya kopyalandı.',
@@ -923,13 +1206,19 @@ export const tr = {
     developer: {
       apiKeys: {
         title: 'API Anahtarları',
-        description: 'API anahtarlarınızı oluşturun ve yönetin.',
+        description: 'Hakede isteklerini doğrulamak için API anahtarları oluşturun ve yönetin.',
         editColumns: 'Sütunları Düzenle',
         toggleColumns: 'Sütunları Göster/Gizle',
         environment: 'Ortam',
         live: 'Canlı',
         test: 'Test',
-        add: 'API anahtarı ekle',
+        add: 'Yeni Anahtar Oluştur',
+        keysCreated: '{{count}} anahtar oluşturuldu',
+        actions: 'İşlemler',
+        rowsPerPage: 'Sayfa başına satır',
+        viewing: '{{start}} - {{end}} / {{total}} görüntüleniyor',
+        previousPage: 'Önceki sayfa',
+        nextPage: 'Sonraki sayfa',
         name: 'İsim',
         created: 'Oluşturulma',
         expires: 'Son Kullanma',
@@ -957,6 +1246,7 @@ export const tr = {
       }
     },
     entitlements: {
+      loadError: 'Ürün hakları yüklenemedi.',
       metadataTitle: 'Panel: Ürün Hakları',
       title: 'Ürün Hakları',
       description: 'Satın alma sonrasında müşterilerinize erişim, dosya ve lisans teslim edin.',
@@ -992,12 +1282,12 @@ export const tr = {
       removeFile: 'Dosyayı kaldır',
       downloadFile: 'Dosyayı indir',
       addMore: 'Daha fazla ekle',
-      fileTooLarge: '25 MB üzerindeki dosyalar yüklenemez.',
+      fileTooLarge: '500 MiB üzerindeki dosyalar yüklenemez.',
       maxFilesReached: 'En fazla 10 dosya ekleyebilirsiniz.',
       uploadWaiting: 'Bekliyor',
       uploadComplete: 'Tamamlandı',
       uploadInProgress: 'Yükleniyor',
-      filesHint: 'En fazla 10 dosya · Dosya başına 25 MB’a kadar',
+      filesHint: 'En fazla 10 dosya · Dosya başına 500 MiB’a kadar',
       externalLink: 'Harici indirme bağlantısı',
       instructions: 'Talimatlar',
       fulfillmentMode: 'Teslim yöntemi',
@@ -1644,6 +1934,114 @@ export const tr = {
       title: 'Kullanıcılar',
       description: 'Kullanıcıları yönetin (React Query + nuqs tablo yapısı.)',
       addUser: 'Kullanıcı Ekle'
+    },
+    licenseKeysPage: {
+      title: 'Lisans Anahtarları',
+      detailsTitle: 'Lisans Anahtarı Detayları',
+      newKey: 'Yeni Lisans Anahtarı',
+      createKey: 'Lisans Anahtarı Oluştur',
+      createDescription: 'Bir lisans anahtarı oluşturup müşteri ve ürüne atayın.',
+      key: 'Lisans Anahtarı',
+      keyRequired: 'Lisans anahtarı gerekli',
+      product: 'Ürün',
+      productRequired: 'Bir ürün seçin',
+      customer: 'Müşteri',
+      customerRequired: 'Bir müşteri seçin',
+      loadingProducts: 'Ürünler yükleniyor...',
+      loadingCustomers: 'Müşteriler yükleniyor...',
+      searchProduct: 'Ürün ara...',
+      searchCustomer: 'Ad veya e-posta ile ara...',
+      noProducts: 'Ürün bulunamadı.',
+      noCustomers: 'Müşteri bulunamadı.',
+      keyExample: 'örn. XXXX-XXXX-XXXX-XXXX',
+      limitExample: 'örn. 5',
+      addCustomer: 'Müşteri ekle',
+      newCustomer: 'Yeni Müşteri',
+      newCustomerDescription: 'Lisans anahtarını atamak için bir müşteri ekleyin.',
+      name: 'Ad',
+      email: 'E-posta',
+      phoneNumber: 'Telefon Numarası',
+      invalidPhone: 'Geçerli bir uluslararası telefon numarası girin',
+      createCustomer: 'Müşteri Oluştur',
+      customerCreated: 'Müşteri oluşturuldu',
+      keyCreated: 'Lisans anahtarı oluşturuldu',
+      futureExpiry: 'İleri bir tarih ve saat seçin',
+      enterActivationLimit: 'Aktivasyon sınırı girin',
+      activationsLimit: 'Aktivasyon Sınırı',
+      unlimitedActivations: 'Sınırsız aktivasyon',
+      expiryDate: 'Son Kullanma Tarihi',
+      status: 'Durum',
+      active: 'Aktif',
+      disabled: 'Devre Dışı',
+      deactivated: 'Devre Dışı Bırakıldı',
+      expired: 'Süresi Doldu',
+      revoked: 'İptal Edildi',
+      oneTime: 'Tek seferlik',
+      subscription: 'Abonelik',
+      usage: 'Kullanıma dayalı',
+      productId: 'Ürün Kimliği',
+      productType: 'Ürün Türü',
+      licenseId: 'Lisans Kimliği',
+      customerId: 'Müşteri Kimliği',
+      expiry: 'Bitiş Tarihi',
+      neverExpires: 'Süresiz',
+      editColumns: 'Sütunları Düzenle',
+      filters: 'Filtreler',
+      allStatuses: 'Tüm durumlar',
+      selectDateRange: 'Tarih Aralığı Seç',
+      createdDate: 'Oluşturulma Tarihi',
+      createdFrom: 'Başlangıç tarihi',
+      createdTo: 'Bitiş tarihi',
+      reset: 'Sıfırla',
+      noKeys: 'Lisans Anahtarı Bulunmuyor',
+      noKeysDescription: 'Ürünlerinizi etkinleştirmek için lisans anahtarı oluşturun.',
+      noKeysFound: 'Lisans anahtarı bulunamadı.',
+      searchColumns: 'Sütunlarda ara...',
+      noColumns: 'Sütun bulunamadı.',
+      instanceCount: 'Cihaz Sayısı',
+      activationLimit: 'Aktivasyon Sınırı',
+      unlimited: 'Sınırsız',
+      paymentId: 'Ödeme Kimliği',
+      instanceName: 'Cihaz Adı',
+      instanceId: 'Cihaz Kimliği',
+      activatedTime: 'Etkinleştirilme Zamanı',
+      actions: 'İşlemler',
+      rename: 'Yeniden Adlandır',
+      deactivate: 'Devre Dışı Bırak',
+      disableKey: 'Anahtarı Devre Dışı Bırak',
+      enable: 'Etkinleştir',
+      disable: 'Devre Dışı Bırak',
+      noData: 'Veri bulunamadı',
+      disableConfirm: 'Bu lisans anahtarını devre dışı bırakmak istiyor musunuz?',
+      disableDescription: 'Lisans anahtarı hemen devre dışı bırakılır ve müşteri artık kullanamaz.',
+      enableConfirm: 'Bu lisans anahtarı etkinleştirilsin mi?',
+      enableDescription: 'Müşteri, süresi dolana kadar bu anahtarı yeniden kullanabilir.',
+      close: 'Kapat',
+      renameInstance: 'Cihazı Yeniden Adlandır',
+      renameDescription: 'Bu aktivasyon için gösterilen adı değiştirin.',
+      save: 'Kaydet',
+      deactivateConfirm: 'Bu cihaz devre dışı bırakılsın mı?',
+      deactivateDescription: 'Bu aktivasyon hemen çalışmayı durdurur.',
+      keyDisabled: 'Lisans anahtarı devre dışı bırakıldı',
+      keyEnabled: 'Lisans anahtarı etkinleştirildi',
+      instanceRenamed: 'Cihaz yeniden adlandırıldı',
+      instanceDeactivated: 'Cihaz devre dışı bırakıldı',
+      requestFailed: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+      keyExists: 'Bu lisans anahtarı zaten mevcut.',
+      productNotActive: 'Lisans anahtarı oluşturmak için aktif bir ürün seçin.',
+      customerOrProductMissing: 'Seçilen müşteri veya ürün bulunamadı.',
+      invalidKeyInput: 'Lisans anahtarı bilgilerini kontrol edip tekrar deneyin.',
+      invalidCustomerEmail: 'Geçerli bir e-posta adresi girin.',
+      invalidCustomerPhone: 'Geçerli bir uluslararası telefon numarası girin.',
+      invalidRequestBody: 'Müşteri bilgileri kabul edilmedi. Sayfayı yenileyip tekrar deneyin.',
+      originRejected: 'İsteğin kaynak adresi reddedildi. Sayfayı yenileyip tekrar deneyin.',
+      crossSiteRejected: 'Farklı bir siteden gelen isteğe izin verilmiyor.',
+      customerCreateFailed: 'Müşteri oluşturulamadı. Lütfen tekrar deneyin.',
+      invalidInstanceName: 'Geçerli bir cihaz adı girin.',
+      rowsPerPage: 'Sayfa başına satır',
+      page: 'Sayfa',
+      totalRows: 'Toplam {{count}} satır.',
+      selectedRows: '{{count}} satır seçildi.'
     },
     customers: {
       metadataTitle: 'Panel: Müşteriler',

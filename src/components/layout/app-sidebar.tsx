@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { useClerk, useOrganization, useUser } from '@clerk/nextjs';
 import { getNavGroups } from '@/config/nav-config';
 import { useI18n } from '@/i18n/provider';
@@ -67,6 +68,29 @@ export default function AppSidebar({
   const { t } = useI18n();
   const filteredGroups = useFilteredNavGroups(getNavGroups(t, showVerificationLink));
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
+  const [isSigningOut, setIsSigningOut] = React.useState(false);
+
+  async function handleSignOut(): Promise<void> {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+
+    try {
+      await fetch('/api/security/device/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+    } catch {
+      // Clerk sign-out below remains authoritative if the internal revoke service is unavailable.
+    }
+
+    try {
+      await signOut({ redirectUrl: '/auth/sign-in' });
+      window.location.replace('/auth/sign-in');
+    } catch {
+      window.location.replace('/auth/sign-in');
+    }
+  }
 
   React.useEffect(() => {
     setOpenItems({});
@@ -192,8 +216,12 @@ export default function AppSidebar({
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => signOut({ redirectUrl: '/auth/sign-in' })}>
-                    <Icons.logout aria-hidden className='mr-2 h-4 w-4' />
+                  <DropdownMenuItem disabled={isSigningOut} onClick={() => void handleSignOut()}>
+                    {isSigningOut ? (
+                      <Icons.spinner aria-hidden className='mr-2 h-4 w-4 animate-spin' />
+                    ) : (
+                      <Icons.logout aria-hidden className='mr-2 h-4 w-4' />
+                    )}
                     {t('userMenu.signOut')}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -203,6 +231,19 @@ export default function AppSidebar({
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
+      {isSigningOut
+        ? createPortal(
+            <div
+              className='fixed inset-0 z-[2147483647] grid place-items-center bg-background'
+              role='status'
+              aria-live='polite'
+              aria-label={t('userMenu.signOut')}
+            >
+              <Icons.spinner aria-hidden className='size-6 animate-spin' />
+            </div>,
+            document.body
+          )
+        : null}
     </Sidebar>
   );
 }

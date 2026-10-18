@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ type AddonRecord = Addon & {
   linked_products?: number;
 };
 
-type AddonsResponse = { items?: AddonRecord[] };
+type AddonsResponse = { items: AddonRecord[]; next_cursor: string | null };
 
 function AddonTableSkeleton() {
   return (
@@ -119,11 +119,12 @@ function CopyAddonIdCell({ id }: { id: string }) {
   );
 }
 
-async function getAddons(): Promise<AddonRecord[]> {
-  const response = await fetch('/api/addons', { cache: 'no-store' });
+async function getAddons(before: string): Promise<AddonsResponse> {
+  const params = new URLSearchParams({ limit: '50' });
+  if (before) params.set('before', before);
+  const response = await fetch(`/api/addons?${params}`, { cache: 'no-store' });
   if (!response.ok) throw new Error('Could not load add-ons');
-  const payload = (await response.json()) as AddonsResponse;
-  return payload.items ?? [];
+  return response.json() as Promise<AddonsResponse>;
 }
 
 export function AddonListing() {
@@ -132,15 +133,15 @@ export function AddonListing() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingAddon, setEditingAddon] = useState<AddonRecord | null>(null);
   const [pendingDuplicate, setPendingDuplicate] = useState<string | null>(null);
-  const {
-    data: addons = [],
-    isLoading,
-    isError
-  } = useQuery({
-    queryKey: ['addons'],
-    queryFn: getAddons,
-    staleTime: 30_000
-  });
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      queryKey: ['addons'],
+      queryFn: ({ pageParam }) => getAddons(pageParam),
+      initialPageParam: '',
+      getNextPageParam: (page) => page.next_cursor ?? undefined,
+      staleTime: 30_000
+    });
+  const addons = data?.pages.flatMap((page) => page.items) ?? [];
 
   const openCreateSheet = () => {
     setEditingAddon(null);
@@ -326,9 +327,9 @@ export function AddonListing() {
 
       <div className='grid gap-4 md:grid-cols-3'>
         {[
-          [t('pages.addOns.allAddOns'), addons.length],
-          [t('pages.addOns.activeAddOns'), activeCount],
-          [t('pages.addOns.linkedToProducts'), linkedCount]
+          [t('pages.addOns.allAddOns'), `${addons.length}${hasNextPage ? '+' : ''}`],
+          [t('pages.addOns.activeAddOns'), `${activeCount}${hasNextPage ? '+' : ''}`],
+          [t('pages.addOns.linkedToProducts'), `${linkedCount}${hasNextPage ? '+' : ''}`]
         ].map(([label, value]) => (
           <Card key={label as string} className='h-[122px]'>
             <CardContent className='flex h-full flex-col justify-center px-6 py-4'>
@@ -355,6 +356,18 @@ export function AddonListing() {
             selected: (count) => t('pages.addOns.selected', { count })
           }}
         />
+      )}
+
+      {hasNextPage && (
+        <div className='flex justify-center'>
+          <Button
+            variant='outline'
+            disabled={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            {t('common.loadMore')}
+          </Button>
+        </div>
       )}
 
       <CreateAddonSheet

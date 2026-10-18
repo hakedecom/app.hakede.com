@@ -689,7 +689,7 @@ export default function CollectionCreatePage({ title }: { title: string }) {
                                   )
                                 )
                               }
-                              placeholder='Untitled group'
+                              placeholder={t('localizedMisc.untitledGroup')}
                               className='h-8 max-w-40 px-2 text-sm'
                             />
                           ) : (
@@ -920,7 +920,7 @@ export default function CollectionCreatePage({ title }: { title: string }) {
               <span className='font-medium'>
                 {brands.find((brand) => brand.id === brandId)?.name ?? t('pages.collections.brand')}
               </span>
-              <span className='rounded border px-2 py-1'>Pay in USD⌄</span>
+              <span className='rounded border px-2 py-1'>{t('localizedMisc.payInUsd')}⌄</span>
             </div>
             <div className='space-y-3 p-4'>
               <p className='text-xs font-medium'>{name || t('pages.collections.name')}</p>
@@ -970,19 +970,19 @@ export default function CollectionCreatePage({ title }: { title: string }) {
             </div>
             <div className='space-y-3 border-t px-4 py-4 text-xs'>
               <div className='flex justify-between'>
-                <span>Subtotal</span>
+                <span>{t('localizedMisc.subtotal')}</span>
                 <span>
                   {previewProduct?.currency ?? '$'} {previewSubtotal.toFixed(2)}
                 </span>
               </div>
               <div className='flex justify-between'>
-                <span>Tax</span>
+                <span>{t('localizedMisc.tax')}</span>
                 <span>
                   {previewProduct?.currency ?? '$'} {previewTax.toFixed(2)} (10%)
                 </span>
               </div>
               <div className='flex justify-between font-medium'>
-                <span>Total</span>
+                <span>{t('localizedMisc.total')}</span>
                 <span>
                   {previewProduct?.currency ?? '$'} {(previewSubtotal + previewTax).toFixed(2)}
                 </span>

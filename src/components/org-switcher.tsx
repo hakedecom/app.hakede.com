@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import {
@@ -24,6 +23,10 @@ import {
 } from '@/components/ui/sidebar';
 import { useI18n } from '@/i18n/provider';
 import { AddBusinessOrBrandSheet } from '@/features/settings/components/add-business-or-brand-sheet';
+import {
+  ORGANIZATION_SWITCH_REQUEST,
+  type OrganizationSwitchRequestDetail
+} from '@/features/auth/client/organization-switch';
 
 type SwitchOverlayState = 'hidden' | 'entering' | 'visible' | 'leaving';
 
@@ -66,6 +69,55 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
   const [switchingOrganizationName, setSwitchingOrganizationName] = useState('');
   const [hasRequestedRefresh, setHasRequestedRefresh] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const effectiveMemberships = memberships;
+
+  const handleOrganizationSwitch = useCallback(
+    async (organizationId: string, organizationName?: string) => {
+      if (organizationId === currentOrgId || isSwitching) return false;
+
+      try {
+        setIsSwitching(true);
+        setSwitchingOrganizationId(organizationId);
+        setSwitchingOrganizationName(
+          organizationName ??
+            effectiveMemberships.find((membership) => membership.organization.id === organizationId)
+              ?.organization.name ??
+            ''
+        );
+        setHasRequestedRefresh(false);
+        setSwitchOverlayState('entering');
+        await waitForNextPaint();
+        setSwitchOverlayState('visible');
+        await waitForTransition(350);
+        await clerk.client?.reload();
+        await clerk.session?.reload();
+        await clerk.setActive({ organization: organizationId });
+        return true;
+      } catch (error) {
+        console.error('Failed to switch organization:', error);
+        setSwitchingOrganizationId(null);
+        setSwitchOverlayState('leaving');
+        return false;
+      }
+    },
+    [clerk, currentOrgId, effectiveMemberships, isSwitching]
+  );
+
+  useEffect(() => {
+    const handleSwitchRequest = (event: Event) => {
+      const detail = (event as CustomEvent<OrganizationSwitchRequestDetail>).detail;
+      detail.handled = true;
+      void handleOrganizationSwitch(detail.organizationId, detail.organizationName).then(
+        (switched) => {
+          if (switched) detail.resolve();
+          else detail.reject(new Error('ORGANIZATION_SWITCH_FAILED'));
+        }
+      );
+    };
+
+    window.addEventListener(ORGANIZATION_SWITCH_REQUEST, handleSwitchRequest);
+    return () => window.removeEventListener(ORGANIZATION_SWITCH_REQUEST, handleSwitchRequest);
+  }, [handleOrganizationSwitch]);
 
   useEffect(() => {
     if (
@@ -122,7 +174,7 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
     return () => window.clearTimeout(timeout);
   }, [switchOverlayState]);
 
-  if (memberships.length === 0) {
+  if (effectiveMemberships.length === 0) {
     return (
       <>
         <SidebarMenu>
@@ -163,35 +215,14 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
   }
 
   const displayMembership =
-    memberships.find((membership) => membership.organization.id === currentOrgId) ?? memberships[0];
+    effectiveMemberships.find((membership) => membership.organization.id === currentOrgId) ??
+    effectiveMemberships[0];
   const displayOrganization = displayMembership?.organization;
+  const displayImageUrl = displayOrganization?.imageUrl;
 
   if (!displayOrganization) {
     return null;
   }
-
-  const handleOrganizationSwitch = async (organizationId: string) => {
-    if (organizationId === currentOrgId || isSwitching) return;
-
-    try {
-      setIsSwitching(true);
-      setSwitchingOrganizationId(organizationId);
-      setSwitchingOrganizationName(
-        memberships.find((membership) => membership.organization.id === organizationId)
-          ?.organization.name ?? ''
-      );
-      setHasRequestedRefresh(false);
-      setSwitchOverlayState('entering');
-      await waitForNextPaint();
-      setSwitchOverlayState('visible');
-      await waitForTransition(350);
-      await clerk.setActive({ organization: organizationId });
-    } catch (error) {
-      console.error('Failed to switch organization:', error);
-      setSwitchingOrganizationId(null);
-      setSwitchOverlayState('leaving');
-    }
-  };
 
   return (
     <>
@@ -232,12 +263,14 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
               }
             >
               <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
-                {displayOrganization.hasImage && displayOrganization.imageUrl ? (
+                {displayImageUrl ? (
                   <Image
-                    src={displayOrganization.imageUrl}
+                    src={displayImageUrl}
                     alt={displayOrganization.name}
                     width={32}
                     height={32}
+                    loading='lazy'
+                    unoptimized={displayImageUrl.startsWith('data:')}
                     className='size-full object-cover'
                   />
                 ) : (
@@ -276,23 +309,29 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuGroup>
-                {memberships.map((membership, index) => {
+                {effectiveMemberships.map((membership) => {
                   const isActive = membership.organization.id === currentOrgId;
 
                   return (
                     <DropdownMenuItem
                       key={membership.id}
-                      onClick={() => handleOrganizationSwitch(membership.organization.id)}
+                      onClick={() =>
+                        handleOrganizationSwitch(
+                          membership.organization.id,
+                          membership.organization.name
+                        )
+                      }
                       className='gap-2 p-2'
                       disabled={isSwitching}
                     >
                       <div className='flex size-6 items-center justify-center overflow-hidden rounded-md border'>
-                        {membership.organization.hasImage && membership.organization.imageUrl ? (
+                        {membership.organization.imageUrl ? (
                           <Image
                             src={membership.organization.imageUrl}
                             alt={membership.organization.name}
                             width={24}
                             height={24}
+                            loading='lazy'
                             className='size-full object-cover'
                           />
                         ) : (
@@ -301,7 +340,6 @@ export function OrgSwitcher({ memberships, currentOrgId }: OrgSwitcherProps) {
                       </div>
                       {membership.organization.name}
                       {isActive && <Icons.check className='ml-auto size-4' />}
-                      {!isActive && <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>}
                     </DropdownMenuItem>
                   );
                 })}

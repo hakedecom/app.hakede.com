@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const response = await internalApiRequest(`/entitlements/${encodeURIComponent(id)}`);
+  const response = await internalApiRequest(`/entitlements/${encodeURIComponent(id)}`, {
+    headers: { 'X-Hakede-Dashboard': '1' }
+  });
   return new NextResponse(await response.text(), {
     status: response.status,
     headers: { 'content-type': 'application/json' }

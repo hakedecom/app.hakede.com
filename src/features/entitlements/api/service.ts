@@ -7,16 +7,25 @@ import type {
   StagedEntitlementFile
 } from './types';
 
-export type EntitlementsResponse = { items: Entitlement[]; total: number };
-export type EntitlementGrantsResponse = { items: EntitlementGrant[]; total: number };
+export type EntitlementsResponse = {
+  items: Entitlement[];
+  total: number;
+  next_cursor: string | null;
+};
+export type EntitlementGrantsResponse = {
+  items: EntitlementGrant[];
+  total: number;
+  next_cursor: string | null;
+};
 
 export async function getEntitlementGrants(
   id: string,
-  options: { search?: string; status?: EntitlementGrantStatus | 'all' } = {}
+  options: { search?: string; status?: EntitlementGrantStatus | 'all'; before?: string } = {}
 ): Promise<EntitlementGrantsResponse> {
-  const params = new URLSearchParams({ limit: '100' });
+  const params = new URLSearchParams({ limit: '25' });
   if (options.search) params.set('search', options.search);
   if (options.status && options.status !== 'all') params.set('status', options.status);
+  if (options.before) params.set('before', options.before);
   const response = await fetch(
     `/api/entitlements/${encodeURIComponent(id)}/grants?${params.toString()}`,
     { cache: 'no-store' }
@@ -25,8 +34,9 @@ export async function getEntitlementGrants(
   return response.json() as Promise<EntitlementGrantsResponse>;
 }
 
-export async function getEntitlements(): Promise<EntitlementsResponse> {
-  const response = await fetch('/api/entitlements', { cache: 'no-store' });
+export async function getEntitlements(before?: string): Promise<EntitlementsResponse> {
+  const query = before ? `?before=${encodeURIComponent(before)}` : '';
+  const response = await fetch(`/api/entitlements${query}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load entitlements (HTTP ${response.status})`);
   return response.json() as Promise<EntitlementsResponse>;
 }

@@ -10,6 +10,7 @@ import {
 import { useBreadcrumbs } from '@/hooks/use-breadcrumbs';
 import { Icons } from '@/components/icons';
 import { Fragment } from 'react';
+import Link from 'next/link';
 
 export function Breadcrumbs() {
   const items = useBreadcrumbs();
@@ -22,7 +23,7 @@ export function Breadcrumbs() {
           <Fragment key={item.title}>
             {index !== items.length - 1 && (
               <BreadcrumbItem className='hidden md:block'>
-                <BreadcrumbLink href={item.link}>{item.title}</BreadcrumbLink>
+                <BreadcrumbLink render={<Link href={item.link} />}>{item.title}</BreadcrumbLink>
               </BreadcrumbItem>
             )}
             {index < items.length - 1 && (
