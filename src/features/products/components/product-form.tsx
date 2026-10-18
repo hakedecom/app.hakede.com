@@ -3098,6 +3098,11 @@ export default function ProductForm({
     }
   });
 
+  useEffect(() => {
+    if (initialData || brands.length === 0 || form.state.values.brandId) return;
+    form.setFieldValue('brandId', brands[0].id);
+  }, [brands, form, initialData]);
+
   function selectPricingType(value: ProductFormValues['pricingType']) {
     form.setFieldValue('pricingType', value);
     setInvalidFields([]);

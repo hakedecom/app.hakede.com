@@ -3,7 +3,7 @@ export interface Product {
   name: string;
   description: string | null;
   product_type: 'one_time' | 'subscription' | 'usage';
-  status: 'draft' | 'active' | 'archived';
+  status: 'active' | 'archived';
   tax_category: string;
   brand_id: string | null;
   brand_name: string | null;
@@ -52,7 +52,7 @@ export type ProductFilters = {
   categories?: string;
   search?: string;
   productType?: 'one_time' | 'subscription' | 'usage';
-  status?: 'draft' | 'active' | 'archived';
+  status?: 'active' | 'archived';
   brandId?: string;
   view?: 'active' | 'archived';
   before?: string;
