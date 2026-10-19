@@ -150,7 +150,7 @@ const paymentFrequencyIntervals = {
   month: 'Month',
   year: 'Year'
 } as const;
-const currencyOptions = [
+export const currencyOptions = [
   ['USD', 'US', '$'],
   ['GBP', 'GB', '£'],
   ['EUR', 'EU', '€'],

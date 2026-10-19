@@ -11,12 +11,26 @@ type BreadcrumbItem = {
 
 const routeTitleKeys: Record<string, string> = {
   dashboard: 'breadcrumbs.dashboard',
+  sales: 'breadcrumbs.sales',
+  subscriptions: 'breadcrumbs.subscriptions',
+  'license-keys': 'breadcrumbs.licenseKeys',
+  discounts: 'breadcrumbs.discounts',
+  milestones: 'breadcrumbs.milestones',
   employee: 'breadcrumbs.employee',
   product: 'breadcrumbs.product',
+  products: 'items.products',
+  'add-ons': 'breadcrumbs.addOns',
+  collections: 'breadcrumbs.collections',
+  meters: 'breadcrumbs.meters',
+  credits: 'breadcrumbs.credits',
+  entitlements: 'breadcrumbs.entitlements',
   overview: 'breadcrumbs.overview',
   verification: 'breadcrumbs.verification',
   users: 'breadcrumbs.users',
   customers: 'breadcrumbs.customers',
+  developer: 'breadcrumbs.developer',
+  'api-keys': 'breadcrumbs.apiKeys',
+  webhooks: 'breadcrumbs.webhooks',
   profile: 'breadcrumbs.profile',
   notifications: 'breadcrumbs.notifications',
   billing: 'breadcrumbs.billing',
@@ -36,9 +50,13 @@ export function useBreadcrumbs() {
 
   const breadcrumbs = useMemo(() => {
     const segments = pathname.split('/').filter(Boolean);
+    const breadcrumbSegments = segments[0] === 'customers' ? ['dashboard', ...segments] : segments;
 
-    return segments.map((segment, index) => {
-      const path = `/${segments.slice(0, index + 1).join('/')}`;
+    return breadcrumbSegments.map((segment, index) => {
+      const path =
+        segment === 'dashboard'
+          ? '/dashboard/overview'
+          : `/${segments.slice(0, index + (segments[0] === 'customers' ? 0 : 1)).join('/')}`;
       const translationKey = routeTitleKeys[segment];
 
       return {
