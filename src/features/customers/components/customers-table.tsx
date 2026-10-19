@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import type { ColumnDef, Table } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/table/data-table';
 import { DataTableViewOptions } from '@/components/ui/table/data-table-view-options';
+import { DataTableColumnHeader } from '@/components/ui/table/data-table-column-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -21,7 +22,9 @@ function getColumns(t: (key: string) => string, locale: string): ColumnDef<Custo
   return [
     {
       accessorKey: 'name',
-      header: t('pages.customers.customerName'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('pages.customers.customerName')} />
+      ),
       cell: ({ row }) => (
         <Link className='font-medium hover:underline' href={`/sales/customers/${row.original.id}`}>
           {row.original.name ?? '—'}
@@ -30,7 +33,9 @@ function getColumns(t: (key: string) => string, locale: string): ColumnDef<Custo
     },
     {
       accessorKey: 'id',
-      header: t('pages.customers.customerId'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('pages.customers.customerId')} />
+      ),
       cell: ({ row }) => (
         <Link
           className='font-mono text-xs hover:underline'
@@ -42,17 +47,23 @@ function getColumns(t: (key: string) => string, locale: string): ColumnDef<Custo
     },
     {
       accessorKey: 'email',
-      header: t('pages.customers.email'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('pages.customers.email')} />
+      ),
       cell: ({ row }) => row.original.email ?? '—'
     },
     {
       accessorKey: 'phoneNumber',
-      header: t('pages.customers.phoneNumber'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('pages.customers.phoneNumber')} />
+      ),
       cell: ({ row }) => row.original.phoneNumber ?? '—'
     },
     {
       accessorKey: 'createdAt',
-      header: t('pages.customers.createdAt'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('pages.customers.createdAt')} />
+      ),
       cell: ({ row }) =>
         new Date(row.original.createdAt).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-GB', {
           dateStyle: 'medium',
@@ -72,100 +83,126 @@ function getColumns(t: (key: string) => string, locale: string): ColumnDef<Custo
   ];
 }
 
-function CustomerToolbar({ table }: { table: Table<Customer> }) {
+function CustomerToolbar({
+  table,
+  onApplyFilters,
+  onClearFilters
+}: {
+  table: Table<Customer>;
+  onApplyFilters: (name: string, email: string) => void;
+  onClearFilters: () => void;
+}) {
   const { t } = useI18n();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [params, setParams] = useQueryStates({
     name: parseAsString,
     email: parseAsString,
     createdAtFrom: parseAsString,
     createdAtTo: parseAsString
   });
+  const [nameDraft, setNameDraft] = useState(params.name ?? '');
+  const [emailDraft, setEmailDraft] = useState(params.email ?? '');
   return (
-    <div className='flex flex-wrap items-center justify-end gap-2 p-1'>
-      <Button disabled variant='outline' size='sm'>
-        <Icons.fileTypePdf />
-        {t('pages.customers.buildReport')}
-      </Button>
-      <DataTableViewOptions table={table} label={t('pages.customers.editColumns')} />
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button variant='outline' size='sm'>
-              <Icons.adjustments />
-              {t('pages.customers.filters')}
+    <div className='flex flex-wrap items-center justify-between gap-3 p-1'>
+      <div className='flex flex-wrap items-center gap-2'>
+        <Button disabled variant='outline' size='sm'>
+          <Icons.fileTypePdf />
+          {t('pages.customers.buildReport')}
+        </Button>
+        <DataTableViewOptions table={table} label={t('pages.customers.editColumns')} />
+      </div>
+      <div className='flex flex-wrap items-center gap-2'>
+        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <PopoverTrigger
+            render={
+              <Button variant='outline' size='sm'>
+                <Icons.adjustments />
+                {t('pages.customers.filters')}
+              </Button>
+            }
+          />
+          <PopoverContent align='end' className='w-64 space-y-3'>
+            <p className='text-sm font-medium'>{t('pages.customers.filterBy')}</p>
+            <label className='grid gap-1 text-xs'>
+              {t('pages.customers.name')}
+              <Input
+                value={nameDraft}
+                placeholder={t('pages.customers.searchByName')}
+                onChange={(e) => setNameDraft(e.target.value)}
+              />
+            </label>
+            <label className='grid gap-1 text-xs'>
+              {t('pages.customers.emailAddress')}
+              <Input
+                value={emailDraft}
+                placeholder={t('pages.customers.searchByEmail')}
+                onChange={(e) => setEmailDraft(e.target.value)}
+              />
+            </label>
+            <div className='flex items-center justify-between gap-2 border-t pt-3'>
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => {
+                  setNameDraft('');
+                  setEmailDraft('');
+                  onClearFilters();
+                }}
+              >
+                {t('pages.customers.clear')}
+              </Button>
+              <Button size='sm' onClick={() => onApplyFilters(nameDraft, emailDraft)}>
+                {t('pages.customers.applyFilters')}
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button variant='outline' size='sm'>
+                <Icons.calendar />
+                {t('pages.customers.selectDateRange')}
+              </Button>
+            }
+          />
+          <PopoverContent align='end' className='w-72 space-y-3'>
+            <p className='text-sm font-medium'>{t('pages.customers.createdAt')}</p>
+            <div className='grid grid-cols-2 gap-2'>
+              <Input
+                type='date'
+                value={params.createdAtFrom?.slice(0, 10) ?? ''}
+                onChange={(e) =>
+                  setParams({
+                    createdAtFrom: e.target.value ? `${e.target.value}T00:00:00Z` : null
+                  })
+                }
+              />
+              <Input
+                type='date'
+                value={params.createdAtTo?.slice(0, 10) ?? ''}
+                onChange={(e) =>
+                  setParams({ createdAtTo: e.target.value ? `${e.target.value}T23:59:59Z` : null })
+                }
+              />
+            </div>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setParams({ createdAtFrom: null, createdAtTo: null })}
+            >
+              {t('pages.customers.reset')}
             </Button>
-          }
-        />
-        <PopoverContent align='end' className='w-64 space-y-3'>
-          <p className='text-sm font-medium'>{t('pages.customers.filterBy')}</p>
-          <label className='grid gap-1 text-xs'>
-            {t('pages.customers.name')}
-            <Input
-              value={params.name ?? ''}
-              placeholder={t('pages.customers.searchByName')}
-              onChange={(e) => setParams({ name: e.target.value || null })}
-            />
-          </label>
-          <label className='grid gap-1 text-xs'>
-            {t('pages.customers.emailAddress')}
-            <Input
-              value={params.email ?? ''}
-              placeholder={t('pages.customers.searchByEmail')}
-              onChange={(e) => setParams({ email: e.target.value || null })}
-            />
-          </label>
-          <Button
-            size='sm'
-            variant='outline'
-            onClick={() => setParams({ name: null, email: null })}
-          >
-            {t('pages.customers.clear')}
-          </Button>
-        </PopoverContent>
-      </Popover>
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button variant='outline' size='sm'>
-              <Icons.calendar />
-              {t('pages.customers.selectDateRange')}
-            </Button>
-          }
-        />
-        <PopoverContent align='end' className='w-72 space-y-3'>
-          <p className='text-sm font-medium'>{t('pages.customers.createdAt')}</p>
-          <div className='grid grid-cols-2 gap-2'>
-            <Input
-              type='date'
-              value={params.createdAtFrom?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                setParams({ createdAtFrom: e.target.value ? `${e.target.value}T00:00:00Z` : null })
-              }
-            />
-            <Input
-              type='date'
-              value={params.createdAtTo?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                setParams({ createdAtTo: e.target.value ? `${e.target.value}T23:59:59Z` : null })
-              }
-            />
-          </div>
-          <Button
-            size='sm'
-            variant='outline'
-            onClick={() => setParams({ createdAtFrom: null, createdAtTo: null })}
-          >
-            {t('pages.customers.reset')}
-          </Button>
-        </PopoverContent>
-      </Popover>
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
   );
 }
 
 export function CustomersTable() {
   const { locale, t } = useI18n();
-  const [params] = useQueryStates({
+  const [params, setParams] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),
     name: parseAsString,
@@ -175,6 +212,7 @@ export function CustomersTable() {
   });
   const [pageCursors, setPageCursors] = useState<Record<string, string>>({});
   const [totals, setTotals] = useState<Record<string, number>>({});
+  const [filterLoading, setFilterLoading] = useState(false);
   const filterSignature = JSON.stringify({
     perPage: params.perPage,
     name: params.name,
@@ -193,7 +231,12 @@ export function CustomersTable() {
       ? { before: pageCursors[`${filterSignature}:${params.page}`] }
       : {})
   };
-  const { data } = useSuspenseQuery(customersQueryOptions(filters));
+  const { data = { items: [], total: 0, next_cursor: null }, isFetching } = useQuery(
+    customersQueryOptions(filters)
+  );
+  useEffect(() => {
+    if (filterLoading && !isFetching) setFilterLoading(false);
+  }, [filterLoading, isFetching]);
   const total = data.total >= 0 ? data.total : (totals[filterSignature] ?? 0);
   useEffect(() => {
     if (!data.next_cursor) return;
@@ -210,15 +253,7 @@ export function CustomersTable() {
         : { ...current, [filterSignature]: data.total }
     );
   }, [data.total, filterSignature]);
-  const visibleItems = data.items.filter((customer) => {
-    const nameMatches =
-      !params.name ||
-      (customer.name ?? '').toLocaleLowerCase().includes(params.name.toLocaleLowerCase());
-    const emailMatches =
-      !params.email ||
-      (customer.email ?? '').toLocaleLowerCase().includes(params.email.toLocaleLowerCase());
-    return nameMatches && emailMatches;
-  });
+  const visibleItems = data.items;
   const columns = getColumns(t, locale);
   const { table } = useDataTable({
     data: visibleItems,
@@ -226,6 +261,7 @@ export function CustomersTable() {
     pageCount: Math.max(1, Math.ceil(total / normalizePageSize(params.perPage))),
     shallow: true
   });
+  if (isFetching || filterLoading) return <CustomersTableSkeleton />;
   return (
     <DataTable
       table={table}
@@ -238,7 +274,20 @@ export function CustomersTable() {
         selected: (count) => t('pages.customers.selected', { count })
       }}
     >
-      <CustomerToolbar table={table} />
+      <CustomerToolbar
+        table={table}
+        onApplyFilters={(name, email) => {
+          setFilterLoading(true);
+          void setParams(
+            { name: name.trim() || null, email: email.trim() || null },
+            { shallow: true }
+          );
+        }}
+        onClearFilters={() => {
+          setFilterLoading(true);
+          void setParams({ name: null, email: null }, { shallow: true });
+        }}
+      />
     </DataTable>
   );
 }

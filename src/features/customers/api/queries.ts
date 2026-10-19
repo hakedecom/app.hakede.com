@@ -8,4 +8,7 @@ export const customerKeys = {
 };
 
 export const customersQueryOptions = (filters: CustomerFilters) =>
-  queryOptions({ queryKey: customerKeys.list(filters), queryFn: () => getCustomers(filters) });
+  queryOptions({
+    queryKey: customerKeys.list(filters),
+    queryFn: () => getCustomers(filters)
+  });

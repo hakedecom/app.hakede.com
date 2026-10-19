@@ -21,3 +21,5 @@ export interface CustomersResponse {
   total: number;
   next_cursor: string | null;
 }
+
+export type CustomerResponse = Customer;

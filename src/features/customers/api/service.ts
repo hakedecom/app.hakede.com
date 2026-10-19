@@ -11,7 +11,12 @@ export async function getCustomers(filters: CustomerFilters): Promise<CustomersR
   if (filters.createdAtFrom) params.set('created_at_gte', filters.createdAtFrom);
   if (filters.createdAtTo) params.set('created_at_lte', filters.createdAtTo);
   if (filters.before) params.set('before', filters.before);
-  const response = await fetch(`/api/customers?${params.toString()}`);
+  const path = `/api/customers?${params.toString()}`;
+  const baseUrl =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000');
+  const response = await fetch(new URL(path, baseUrl), { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load customers (HTTP ${response.status})`);
   return (await response.json()) as CustomersResponse;
 }
