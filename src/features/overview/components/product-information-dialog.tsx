@@ -4,8 +4,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
   clearProductInformationDraft,
-  saveProductInformationDraft,
-  submitProductInformation
+  saveProductInformationDraft
 } from '@/features/verification/product-information/actions';
 import {
   acquisitionValues,
@@ -16,7 +15,10 @@ import {
   productStageValues,
   riskFlagValues
 } from '@/features/verification/product-information/constants';
-import { type ProductInformationDraft } from '@/features/verification/product-information/schema';
+import {
+  productInformationSubmissionSchema,
+  type ProductInformationDraft
+} from '@/features/verification/product-information/schema';
 import { SubmissionStatusCard } from '@/features/verification/components/submission-status-card';
 import {
   canSubmitVerification,
@@ -24,6 +26,7 @@ import {
 } from '@/features/verification/case-status';
 import { useI18n } from '@/i18n/provider';
 import { Icons } from '@/components/icons';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -44,6 +47,10 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  VerificationWizardSidebar,
+  type VerificationWizardStep
+} from '@/features/verification/components/verification-wizard-sidebar';
 
 const emptyDraft: ProductInformationDraft = {
   websiteUrls: [''],
@@ -84,6 +91,20 @@ export function ProductInformationDialog({
   initialPolicyAccepted = false,
   caseStatus,
   reviewNote,
+  openOnMount = false,
+  wizardMode = false,
+  wizardStep = 'productInformation',
+  wizardStatuses = {},
+  wizardSteps = [
+    'productInformation',
+    'identityVerification',
+    'businessVerification',
+    'bankVerification'
+  ],
+  onWizardStepChange,
+  onWizardClose,
+  wizardClosing = false,
+  onDraftStateChange,
   onSubmitted
 }: {
   initialDraft?: ProductInformationDraft | null;
@@ -91,7 +112,20 @@ export function ProductInformationDialog({
   initialPolicyAccepted?: boolean;
   caseStatus?: VerificationCaseStatus | null;
   reviewNote?: string | null;
-  onSubmitted?: () => void;
+  openOnMount?: boolean;
+  wizardMode?: boolean;
+  wizardStep?: VerificationWizardStep;
+  wizardStatuses?: Partial<Record<VerificationWizardStep, string | null>>;
+  wizardSteps?: VerificationWizardStep[];
+  onWizardStepChange?: (step: VerificationWizardStep) => void;
+  onWizardClose?: () => void;
+  wizardClosing?: boolean;
+  onDraftStateChange?: (
+    draft: ProductInformationDraft | null,
+    savedAt: string | null,
+    policyAccepted: boolean
+  ) => void;
+  onSubmitted?: (draft: ProductInformationDraft) => void;
 }) {
   const { locale, t } = useI18n();
   const isReviewMode =
@@ -159,13 +193,14 @@ export function ProductInformationDialog({
     if (isReviewMode) return;
 
     startSaving(async () => {
-      const result = await saveProductInformationDraft(draft);
+      const result = await saveProductInformationDraft(draft, policyAccepted);
       if (!result.success) {
         toast.error(t(`verification.productForm.toast.${result.error}`));
         return;
       }
       setDraft(normalizeDraft(result.draft));
       setDraftSavedAt(result.savedAt);
+      onDraftStateChange?.(normalizeDraft(result.draft), result.savedAt, policyAccepted);
       toast.success(t('verification.productForm.toast.draftSaved'));
     });
   };
@@ -185,6 +220,7 @@ export function ProductInformationDialog({
       setDraftSavedAt(null);
       setPolicyAccepted(false);
       setErrors({});
+      onDraftStateChange?.(null, null, false);
       toast.success(t('verification.productForm.toast.draftCleared'));
     });
   };
@@ -192,35 +228,32 @@ export function ProductInformationDialog({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isReviewMode) return;
-    const nextErrors: Partial<Record<FormErrorKey, string>> = {};
-    const required = t('verification.productForm.validation.required');
-    const urlError = t('verification.productForm.validation.url');
-
-    if (!hasValidUrls(draft.websiteUrls))
-      nextErrors.websiteUrls = hasAnyValue(draft.websiteUrls) ? urlError : required;
-    if (!draft.productDescription.trim()) nextErrors.productDescription = required;
-    if (!draft.productCategory) nextErrors.productCategory = required;
-    if (!draft.fulfilmentMethods.length) nextErrors.fulfilmentMethods = required;
-    if (!draft.fulfilmentDetails.trim()) nextErrors.fulfilmentDetails = required;
-    if (!draft.deliveryModel) nextErrors.deliveryModel = required;
-    if (!draft.riskFlags.length) nextErrors.riskFlags = required;
-    if (!draft.integrationMethods.length) nextErrors.integrationMethods = required;
-    if (!draft.acquisitionChannels.length) nextErrors.acquisitionChannels = required;
-    if (draft.acquisitionChannels.includes('other') && !draft.acquisitionDetails.trim())
-      nextErrors.acquisitionDetails = required;
-    if (!hasValidUrls(draft.socialUrls))
-      nextErrors.socialUrls = hasAnyValue(draft.socialUrls) ? urlError : required;
-    if (!draft.productStage) nextErrors.productStage = required;
-    if (!draft.currentPaymentProvider.trim()) nextErrors.currentPaymentProvider = required;
-    if (!policyAccepted)
-      nextErrors.policy = t('verification.productForm.validation.policyRequired');
-
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length) return;
-
+    const validation = productInformationSubmissionSchema.safeParse({
+      ...draft,
+      policyAccepted
+    });
+    if (!validation.success) {
+      const nextErrors: Partial<Record<FormErrorKey, string>> = {};
+      for (const issue of validation.error.issues) {
+        const key = issue.path[0] as FormErrorKey | undefined;
+        if (issue.path[0] === 'policyAccepted') {
+          nextErrors.policy = t('verification.productForm.validation.policyRequired');
+        } else if (key && key !== 'policy' && !nextErrors[key]) {
+          nextErrors[key] = t('verification.productForm.validation.required');
+        }
+      }
+      if (!policyAccepted)
+        nextErrors.policy = t('verification.productForm.validation.policyRequired');
+      setErrors(nextErrors);
+      const firstError = document.querySelector('[aria-invalid="true"]');
+      firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!Object.keys(nextErrors).length) {
+        toast.error(t('verification.productForm.validation.required'));
+      }
+      return;
+    }
     startSubmitting(async () => {
-      const result = await submitProductInformation(draft, policyAccepted);
+      const result = await saveProductInformationDraft(draft, policyAccepted);
 
       if (!result.success) {
         toast.error(t(`verification.productForm.toast.${result.error}`));
@@ -228,27 +261,48 @@ export function ProductInformationDialog({
       }
 
       setOpen(false);
-      setDraftSavedAt(null);
-      onSubmitted?.();
-      toast.success(t('verification.productForm.toast.submitted'));
+      setDraft(normalizeDraft(result.draft));
+      setDraftSavedAt(result.savedAt);
+      onDraftStateChange?.(normalizeDraft(result.draft), result.savedAt, policyAccepted);
+      onSubmitted?.(normalizeDraft(result.draft));
+      toast.success(t('verification.productForm.toast.draftSaved'));
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type='button'
-        variant={isReviewMode ? 'outline' : 'default'}
-        className='h-8 rounded-lg px-3.5 text-sm'
-        disabled={!isReviewMode && !canSubmitVerification(caseStatus)}
-        onClick={() => setOpen(true)}
-      >
-        {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
-      </Button>
+    <Dialog
+      open={wizardMode ? openOnMount : open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && wizardMode && onWizardClose) {
+          onWizardClose();
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
+      {!wizardMode ? (
+        <Button
+          type='button'
+          variant={isReviewMode ? 'outline' : 'default'}
+          className='h-8 rounded-lg px-3.5 text-sm'
+          disabled={!isReviewMode && !canSubmitVerification(caseStatus)}
+          onClick={() => setOpen(true)}
+        >
+          {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
+        </Button>
+      ) : null}
       <DialogContent
         showCloseButton={false}
-        className='!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'
+        className={`!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''}`}
       >
+        {wizardMode ? (
+          <VerificationWizardSidebar
+            currentStep={wizardStep}
+            steps={wizardSteps}
+            statuses={wizardStatuses}
+            onStepChange={onWizardStepChange}
+          />
+        ) : null}
         <header className='flex h-15 shrink-0 items-center gap-3 border-b px-5 sm:px-6'>
           <DialogClose
             render={<Button type='button' variant='secondary' size='icon' className='rounded-lg' />}
@@ -277,24 +331,24 @@ export function ProductInformationDialog({
               <div className='mb-4'>
                 <SubmissionStatusCard status={caseStatus} reviewNote={reviewNote} />
               </div>
-              {draftSavedAt && !caseStatus ? (
+              {draftSavedAt && (!caseStatus || caseStatus === 'draft') ? (
                 <div className='mb-4 flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-2 text-sm text-muted-foreground'>
                   <span className='flex items-center gap-2'>
                     <Icons.clock className='size-4' />
                     {t('verification.productForm.draft.restored')} ·{' '}
                     {formatRelativeTime(draftSavedAt, locale)}
                   </span>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
+                  <ActionButton
+                    size='md'
+                    tone='white'
                     disabled={isClearing}
                     onClick={handleClearDraft}
+                    className='h-7 px-2.5 text-xs'
                   >
                     {isClearing
                       ? t('verification.productForm.draft.clearing')
                       : t('verification.productForm.draft.clear')}
-                  </Button>
+                  </ActionButton>
                 </div>
               ) : null}
               <div className='rounded-xl border bg-card p-5 sm:p-6'>
@@ -528,10 +582,6 @@ function normalizeDraft(draft: ProductInformationDraft): ProductInformationDraft
     websiteUrls: draft.websiteUrls.length ? draft.websiteUrls : [''],
     socialUrls: draft.socialUrls.length ? draft.socialUrls : ['']
   };
-}
-
-function hasAnyValue(urls: string[]) {
-  return urls.some((url) => url.trim());
 }
 
 function formatRelativeTime(value: string, locale: string) {

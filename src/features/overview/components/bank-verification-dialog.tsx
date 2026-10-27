@@ -49,6 +49,10 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import {
+  VerificationWizardSidebar,
+  type VerificationWizardStep
+} from '@/features/verification/components/verification-wizard-sidebar';
 
 type FormValues = BankVerificationDraft;
 type FieldName = keyof FormValues;
@@ -81,12 +85,35 @@ export function BankVerificationDialog({
   canStartSubmission = true,
   initialDraft,
   reviewNote,
+  openOnMount = false,
+  wizardMode = false,
+  wizardStep = 'bankVerification',
+  wizardStatuses = {},
+  wizardSteps = [
+    'productInformation',
+    'identityVerification',
+    'businessVerification',
+    'bankVerification'
+  ],
+  onWizardStepChange,
+  onWizardClose,
+  wizardClosing = false,
+  canSubmitForReview = true,
   onSubmitted
 }: {
   caseStatus?: VerificationCaseStatus | null;
   canStartSubmission?: boolean;
   initialDraft?: BankVerificationDraft | null;
   reviewNote?: string | null;
+  openOnMount?: boolean;
+  wizardMode?: boolean;
+  wizardStep?: VerificationWizardStep;
+  wizardStatuses?: Partial<Record<VerificationWizardStep, string | null>>;
+  wizardSteps?: VerificationWizardStep[];
+  onWizardStepChange?: (step: VerificationWizardStep) => void;
+  onWizardClose?: () => void;
+  wizardClosing?: boolean;
+  canSubmitForReview?: boolean;
   onSubmitted?: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -163,10 +190,45 @@ export function BankVerificationDialog({
     startSubmitting(async () => {
       const result = await submitBankVerification(values);
       if (!result.success) {
-        const validationDetails =
-          result.error === 'invalid' && result.fields?.length
-            ? ` (${result.fields.join(', ')})`
-            : '';
+        const fieldLabels: Partial<Record<FieldName, string>> = {
+          phoneCountryCode: t('verification.bankForm.validation.fieldLabels.phoneCountryCode'),
+          phoneE164: t('verification.bankForm.validation.fieldLabels.phoneE164'),
+          registeredAddressCountry: t(
+            'verification.bankForm.validation.fieldLabels.registeredAddressCountry'
+          ),
+          registeredAddressLine1: t(
+            'verification.bankForm.validation.fieldLabels.registeredAddressLine1'
+          ),
+          registeredAddressCity: t(
+            'verification.bankForm.validation.fieldLabels.registeredAddressCity'
+          ),
+          registeredAddressState: t(
+            'verification.bankForm.validation.fieldLabels.registeredAddressState'
+          ),
+          registeredAddressPostalCode: t(
+            'verification.bankForm.validation.fieldLabels.registeredAddressPostalCode'
+          ),
+          bankAccountCountry: t('verification.bankForm.validation.fieldLabels.bankAccountCountry'),
+          payoutCurrency: t('verification.bankForm.validation.fieldLabels.payoutCurrency'),
+          transferMethod: t('verification.bankForm.validation.fieldLabels.transferMethod'),
+          accountHolderName: t('verification.bankForm.validation.fieldLabels.accountHolderName'),
+          iban: t('verification.bankForm.validation.fieldLabels.iban'),
+          swiftBic: t('verification.bankForm.validation.fieldLabels.swiftBic'),
+          bankAddressCountry: t('verification.bankForm.validation.fieldLabels.bankAddressCountry'),
+          bankAddressLine1: t('verification.bankForm.validation.fieldLabels.bankAddressLine1'),
+          bankCity: t('verification.bankForm.validation.fieldLabels.bankCity'),
+          bankState: t('verification.bankForm.validation.fieldLabels.bankState'),
+          bankPostalCode: t('verification.bankForm.validation.fieldLabels.bankPostalCode')
+        };
+        const invalidFieldLabels =
+          result.error === 'invalid'
+            ? (result.fields ?? [])
+                .map((field) => fieldLabels[field as FieldName])
+                .filter((label): label is string => Boolean(label))
+            : [];
+        const validationDetails = invalidFieldLabels.length
+          ? ` ${t('verification.bankForm.validation.fieldsToCheck')}: ${invalidFieldLabels.join(', ')}.`
+          : '';
         toast.error(
           result.error === 'prerequisite'
             ? t('verification.bankForm.toast.prerequisite')
@@ -183,8 +245,17 @@ export function BankVerificationDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {!isReviewMode && (
+    <Dialog
+      open={wizardMode ? openOnMount : open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && wizardMode && onWizardClose) {
+          onWizardClose();
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
+      {!wizardMode && !isReviewMode && (
         <Button
           type='button'
           variant='default'
@@ -197,8 +268,16 @@ export function BankVerificationDialog({
       )}
       <DialogContent
         showCloseButton={false}
-        className='!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'
+        className={`!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''}`}
       >
+        {wizardMode ? (
+          <VerificationWizardSidebar
+            currentStep={wizardStep}
+            steps={wizardSteps}
+            statuses={wizardStatuses}
+            onStepChange={onWizardStepChange}
+          />
+        ) : null}
         <header className='flex h-15 shrink-0 items-center gap-3 border-b px-5 sm:px-6'>
           <DialogClose
             render={<Button type='button' variant='secondary' size='icon' className='rounded-lg' />}
@@ -222,7 +301,7 @@ export function BankVerificationDialog({
                 {t('verification.bankForm.description')}
               </p>
               <SubmissionStatusCard status={caseStatus} reviewNote={reviewNote} />
-              <div className='flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800'>
+              <div className='flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'>
                 <Icons.lock className='size-3.5' />
                 {t('verification.bankForm.securityNotice')}
               </div>
@@ -423,13 +502,21 @@ export function BankVerificationDialog({
           </div>
           {!isReviewMode ? (
             <footer className='flex shrink-0 items-center justify-end gap-3 border-t bg-background px-5 py-4 sm:px-8'>
+              {!canSubmitForReview ? (
+                <span className='mr-auto text-xs text-muted-foreground'>
+                  {locale === 'tr'
+                    ? 'Göndermeden önce önceki doğrulama adımlarını tamamlayın.'
+                    : 'Complete the previous verification steps before submitting.'}
+                </span>
+              ) : null}
               <LoadingButton
                 type='submit'
                 className='h-9 px-4'
                 loading={isSubmitting}
+                disabled={!canSubmitForReview}
                 loadingLabel={t('verification.bankForm.actions.submitting')}
               >
-                {t('verification.bankForm.actions.submitAndContinue')}
+                {locale === 'tr' ? 'İncelemeye gönder' : 'Submit for review'}
               </LoadingButton>
             </footer>
           ) : null}

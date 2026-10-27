@@ -370,6 +370,27 @@ export const en = {
     en: 'English',
     tr: 'Turkish'
   },
+  help: {
+    payouts: {
+      balance: {
+        title: 'Payout Balance',
+        description:
+          'The amount that will be sent in your next scheduled payout, covering your current payout cycle.'
+      },
+      available: {
+        title: 'Available',
+        description: 'Cleared funds eligible for your next payout.'
+      },
+      incoming: {
+        title: 'Incoming',
+        description: 'Funds that are expected but have not settled yet.'
+      },
+      banks: {
+        title: 'Linked Bank Accounts',
+        description: 'Bank accounts connected as destinations for your payouts.'
+      }
+    }
+  },
   nav: {
     groups: {
       overview: 'Overview',
@@ -385,6 +406,8 @@ export const en = {
       salesCustomers: 'Customers',
       milestones: 'Milestones',
       dashboard: 'Dashboard',
+      payouts: 'Payouts',
+      balances: 'Balances',
       workspaces: 'Workspaces',
       verification: 'Verification',
       teams: 'Teams',
@@ -484,6 +507,10 @@ export const en = {
         account: {
           title: 'Account',
           description: 'Personal details, password, 2FA authentication and email'
+        },
+        'admin-menu': {
+          title: 'Admin',
+          description: 'Manage internal navigation settings'
         },
         business: {
           title: 'Business',
@@ -2558,8 +2585,10 @@ export const en = {
       }
     },
     steps: {
-      title: 'Complete your verification',
-      description: 'Finish these steps before you start receiving payments on Hakede.',
+      title: "Let's get you verified",
+      description: 'Complete these steps so we can start accepting payments on your account.',
+      reviewTitle: 'Your verification is under review',
+      reviewDescription: 'Review may take up to 72 hours. We’ll notify you when it’s complete.',
       completedTitle: 'Live payments are active',
       completedDescription: 'You can now receive and pay out. Verification is complete.'
     },
@@ -2619,6 +2648,7 @@ export const en = {
     },
     actions: {
       edit: 'Edit',
+      start: 'Start verification',
       continue: 'Continue',
       saving: 'Saving...',
       review: 'Review',
@@ -2716,7 +2746,7 @@ export const en = {
         addWebsite: 'Add website',
         addSocial: 'Add social media link',
         saveDraft: 'Save as draft',
-        submitAndContinue: 'Submit and continue'
+        submitAndContinue: 'Save and continue'
       },
       draft: {
         restored: 'Draft restored',
@@ -2763,7 +2793,7 @@ export const en = {
         preview: 'Preview',
         remove: 'Remove',
         submitting: 'Submitting...',
-        submitAndContinue: 'Submit and continue'
+        submitAndContinue: 'Save and continue'
       },
       validation: {
         required: 'This field is required.',
@@ -2828,13 +2858,34 @@ export const en = {
       actions: {
         back: 'Go back',
         submitting: 'Submitting...',
-        submitAndContinue: 'Submit and continue'
+        submitAndContinue: 'Save and continue'
       },
       validation: {
         required: 'This field is required.',
         phone: 'Enter a valid phone number.',
         iban: 'Enter a valid IBAN.',
-        swiftBic: 'Enter a valid SWIFT / BIC code.'
+        swiftBic: 'Enter a valid SWIFT / BIC code.',
+        fieldsToCheck: 'Fields to check',
+        fieldLabels: {
+          phoneCountryCode: 'Phone country code',
+          phoneE164: 'Phone number',
+          registeredAddressCountry: 'Business address country',
+          registeredAddressLine1: 'Registered business address',
+          registeredAddressCity: 'Registered business city',
+          registeredAddressState: 'Registered business state or province',
+          registeredAddressPostalCode: 'Registered business postal code',
+          bankAccountCountry: 'Bank account country',
+          payoutCurrency: 'Payout currency',
+          transferMethod: 'Transfer method',
+          accountHolderName: 'Account holder name',
+          iban: 'IBAN',
+          swiftBic: 'SWIFT / BIC code',
+          bankAddressCountry: 'Bank address country',
+          bankAddressLine1: 'Bank address',
+          bankCity: 'Bank city',
+          bankState: 'Bank state or province',
+          bankPostalCode: 'Bank postal code'
+        }
       },
       toast: {
         submitted: 'Your bank details were submitted for review.',
@@ -2898,7 +2949,7 @@ export const en = {
         remove: 'Remove',
         addDirector: 'Add Director/UBO',
         submitting: 'Submitting...',
-        submitAndContinue: 'Submit and continue'
+        submitAndContinue: 'Save and continue'
       },
       errors: {
         invalidFile: 'Documents must be PDF, JPG, PNG, DOC or DOCX files and no larger than 5 MB.',

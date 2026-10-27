@@ -45,7 +45,8 @@ function mapVerificationError(status: number): 'unauthorized' | 'invalid' | 'loc
 }
 
 export async function saveProductInformationDraft(
-  input: ProductInformationDraft
+  input: ProductInformationDraft,
+  policyAccepted = false
 ): Promise<SaveProductInformationDraftResult> {
   if (!(await trustedAdmin())) return { success: false, error: 'unauthorized' };
   const parsed = productInformationDraftSchema.safeParse(input);
@@ -53,7 +54,7 @@ export async function saveProductInformationDraft(
   try {
     const response = await internalApiRequest('/verification/product-information/draft', {
       method: 'POST',
-      body: JSON.stringify(parsed.data)
+      body: JSON.stringify({ ...parsed.data, policyAccepted })
     });
     if (!response.ok) return { success: false, error: mapVerificationError(response.status) };
     const result = (await response.json()) as { saved_at?: string };

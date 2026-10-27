@@ -19,6 +19,10 @@ import {
   DialogTitle
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  VerificationWizardSidebar,
+  type VerificationWizardStep
+} from '@/features/verification/components/verification-wizard-sidebar';
 
 const MAX_RESIDENCE_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
@@ -43,14 +47,35 @@ export function IdentityVerificationDialog({
   caseStatus,
   reviewNote,
   canStartSubmission = true,
+  openOnMount = false,
+  wizardMode = false,
+  wizardStep = 'identityVerification',
+  wizardStatuses = {},
+  wizardSteps = [
+    'productInformation',
+    'identityVerification',
+    'businessVerification',
+    'bankVerification'
+  ],
+  onWizardStepChange,
+  onWizardClose,
+  wizardClosing = false,
   onSubmitted
 }: {
   caseStatus?: VerificationCaseStatus | null;
   reviewNote?: string | null;
   canStartSubmission?: boolean;
+  openOnMount?: boolean;
+  wizardMode?: boolean;
+  wizardStep?: VerificationWizardStep;
+  wizardStatuses?: Partial<Record<VerificationWizardStep, string | null>>;
+  wizardSteps?: VerificationWizardStep[];
+  onWizardStepChange?: (step: VerificationWizardStep) => void;
+  onWizardClose?: () => void;
+  wizardClosing?: boolean;
   onSubmitted?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [document, setDocument] = useState<File | null>(null);
@@ -154,7 +179,7 @@ export function IdentityVerificationDialog({
       formData.set('document', document!);
 
       try {
-        const response = await fetch('/api/verification/identity/submit', {
+        const response = await fetch('/api/verification/identity/draft', {
           method: 'POST',
           body: formData
         });
@@ -165,7 +190,11 @@ export function IdentityVerificationDialog({
         setDocument(null);
         setIsPreviewOpen(false);
         onSubmitted?.();
-        toast.success(t('verification.identityForm.toast.submitted'));
+        toast.success(
+          locale === 'tr'
+            ? 'Kimlik doğrulama taslağı kaydedildi.'
+            : 'Identity verification draft saved.'
+        );
       } catch {
         toast.error(t('verification.identityForm.toast.failed'));
       }
@@ -173,8 +202,17 @@ export function IdentityVerificationDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {!isReviewMode && (
+    <Dialog
+      open={wizardMode ? openOnMount : open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && wizardMode && onWizardClose) {
+          onWizardClose();
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
+      {!wizardMode && !isReviewMode && (
         <Button
           type='button'
           variant='default'
@@ -187,8 +225,16 @@ export function IdentityVerificationDialog({
       )}
       <DialogContent
         showCloseButton={false}
-        className='!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'
+        className={`!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''}`}
       >
+        {wizardMode ? (
+          <VerificationWizardSidebar
+            currentStep={wizardStep}
+            steps={wizardSteps}
+            statuses={wizardStatuses}
+            onStepChange={onWizardStepChange}
+          />
+        ) : null}
         <header className='flex h-15 shrink-0 items-center gap-3 border-b px-5 sm:px-6'>
           <DialogClose
             render={<Button type='button' variant='secondary' size='icon' className='rounded-lg' />}
@@ -329,6 +375,14 @@ export function IdentityVerificationDialog({
                           />
                         </label>
                       )}
+                      <div className='mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300'>
+                        <Icons.warning className='mt-0.5 size-4 shrink-0' />
+                        <span>
+                          {locale === 'tr'
+                            ? 'Belgenin, başvuru tarihinden en fazla 3 gün önce e-Devlet üzerinden alınmış olmasına dikkat edin.'
+                            : 'Make sure the document was issued through e-Devlet no more than 3 days before the application date.'}
+                        </span>
+                      </div>
                     </Field>
                   </div>
                 </div>
@@ -363,7 +417,6 @@ export function IdentityVerificationDialog({
               <iframe
                 title={t('verification.identityForm.preview.title')}
                 src={previewUrl}
-                sandbox=''
                 referrerPolicy='no-referrer'
                 className='h-[min(70vh,56rem)] w-full rounded-lg border bg-background shadow-sm'
               />

@@ -802,8 +802,39 @@ input[type='number']::-webkit-outer-spin-button {
   animation: dashboard-enter 240ms ease-out both;
 }
 
+@keyframes verification-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes verification-slide-down {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.animate-verification-slide-up {
+  animation: verification-slide-up 240ms ease-out both;
+}
+
+.animate-verification-slide-down {
+  animation: verification-slide-down 240ms ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-enter {
+    animation: none;
+  }
+
+  .animate-verification-slide-up,
+  .animate-verification-slide-down {
     animation: none;
   }
 }

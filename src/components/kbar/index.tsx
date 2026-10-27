@@ -12,17 +12,19 @@ import RenderResults from './render-result';
 
 export default function KBar({
   children,
-  messages
+  messages,
+  showElementsNav = true
 }: {
   children: React.ReactNode;
   messages: Messages;
+  showElementsNav?: boolean;
 }) {
   const router = useRouter();
   const t = useMemo(
     () => (key: string, values?: TranslationValues) => translate(messages, key, values),
     [messages]
   );
-  const filteredGroups = useFilteredNavGroups(getNavGroups(t));
+  const filteredGroups = useFilteredNavGroups(getNavGroups(t, true, showElementsNav));
 
   const actions = useMemo(() => {
     const navigateTo = (url: string) => {

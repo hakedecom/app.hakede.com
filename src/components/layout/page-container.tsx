@@ -2,6 +2,7 @@ import React from 'react';
 import { Heading } from '../ui/heading';
 import type { InfobarContent } from '@/components/ui/infobar';
 import { cn } from '@/lib/utils';
+import { LoadingBrandMark } from '@/components/ui/loading-brand-mark';
 
 function PageSkeleton() {
   return (
@@ -31,7 +32,8 @@ export default function PageContainer({
   pageDescription,
   infoContent,
   pageHeaderAction,
-  contentClassName
+  contentClassName,
+  headingTitleClassName
 }: {
   children: React.ReactNode;
   isLoading?: boolean;
@@ -42,6 +44,7 @@ export default function PageContainer({
   infoContent?: InfobarContent;
   pageHeaderAction?: React.ReactNode;
   contentClassName?: string;
+  headingTitleClassName?: string;
 }) {
   if (!access) {
     return (
@@ -55,7 +58,14 @@ export default function PageContainer({
     );
   }
 
-  const content = isLoading ? <PageSkeleton /> : children;
+  const content = isLoading ? (
+    <>
+      <PageSkeleton />
+      <LoadingBrandMark />
+    </>
+  ) : (
+    children
+  );
 
   const hasHeader = pageTitle || pageHeaderAction;
 
@@ -67,6 +77,7 @@ export default function PageContainer({
             title={pageTitle ?? ''}
             description={pageDescription ?? ''}
             infoContent={infoContent}
+            titleClassName={headingTitleClassName}
           />
           {pageHeaderAction && <div className='shrink-0'>{pageHeaderAction}</div>}
         </div>

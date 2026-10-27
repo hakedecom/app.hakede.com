@@ -59,10 +59,7 @@ export default async function VerificationPage() {
     : null;
 
   return (
-    <PageContainer
-      pageTitle={t('pages.verification.title')}
-      pageDescription={t('pages.verification.description')}
-    >
+    <PageContainer contentClassName='mx-auto w-full max-w-[1410px]'>
       <AccountVerificationFlow
         initialBusinessType={
           details.business?.businessType === 'individual' ||

@@ -375,6 +375,23 @@ export const tr = {
     en: 'İngilizce',
     tr: 'Türkçe'
   },
+  help: {
+    payouts: {
+      balance: {
+        title: 'Hakediş bakiyesi',
+        description: 'Mevcut hakediş döneminizde bir sonraki planlı hakedişle gönderilecek tutar.'
+      },
+      available: {
+        title: 'Kullanılabilir',
+        description: 'Bir sonraki hakediş için uygun, kesinleşmiş tutarlar.'
+      },
+      incoming: { title: 'Bekleyen', description: 'Henüz kesinleşmemiş ancak beklenen tutarlar.' },
+      banks: {
+        title: 'Bağlı banka hesapları',
+        description: 'Hakedişlerinizin gönderileceği bağlı banka hesapları.'
+      }
+    }
+  },
   nav: {
     groups: {
       overview: 'Genel Bakış',
@@ -390,6 +407,8 @@ export const tr = {
       salesCustomers: 'Müşteriler',
       milestones: 'Kilometre Taşları',
       dashboard: 'Ana Sayfa',
+      payouts: 'Hakediş',
+      balances: 'Bakiyeler',
       workspaces: 'Çalışma Alanları',
       verification: 'Doğrulama',
       teams: 'Ekipler',
@@ -486,6 +505,10 @@ export const tr = {
         payments: 'Ödemeler ve Ticaret'
       },
       items: {
+        'admin-menu': {
+          title: 'Admin',
+          description: 'Dahili gezinme ayarlarÄ±nÄ± yÃ¶netin'
+        },
         account: {
           title: 'Hesap',
           description: 'Kişisel bilgiler, parola, iki aşamalı doğrulama ve e-posta'
@@ -2616,6 +2639,9 @@ export const tr = {
     steps: {
       title: 'Doğrulamanızı tamamlayalım',
       description: 'Hakede üzerinden ödeme almaya başlamadan önce bu adımları tamamlayın.',
+      reviewTitle: 'Doğrulamanız inceleniyor',
+      reviewDescription:
+        'İnceleme 72 saate kadar sürebilir. Sonuçlandığında sizi bilgilendireceğiz.',
       completedTitle: 'Canlı ödemeler aktif',
       completedDescription: 'Artık ödeme alabilirsiniz. Doğrulamanız tamamlandı.'
     },
@@ -2675,6 +2701,7 @@ export const tr = {
     },
     actions: {
       edit: 'Düzenle',
+      start: 'Doğrulamayı başlat',
       continue: 'Devam et',
       saving: 'Kaydediliyor...',
       review: 'İncele',
@@ -2773,7 +2800,7 @@ export const tr = {
         addWebsite: 'Web sitesi ekle',
         addSocial: 'Sosyal medya bağlantısı ekle',
         saveDraft: 'Taslak olarak kaydet',
-        submitAndContinue: 'Gönder ve devam et'
+        submitAndContinue: 'Kaydet ve devam et'
       },
       draft: {
         restored: 'Taslak geri yüklendi',
@@ -2820,7 +2847,7 @@ export const tr = {
         preview: 'Önizle',
         remove: 'Sil',
         submitting: 'Gönderiliyor...',
-        submitAndContinue: 'Gönder ve devam et'
+        submitAndContinue: 'Kaydet ve devam et'
       },
       validation: {
         required: 'Bu alan zorunludur.',
@@ -2885,13 +2912,34 @@ export const tr = {
       actions: {
         back: 'Geri dön',
         submitting: 'Gönderiliyor...',
-        submitAndContinue: 'Gönder ve devam et'
+        submitAndContinue: 'Kaydet ve devam et'
       },
       validation: {
         required: 'Bu alan zorunludur.',
         phone: 'Geçerli bir telefon numarası girin.',
         iban: 'Geçerli bir IBAN girin.',
-        swiftBic: 'Geçerli bir SWIFT / BIC kodu girin.'
+        swiftBic: 'Geçerli bir SWIFT / BIC kodu girin.',
+        fieldsToCheck: 'Kontrol edilmesi gereken alanlar',
+        fieldLabels: {
+          phoneCountryCode: 'Telefon ülke kodu',
+          phoneE164: 'Telefon numarası',
+          registeredAddressCountry: 'İşletme adresi ülkesi',
+          registeredAddressLine1: 'İşletme kayıtlı adresi',
+          registeredAddressCity: 'İşletme kayıtlı adres şehri',
+          registeredAddressState: 'İşletme kayıtlı adres ili',
+          registeredAddressPostalCode: 'İşletmenin kayıtlı adresindeki posta kodu',
+          bankAccountCountry: 'Banka hesabı ülkesi',
+          payoutCurrency: 'Para birimi',
+          transferMethod: 'Transfer yöntemi',
+          accountHolderName: 'Hesap sahibi adı',
+          iban: 'IBAN',
+          swiftBic: 'SWIFT / BIC kodu',
+          bankAddressCountry: 'Banka adresi ülkesi',
+          bankAddressLine1: 'Banka adresi',
+          bankCity: 'Banka şehri',
+          bankState: 'Banka ili',
+          bankPostalCode: 'Banka posta kodu'
+        }
       },
       toast: {
         submitted: 'Banka bilgileriniz incelemeye gönderildi.',
@@ -2954,7 +3002,7 @@ export const tr = {
         remove: 'Kaldır',
         addDirector: 'Yönetici/UBO ekle',
         submitting: 'Gönderiliyor...',
-        submitAndContinue: 'Gönder ve devam et'
+        submitAndContinue: 'Kaydet ve devam et'
       },
       errors: {
         invalidFile: 'Belgeler PDF, JPG, PNG, DOC veya DOCX formatında ve en fazla 5 MB olabilir.',

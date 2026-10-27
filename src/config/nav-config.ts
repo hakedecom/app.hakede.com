@@ -2,8 +2,12 @@ import type { NavGroup } from '@/types';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-export function getNavGroups(t: Translate, showVerificationLink = true): NavGroup[] {
-  return [
+export function getNavGroups(
+  t: Translate,
+  showVerificationLink = true,
+  showElementsNav = true
+): NavGroup[] {
+  const groups: NavGroup[] = [
     {
       label: t('nav.groups.overview'),
       items: [
@@ -119,6 +123,7 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           url: '#',
           icon: 'forms',
           isActive: true,
+          access: { emailDomain: 'hakede.com' },
           items: [
             {
               title: t('nav.items.basicForm'),
@@ -148,6 +153,7 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           url: '/dashboard/elements/icons',
           icon: 'palette',
           isActive: false,
+          access: { emailDomain: 'hakede.com' },
           items: []
         }
       ]
@@ -160,6 +166,7 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           url: '#',
           icon: 'pro',
           isActive: false,
+          access: { emailDomain: 'hakede.com' },
           items: [
             {
               title: t('nav.items.exclusive'),
@@ -174,6 +181,7 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           url: '#',
           icon: 'account',
           isActive: true,
+          access: { emailDomain: 'hakede.com' },
           items: [
             {
               title: t('nav.items.notifications'),
@@ -197,8 +205,31 @@ export function getNavGroups(t: Translate, showVerificationLink = true): NavGrou
           ]
         }
       ]
+    },
+    {
+      label: '',
+      items: [
+        {
+          title: t('nav.items.payouts'),
+          url: '#',
+          icon: 'billing',
+          isActive: false,
+          items: [
+            { title: t('nav.items.payouts'), url: '/business/payouts', icon: 'billing' },
+            { title: t('nav.items.balances'), url: '/business/balances', icon: 'billing' }
+          ]
+        }
+      ]
     }
   ];
+
+  return showElementsNav
+    ? groups
+    : groups.filter(
+        (group) =>
+          group.label !== t('nav.groups.elements') &&
+          !group.items.every((item) => item.access?.emailDomain === 'hakede.com')
+      );
 }
 
 export const navGroups: NavGroup[] = getNavGroups((key) => key);

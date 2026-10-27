@@ -94,6 +94,16 @@ export interface BusinessCheckoutSettingsState {
   allowSubscriptionPause: boolean;
   billUsageAtPause: boolean;
   subscriptionGracePeriod: boolean;
+  payoutFrequency: 'weekly' | 'bi-monthly' | 'monthly';
+  minimumPayoutCents: number;
+  weeklyPayoutsEnabled: boolean;
+  payoutAccounts: Array<{
+    id: string;
+    name: string;
+    lastFour: string;
+    status: string;
+    currency: string;
+  }>;
   paymentMethods: Record<string, boolean>;
   communicationRecipients: Array<{ email: string; events: Record<string, boolean> }>;
   recoverySettings: RecoverySettings | null;
@@ -144,6 +154,10 @@ const defaultSettings: Omit<
   allowSubscriptionPause: false,
   billUsageAtPause: true,
   subscriptionGracePeriod: false,
+  payoutFrequency: 'bi-monthly',
+  minimumPayoutCents: 10000,
+  weeklyPayoutsEnabled: false,
+  payoutAccounts: [],
   timezone: 'Europe/Istanbul'
 };
 
@@ -177,6 +191,8 @@ export async function getBusinessCheckoutSettings(
   const settings = (await response.json()) as BusinessCheckoutSettingsState;
   return {
     ...settings,
+    payoutAccounts: settings.payoutAccounts ?? [],
+    weeklyPayoutsEnabled: settings.weeklyPayoutsEnabled ?? false,
     // The API stores only PPP overrides. The UI needs the complete effective
     // map so unchanged countries never produce an undefined percentage.
     pppPrices: { ...DEFAULT_PPP_PRICES, ...settings.pppPrices }
@@ -285,6 +301,33 @@ export async function updateBusinessSubscriptionToggle(input: { key: string; ena
 
   const result = await patchBusinessSettings(parsed.data);
   if (!result.ok) return result;
+  refreshSettings();
+  return { ok: true as const };
+}
+
+export async function updateBusinessPayoutSettings(input: {
+  frequency?: string;
+  minimumPayoutCents?: number;
+}) {
+  const parsed = z
+    .object({
+      frequency: z.enum(['weekly', 'bi-monthly', 'monthly']).optional(),
+      minimumPayoutCents: z.number().int().min(5000).max(100000000).optional()
+    })
+    .refine((value) => value.frequency !== undefined || value.minimumPayoutCents !== undefined)
+    .safeParse(input);
+  if (!parsed.success) return { ok: false as const, code: 'INVALID_VALUE' as const };
+
+  if (parsed.data.frequency) {
+    const result = await patchBusinessSettings({ payoutFrequency: parsed.data.frequency });
+    if (!result.ok) return result;
+  }
+  if (parsed.data.minimumPayoutCents !== undefined) {
+    const result = await patchBusinessSettings({
+      minimumPayoutCents: parsed.data.minimumPayoutCents
+    });
+    if (!result.ok) return result;
+  }
   refreshSettings();
   return { ok: true as const };
 }

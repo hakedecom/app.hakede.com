@@ -85,11 +85,13 @@ export async function DashboardHeader({ clerkUserId }: { clerkUserId: string }) 
 export async function DashboardSidebar({
   clerkUserId,
   currentOrgId,
-  showVerificationLink
+  showVerificationLink,
+  showElementsNav
 }: {
   clerkUserId: string;
   currentOrgId: string | null;
   showVerificationLink: boolean;
+  showElementsNav: boolean;
 }) {
   const organizationMemberships = await loadMemberships(clerkUserId);
 
@@ -98,6 +100,7 @@ export async function DashboardSidebar({
       organizationMemberships={organizationMemberships}
       currentOrgId={currentOrgId}
       showVerificationLink={showVerificationLink}
+      showElementsNav={showElementsNav}
     />
   );
 }

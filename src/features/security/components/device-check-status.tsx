@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { LoadingBrandMark } from '@/components/ui/loading-brand-mark';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/i18n/provider';
 
@@ -14,6 +15,7 @@ export function DeviceCheckStatus({ failed = false, onRetry }: DeviceCheckStatus
 
   return (
     <main className='bg-background flex min-h-screen items-center justify-center px-4 py-10'>
+      {!failed && <LoadingBrandMark mode='fullscreen' />}
       <section
         className='flex w-full max-w-md flex-col items-center gap-7 text-center'
         aria-busy={!failed}

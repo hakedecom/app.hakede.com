@@ -22,6 +22,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  VerificationWizardSidebar,
+  type VerificationWizardStep
+} from '@/features/verification/components/verification-wizard-sidebar';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const fileTypes = [
@@ -40,6 +44,19 @@ export function BusinessVerificationDialog({
   canStartSubmission = true,
   reviewNote,
   initialData,
+  openOnMount = false,
+  wizardMode = false,
+  wizardStep = 'businessVerification',
+  wizardStatuses = {},
+  wizardSteps = [
+    'productInformation',
+    'identityVerification',
+    'businessVerification',
+    'bankVerification'
+  ],
+  onWizardStepChange,
+  onWizardClose,
+  wizardClosing = false,
   onSubmitted
 }: {
   caseStatus?: VerificationCaseStatus | null;
@@ -51,9 +68,17 @@ export function BusinessVerificationDialog({
     taxRegistrationNumber: string;
     directors: { name: string; identityNumber: string; role: Role }[];
   } | null;
+  openOnMount?: boolean;
+  wizardMode?: boolean;
+  wizardStep?: VerificationWizardStep;
+  wizardStatuses?: Partial<Record<VerificationWizardStep, string | null>>;
+  wizardSteps?: VerificationWizardStep[];
+  onWizardStepChange?: (step: VerificationWizardStep) => void;
+  onWizardClose?: () => void;
+  wizardClosing?: boolean;
   onSubmitted?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [registeredName, setRegisteredName] = useState(initialData?.registeredName ?? '');
   const [registrationNumber, setRegistrationNumber] = useState(
@@ -120,7 +145,7 @@ export function BusinessVerificationDialog({
       directors.forEach((director, index) => {
         if (director.document) data.set(`directorDocument-${index}`, director.document);
       });
-      const response = await fetch('/api/verification/business/submit', {
+      const response = await fetch('/api/verification/business/draft', {
         method: 'POST',
         body: data
       });
@@ -130,7 +155,11 @@ export function BusinessVerificationDialog({
       }
       setOpen(false);
       onSubmitted?.();
-      toast.success(t('verification.businessForm.toast.submitted'));
+      toast.success(
+        locale === 'tr'
+          ? 'İşletme doğrulama taslağı kaydedildi.'
+          : 'Business verification draft saved.'
+      );
     });
   };
   const updateDirector = (index: number, value: Partial<Director>) =>
@@ -141,20 +170,39 @@ export function BusinessVerificationDialog({
     );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type='button'
-        variant={isReviewMode ? 'outline' : 'default'}
-        className='h-8 rounded-lg px-3.5 text-sm'
-        disabled={!canStartSubmission || (!isReviewMode && !canSubmitVerification(caseStatus))}
-        onClick={() => setOpen(true)}
-      >
-        {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
-      </Button>
+    <Dialog
+      open={wizardMode ? openOnMount : open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && wizardMode && onWizardClose) {
+          onWizardClose();
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
+      {!wizardMode ? (
+        <Button
+          type='button'
+          variant={isReviewMode ? 'outline' : 'default'}
+          className='h-8 rounded-lg px-3.5 text-sm'
+          disabled={!canStartSubmission || (!isReviewMode && !canSubmitVerification(caseStatus))}
+          onClick={() => setOpen(true)}
+        >
+          {isReviewMode ? t('verification.actions.review') : t('verification.actions.submit')}
+        </Button>
+      ) : null}
       <DialogContent
         showCloseButton={false}
-        className='!inset-0 !grid h-dvh w-screen max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none'
+        className={`!inset-0 !grid h-dvh w-screen max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''}`}
       >
+        {wizardMode ? (
+          <VerificationWizardSidebar
+            currentStep={wizardStep}
+            steps={wizardSteps}
+            statuses={wizardStatuses}
+            onStepChange={onWizardStepChange}
+          />
+        ) : null}
         <header className='flex h-15 shrink-0 items-center gap-3 border-b px-5 sm:px-6'>
           <DialogClose
             render={<Button type='button' variant='secondary' size='icon' className='rounded-lg' />}
@@ -178,7 +226,7 @@ export function BusinessVerificationDialog({
                 {t('verification.businessForm.description')}
               </p>
               <SubmissionStatusCard status={caseStatus} reviewNote={reviewNote} />
-              <div className='flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800'>
+              <div className='flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'>
                 <Icons.lock className='size-3.5' />
                 {t('verification.businessForm.securityNotice')}
               </div>

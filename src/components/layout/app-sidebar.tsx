@@ -31,7 +31,8 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarRail
+  SidebarRail,
+  useSidebar
 } from '@/components/ui/sidebar';
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
 import { Icons } from '../icons';
@@ -41,6 +42,7 @@ interface AppSidebarProps {
   organizationMemberships: OrgSwitcherMembership[];
   currentOrgId: string | null;
   showVerificationLink: boolean;
+  showElementsNav: boolean;
 }
 
 /**
@@ -58,7 +60,8 @@ function isNavItemActive(pathname: string, url: string, exact = false): boolean 
 export default function AppSidebar({
   organizationMemberships,
   currentOrgId,
-  showVerificationLink
+  showVerificationLink,
+  showElementsNav
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { user } = useUser();
@@ -66,9 +69,35 @@ export default function AppSidebar({
   const { signOut } = useClerk();
   const router = useRouter();
   const { t } = useI18n();
-  const filteredGroups = useFilteredNavGroups(getNavGroups(t, showVerificationLink));
+  const { state: sidebarState } = useSidebar();
+  const filteredGroups = useFilteredNavGroups(
+    getNavGroups(t, showVerificationLink, showElementsNav)
+  );
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
+  const [hoveredCollapsedItem, setHoveredCollapsedItem] = React.useState<string | null>(null);
+  const collapsedHoverCloseTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSigningOut, setIsSigningOut] = React.useState(false);
+  const isCollapsed = sidebarState === 'collapsed';
+
+  const openCollapsedItem = React.useCallback((title: string) => {
+    if (collapsedHoverCloseTimer.current) clearTimeout(collapsedHoverCloseTimer.current);
+    setHoveredCollapsedItem(title);
+  }, []);
+
+  const closeCollapsedItem = React.useCallback(() => {
+    if (collapsedHoverCloseTimer.current) clearTimeout(collapsedHoverCloseTimer.current);
+    collapsedHoverCloseTimer.current = setTimeout(() => {
+      setHoveredCollapsedItem(null);
+      collapsedHoverCloseTimer.current = null;
+    }, 160);
+  }, []);
+
+  React.useEffect(
+    () => () => {
+      if (collapsedHoverCloseTimer.current) clearTimeout(collapsedHoverCloseTimer.current);
+    },
+    []
+  );
 
   async function handleSignOut(): Promise<void> {
     if (isSigningOut) return;
@@ -113,42 +142,84 @@ export default function AppSidebar({
                   Boolean(item.items?.some((subItem) => isNavItemActive(pathname, subItem.url)));
 
                 return item.items && item.items.length > 0 ? (
-                  <Collapsible
-                    key={item.title}
-                    open={itemIsActive || openItems[item.title] === true}
-                    onOpenChange={(open) =>
-                      setOpenItems((current) => ({ ...current, [item.title]: open }))
-                    }
-                    render={<SidebarMenuItem />}
-                  >
-                    <CollapsibleTrigger
-                      render={
-                        <SidebarMenuButton
-                          tooltip={item.title}
-                          isActive={itemIsActive}
-                          className='group/collapsible'
-                        />
-                      }
+                  isCollapsed ? (
+                    <DropdownMenu
+                      key={item.title}
+                      open={hoveredCollapsedItem === item.title}
+                      onOpenChange={(open) => {
+                        if (!open) closeCollapsedItem();
+                      }}
                     >
-                      {item.icon && <Icon />}
-                      <span>{item.title}</span>
-                      <Icons.chevronRight className='ml-auto transition-transform duration-200 group-data-panel-open/collapsible:rotate-90' />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <SidebarMenuSub>
-                        {item.items.map((subItem) => (
-                          <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton
+                      <SidebarMenuItem
+                        onMouseEnter={() => openCollapsedItem(item.title)}
+                        onMouseLeave={closeCollapsedItem}
+                      >
+                        <DropdownMenuTrigger render={<SidebarMenuButton isActive={itemIsActive} />}>
+                          {item.icon && <Icon />}
+                          <span>{item.title}</span>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          side='right'
+                          align='start'
+                          sideOffset={8}
+                          className='w-56'
+                          onMouseEnter={() => openCollapsedItem(item.title)}
+                          onMouseLeave={closeCollapsedItem}
+                        >
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+                          </DropdownMenuGroup>
+                          <DropdownMenuSeparator />
+                          {item.items.map((subItem) => (
+                            <DropdownMenuItem
+                              key={subItem.title}
                               render={<Link href={subItem.url} aria-label={subItem.title} />}
-                              isActive={isNavItemActive(pathname, subItem.url, true)}
+                              onClick={closeCollapsedItem}
                             >
-                              <span>{subItem.title}</span>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    </CollapsibleContent>
-                  </Collapsible>
+                              {subItem.title}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </SidebarMenuItem>
+                    </DropdownMenu>
+                  ) : (
+                    <Collapsible
+                      key={item.title}
+                      open={itemIsActive || openItems[item.title] === true}
+                      onOpenChange={(open) =>
+                        setOpenItems((current) => ({ ...current, [item.title]: open }))
+                      }
+                      render={<SidebarMenuItem />}
+                    >
+                      <CollapsibleTrigger
+                        render={
+                          <SidebarMenuButton
+                            tooltip={item.title}
+                            isActive={itemIsActive}
+                            className='group/collapsible'
+                          />
+                        }
+                      >
+                        {item.icon && <Icon />}
+                        <span>{item.title}</span>
+                        <Icons.chevronRight className='ml-auto transition-transform duration-200 group-data-panel-open/collapsible:rotate-90' />
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenuSub>
+                          {item.items.map((subItem) => (
+                            <SidebarMenuSubItem key={subItem.title}>
+                              <SidebarMenuSubButton
+                                render={<Link href={subItem.url} aria-label={subItem.title} />}
+                                isActive={isNavItemActive(pathname, subItem.url, true)}
+                              >
+                                <span>{subItem.title}</span>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )
                 ) : (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton

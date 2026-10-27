@@ -12,6 +12,7 @@ import {
 import { getFlagUrl, getLocaleOption, type Locale } from '@/i18n/config';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
+import { LoadingBrandMark } from '@/components/ui/loading-brand-mark';
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -101,6 +102,7 @@ export function LanguageSwitcher({
             aria-live='polite'
             aria-label={switchingMessage}
           >
+            <LoadingBrandMark mode='fullscreen' />
             <div className='flex flex-col items-center gap-4 text-center'>
               <div className='border-border flex size-12 items-center justify-center rounded-full border'>
                 <Icons.spinner className='text-muted-foreground size-5 animate-spin' />

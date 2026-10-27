@@ -29,8 +29,8 @@ export const metadata: Metadata = {
   title: 'Hakede',
   description: 'Hakede merchant dashboard.',
   icons: {
-    icon: [{ url: '/brand/favicon-mark3.png', type: 'image/png' }],
-    apple: [{ url: '/brand/favicon-mark3.png', type: 'image/png' }]
+    icon: [{ url: '/brand/favicon-mark-white.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/brand/favicon-mark-white.svg', type: 'image/svg+xml' }]
   },
   openGraph: {
     title: 'Hakede',

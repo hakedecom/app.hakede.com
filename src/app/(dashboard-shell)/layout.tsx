@@ -60,6 +60,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const sidebarStateCookie = cookieStore.get('sidebar_state')?.value;
   const defaultOpen = sidebarStateCookie ? sidebarStateCookie === 'true' : true;
   const sessionGuardEnabled = isSessionGuardEnabled();
+  const showElementsNav = cookieStore.get('hakede_show_elements_nav')?.value !== '0';
   const deviceGrant = cookieStore.get(getDeviceGrantCookieName())?.value;
 
   // A new session must complete TOTP before it can enroll a browser device.
@@ -117,7 +118,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <KBar messages={messages}>
+    <KBar messages={messages} showElementsNav={showElementsNav}>
       {sessionGuardEnabled ? <DeviceGrantRefresher /> : null}
       <DashboardShell
         defaultOpen={defaultOpen}
@@ -127,6 +128,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         verificationTitle={t('verificationBanner.title')}
         verificationDescription={t('verificationBanner.description')}
         verificationAction={t('verificationBanner.action')}
+        showElementsNav={showElementsNav}
       >
         {children}
       </DashboardShell>
@@ -142,7 +144,8 @@ async function DashboardShell({
   skipToContent,
   verificationTitle,
   verificationDescription,
-  verificationAction
+  verificationAction,
+  showElementsNav
 }: {
   children: React.ReactNode;
   defaultOpen: boolean;
@@ -152,6 +155,7 @@ async function DashboardShell({
   verificationTitle: string;
   verificationDescription: string;
   verificationAction: string;
+  showElementsNav: boolean;
 }) {
   let showVerificationBanner, header, sidebar;
   try {
@@ -162,7 +166,8 @@ async function DashboardShell({
     sidebar = await DashboardSidebar({
       clerkUserId,
       currentOrgId,
-      showVerificationLink: showVerificationBanner
+      showVerificationLink: showVerificationBanner,
+      showElementsNav
     });
   } catch (error) {
     if (isInternalApiUnavailableError(error)) return <InternalApiOffline />;

@@ -40,7 +40,7 @@ function directoryItem(slug: string, icon: SettingsIcon): SettingsDirectoryItem 
 export const settingsDirectoryGroups: SettingsDirectoryGroup[] = [
   {
     titleKey: 'settings.directory.groups.profile',
-    items: [directoryItem('account', 'account')]
+    items: [directoryItem('account', 'account'), directoryItem('admin-menu', 'settings')]
   },
   {
     titleKey: 'settings.directory.groups.business',

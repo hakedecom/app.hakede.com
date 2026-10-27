@@ -20,6 +20,12 @@ import { useMemo } from 'react';
 import { useOrganization, useUser } from '@clerk/nextjs';
 import type { NavItem, NavGroup } from '@/types';
 
+function hasAllowedEmailDomain(email: string | undefined, domain: string): boolean {
+  const normalizedEmail = email?.trim().toLowerCase();
+  const normalizedDomain = domain.trim().toLowerCase().replace(/^@/, '');
+  return Boolean(normalizedEmail && normalizedEmail.endsWith(`@${normalizedDomain}`));
+}
+
 /**
  * Hook to filter navigation items based on RBAC (fully client-side)
  *
@@ -38,12 +44,19 @@ export function useFilteredNavItems(items: NavItem[]) {
     return {
       organization: organization ?? undefined,
       user: user ?? undefined,
+      email: user?.primaryEmailAddress?.emailAddress,
       permissions: permissions as string[],
       role: role ?? undefined,
       hasOrg: !!organization
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- using stable primitives to avoid infinite re-renders from unstable Clerk object refs
-  }, [organization?.id, user?.id, membership?.permissions, membership?.role]);
+  }, [
+    organization?.id,
+    user?.id,
+    user?.primaryEmailAddress?.emailAddress,
+    membership?.permissions,
+    membership?.role
+  ]);
 
   // Filter items synchronously (all client-side)
   const filteredItems = useMemo(() => {
@@ -56,6 +69,13 @@ export function useFilteredNavItems(items: NavItem[]) {
 
         // Check requireOrg
         if (item.access.requireOrg && !accessContext.hasOrg) {
+          return false;
+        }
+
+        if (
+          item.access.emailDomain &&
+          !hasAllowedEmailDomain(accessContext.email, item.access.emailDomain)
+        ) {
           return false;
         }
 
@@ -109,6 +129,13 @@ export function useFilteredNavItems(items: NavItem[]) {
 
             // Check requireOrg
             if (childItem.access.requireOrg && !accessContext.hasOrg) {
+              return false;
+            }
+
+            if (
+              childItem.access.emailDomain &&
+              !hasAllowedEmailDomain(accessContext.email, childItem.access.emailDomain)
+            ) {
               return false;
             }
 

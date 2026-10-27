@@ -1,4 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingBrandMark } from '@/components/ui/loading-brand-mark';
 import {
   Table,
   TableBody,
@@ -41,41 +42,44 @@ function CollectionTableSkeleton() {
 
 export default function Loading() {
   return (
-    <div className='flex flex-1 flex-col gap-5 px-4 pt-2 pb-4 md:px-6 md:pt-4'>
-      <Skeleton className='h-9 w-40' />
+    <>
+      <div className='flex flex-1 flex-col gap-5 px-4 pt-2 pb-4 md:px-6 md:pt-4'>
+        <Skeleton className='h-9 w-40' />
 
-      <div className='flex items-center justify-between gap-4'>
-        <Skeleton className='h-9 w-28' />
-        <Skeleton className='h-9 w-36' />
-      </div>
+        <div className='flex items-center justify-between gap-4'>
+          <Skeleton className='h-9 w-28' />
+          <Skeleton className='h-9 w-36' />
+        </div>
 
-      <div className='grid gap-4 md:grid-cols-3'>
-        {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className='h-[122px] rounded-xl border p-6'>
-            <Skeleton className='h-4 w-32' />
-            <Skeleton className='mt-3 h-9 w-8' />
-          </div>
-        ))}
-      </div>
+        <div className='grid gap-4 md:grid-cols-3'>
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className='h-[122px] rounded-xl border p-6'>
+              <Skeleton className='h-4 w-32' />
+              <Skeleton className='mt-3 h-9 w-8' />
+            </div>
+          ))}
+        </div>
 
-      <CollectionTableSkeleton />
+        <CollectionTableSkeleton />
 
-      <div className='flex items-center justify-between gap-4'>
-        <Skeleton className='h-4 w-24' />
-        <div className='flex items-center gap-3'>
-          <Skeleton className='h-8 w-28' />
-          <Skeleton className='h-8 w-20' />
-          <div className='flex gap-1'>
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className='size-8' />
-            ))}
+        <div className='flex items-center justify-between gap-4'>
+          <Skeleton className='h-4 w-24' />
+          <div className='flex items-center gap-3'>
+            <Skeleton className='h-8 w-28' />
+            <Skeleton className='h-8 w-20' />
+            <div className='flex gap-1'>
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className='size-8' />
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className='flex justify-end'>
-        <Skeleton className='h-9 w-52' />
+        <div className='flex justify-end'>
+          <Skeleton className='h-9 w-52' />
+        </div>
       </div>
-    </div>
+      <LoadingBrandMark />
+    </>
   );
 }
