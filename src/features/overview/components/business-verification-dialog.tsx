@@ -65,6 +65,7 @@ export function BusinessVerificationDialog({
   initialData?: {
     registeredName: string;
     registrationNumber: string;
+    registryNumber: string;
     taxRegistrationNumber: string;
     directors: { name: string; identityNumber: string; role: Role }[];
   } | null;
@@ -84,11 +85,11 @@ export function BusinessVerificationDialog({
   const [registrationNumber, setRegistrationNumber] = useState(
     initialData?.registrationNumber ?? ''
   );
+  const [registryNumber, setRegistryNumber] = useState(initialData?.registryNumber ?? '');
   const taxCountryCode = 'TR';
   const [taxRegistrationNumber, setTaxRegistrationNumber] = useState(
     initialData?.taxRegistrationNumber ?? ''
   );
-  const [incorporationDocument, setIncorporationDocument] = useState<File | null>(null);
   const [taxDocument, setTaxDocument] = useState<File | null>(null);
   const [directors, setDirectors] = useState<Director[]>(
     initialData?.directors.length
@@ -113,24 +114,36 @@ export function BusinessVerificationDialog({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setHasSubmitted(true);
+    const validRegistrationNumber = isValidMersisNumber(registrationNumber, taxRegistrationNumber);
+    const validRegistryNumber = isValidRegistryNumber(registryNumber);
+    const validTaxNumber = /^\d{10}$/.test(taxRegistrationNumber);
     const invalid =
       !registeredName.trim() ||
-      !registrationNumber.trim() ||
-      !taxRegistrationNumber.trim() ||
-      !incorporationDocument ||
+      !validRegistrationNumber ||
+      !validRegistryNumber ||
+      !validTaxNumber ||
       !taxDocument ||
       !declaration ||
       directors.some(
         (director) => !director.name.trim() || !director.identityNumber.trim() || !director.document
       );
     if (invalid) {
-      setErrors([t('verification.businessForm.errors.incomplete')]);
+      setErrors([
+        !validRegistrationNumber
+          ? t('verification.businessForm.errors.mersis')
+          : !validRegistryNumber
+            ? t('verification.businessForm.errors.registryNumber')
+            : !validTaxNumber
+              ? t('verification.businessForm.errors.taxNumber')
+              : t('verification.businessForm.errors.incomplete')
+      ]);
       return;
     }
     startSubmitting(async () => {
       const data = new FormData();
       data.set('registeredName', registeredName);
       data.set('registrationNumber', registrationNumber);
+      data.set('registryNumber', registryNumber);
       data.set('taxCountryCode', taxCountryCode);
       data.set('taxRegistrationNumber', taxRegistrationNumber);
       data.set('declaration', 'true');
@@ -140,7 +153,6 @@ export function BusinessVerificationDialog({
           directors.map(({ name, identityNumber, role }) => ({ name, identityNumber, role }))
         )
       );
-      data.set('incorporationDocument', incorporationDocument);
       data.set('taxDocument', taxDocument);
       directors.forEach((director, index) => {
         if (director.document) data.set(`directorDocument-${index}`, director.document);
@@ -230,11 +242,17 @@ export function BusinessVerificationDialog({
                 <Icons.lock className='size-3.5' />
                 {t('verification.businessForm.securityNotice')}
               </div>
-              {errors.map((error) => (
-                <p key={error} className='text-sm text-destructive'>
-                  {error}
-                </p>
-              ))}
+              {errors.map((error) =>
+                [
+                  t('verification.businessForm.errors.mersis'),
+                  t('verification.businessForm.errors.registryNumber'),
+                  t('verification.businessForm.errors.taxNumber')
+                ].includes(error) ? null : (
+                  <p key={error} className='text-sm text-destructive'>
+                    {error}
+                  </p>
+                )
+              )}
               <fieldset
                 disabled={isReviewMode}
                 className='space-y-4 disabled:opacity-100 disabled:[&_button]:cursor-not-allowed disabled:[&_input]:cursor-not-allowed disabled:[&_label]:cursor-not-allowed disabled:[&_[role=button]]:cursor-not-allowed disabled:[&_[role=checkbox]]:cursor-not-allowed disabled:[&_[role=radio]]:cursor-not-allowed'
@@ -257,21 +275,45 @@ export function BusinessVerificationDialog({
                     >
                       <Input
                         value={registrationNumber}
-                        aria-invalid={hasSubmitted && !registrationNumber.trim()}
-                        onChange={(event) => setRegistrationNumber(event.target.value)}
+                        inputMode='numeric'
+                        maxLength={16}
+                        placeholder='0123456789000005'
+                        aria-invalid={
+                          hasSubmitted &&
+                          !isValidMersisNumber(registrationNumber, taxRegistrationNumber)
+                        }
+                        onChange={(event) =>
+                          setRegistrationNumber(event.target.value.replace(/\D/g, '').slice(0, 16))
+                        }
                       />
+                      {hasSubmitted &&
+                      !isValidMersisNumber(registrationNumber, taxRegistrationNumber) ? (
+                        <p className='text-xs leading-5 text-destructive'>
+                          {t('verification.businessForm.errors.mersis')}
+                        </p>
+                      ) : null}
+                    </Field>
+                    <Field
+                      label={t('verification.businessForm.fields.registryNumber')}
+                      hint={t('verification.businessForm.hints.registryNumber')}
+                    >
+                      <Input
+                        value={registryNumber}
+                        inputMode='numeric'
+                        maxLength={14}
+                        placeholder='012345-6'
+                        aria-invalid={hasSubmitted && !isValidRegistryNumber(registryNumber)}
+                        onChange={(event) =>
+                          setRegistryNumber(event.target.value.replace(/[^\d-]/g, '').slice(0, 14))
+                        }
+                      />
+                      {hasSubmitted && !isValidRegistryNumber(registryNumber) ? (
+                        <p className='text-xs leading-5 text-destructive'>
+                          {t('verification.businessForm.errors.registryNumber')}
+                        </p>
+                      ) : null}
                     </Field>
                   </div>
-                  <Upload
-                    label={t('verification.businessForm.fields.incorporationDocument')}
-                    hint={t('verification.businessForm.hints.incorporationDocument')}
-                    file={incorporationDocument}
-                    existingDocument={isReviewMode}
-                    disabled={isReviewMode}
-                    invalid={hasSubmitted && !incorporationDocument}
-                    onChange={(file) => selectFile(file, setIncorporationDocument)}
-                    onRemove={() => setIncorporationDocument(null)}
-                  />
                 </Section>
                 <Section title={t('verification.businessForm.sections.tax')}>
                   <div className='grid gap-5 md:grid-cols-2'>
@@ -287,9 +329,21 @@ export function BusinessVerificationDialog({
                     >
                       <Input
                         value={taxRegistrationNumber}
-                        aria-invalid={hasSubmitted && !taxRegistrationNumber.trim()}
-                        onChange={(event) => setTaxRegistrationNumber(event.target.value)}
+                        inputMode='numeric'
+                        maxLength={10}
+                        placeholder='1234567890'
+                        aria-invalid={hasSubmitted && !/^\d{10}$/.test(taxRegistrationNumber)}
+                        onChange={(event) =>
+                          setTaxRegistrationNumber(
+                            event.target.value.replace(/\D/g, '').slice(0, 10)
+                          )
+                        }
                       />
+                      {hasSubmitted && !/^\d{10}$/.test(taxRegistrationNumber) ? (
+                        <p className='text-xs leading-5 text-destructive'>
+                          {t('verification.businessForm.errors.taxNumber')}
+                        </p>
+                      ) : null}
                     </Field>
                   </div>
                   <Upload
@@ -429,12 +483,16 @@ export function BusinessVerificationDialog({
             </div>
           </div>
           {!isReviewMode && (
-            <footer className='flex h-16 items-center justify-end gap-3 border-t bg-background px-5 sm:px-8'>
-              <DialogClose render={<Button type='button' variant='secondary' />}>
+            <footer className='flex shrink-0 items-center justify-end gap-3 border-t bg-background px-5 py-4 sm:px-8'>
+              <DialogClose
+                render={<Button type='button' variant='secondary' className='h-9 px-4' />}
+              >
                 {t('verification.businessForm.actions.cancel')}
               </DialogClose>
               <LoadingButton
                 type='submit'
+                variant='default'
+                className='h-9 px-4'
                 loading={isSubmitting}
                 loadingLabel={t('verification.businessForm.actions.submitting')}
               >
@@ -448,10 +506,22 @@ export function BusinessVerificationDialog({
   );
 }
 
+function isValidMersisNumber(value: string, taxNumber: string) {
+  if (!/^\d{16}$/.test(value)) return false;
+
+  // Standard company MERSIS numbers start with 0 and contain the 10-digit VKN.
+  // A non-zero 16-digit value is accepted for temporary MERSIS numbers.
+  return value[0] !== '0' || !/^\d{10}$/.test(taxNumber) || value.slice(1, 11) === taxNumber;
+}
+
+function isValidRegistryNumber(value: string) {
+  return /^\d{6,10}-\d{1,3}$/.test(value);
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className='rounded-xl border'>
+    <Collapsible open={open} onOpenChange={setOpen} className='rounded-xl border bg-card'>
       <CollapsibleTrigger className='flex w-full items-center justify-between px-4 py-4 text-left text-sm font-semibold'>
         {title}
         <Icons.chevronDown className='size-4 transition-transform data-[panel-open]:rotate-180' />

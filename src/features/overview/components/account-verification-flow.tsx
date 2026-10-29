@@ -4,12 +4,16 @@ import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { updateBusinessType } from '@/features/auth/actions/update-business-type';
 import { type BusinessType } from '@/features/auth/constants/onboarding-options';
-import { ProductInformationDialog } from '@/features/overview/components/product-information-dialog';
-import { IdentityVerificationDialog } from '@/features/overview/components/identity-verification-dialog';
-import { BankVerificationDialog } from '@/features/overview/components/bank-verification-dialog';
-import { BusinessVerificationDialog } from '@/features/overview/components/business-verification-dialog';
 import { VerificationWizardFlow } from '@/features/overview/components/verification-wizard-flow';
-import { type VerificationCaseStatus } from '@/features/verification/case-status';
+import {
+  canStartBankVerification,
+  canStartBusinessVerification,
+  canStartIdentityVerification,
+  isIdentityVerificationLocked,
+  isVerificationStepReady,
+  isVerificationStepLocked,
+  type VerificationCaseStatus
+} from '@/features/verification/case-status';
 import type { ProductInformationDraft } from '@/features/verification/product-information/schema';
 import type { BankVerificationDraft } from '@/features/verification/bank/schema';
 import { useI18n } from '@/i18n/provider';
@@ -30,6 +34,7 @@ interface AccountVerificationFlowProps {
   initialBusinessVerification: {
     registeredName: string;
     registrationNumber: string;
+    registryNumber: string;
     taxRegistrationNumber: string;
     directors: {
       name: string;
@@ -52,13 +57,6 @@ const verificationStepIcons: Record<VerificationStepKey, keyof typeof Icons> = {
   identityVerification: 'account',
   businessVerification: 'workspace',
   bankVerification: 'billing'
-};
-
-const verificationRequirementCounts: Record<VerificationStepKey, number> = {
-  productInformation: 5,
-  identityVerification: 3,
-  businessVerification: 4,
-  bankVerification: 5
 };
 
 export function AccountVerificationFlow({
@@ -113,28 +111,47 @@ export function AccountVerificationFlow({
     return requiredSteps;
   }, [savedBusinessType]);
 
-  const firstIncompleteStep = verificationSteps.findIndex(
-    (stepKey) => !isStepReady(verificationStatuses[stepKey])
-  );
-  const completedSteps =
-    firstIncompleteStep === -1 ? verificationSteps.length : firstIncompleteStep;
-  const isVerificationComplete = verificationSteps.every(
-    (stepKey) => verificationStatuses[stepKey] === 'approved'
-  );
   const isApplicationUnderReview =
     verificationSteps.some((stepKey) => verificationStatuses[stepKey] === 'pending') &&
     verificationSteps.every(
       (stepKey) =>
         verificationStatuses[stepKey] === 'pending' || verificationStatuses[stepKey] === 'approved'
     );
+  const firstIncompleteStep = verificationSteps.findIndex(
+    (stepKey) => !isStepReady(verificationStatuses[stepKey])
+  );
+  const completedSteps = isApplicationUnderReview
+    ? verificationSteps.length
+    : firstIncompleteStep === -1
+      ? verificationSteps.length
+      : firstIncompleteStep;
+  const isVerificationComplete = verificationSteps.every(
+    (stepKey) => verificationStatuses[stepKey] === 'approved'
+  );
   const progress = (completedSteps / verificationSteps.length) * 100;
   const hasStartedVerification = Boolean(
     productDraft || Object.values(verificationStatuses).some(Boolean)
   );
   const hasLockedBusinessTypeStep = verificationSteps.some(
     (stepKey) =>
-      verificationStatuses[stepKey] === 'pending' || verificationStatuses[stepKey] === 'approved'
+      Boolean(verificationStatuses[stepKey]) &&
+      verificationStatuses[stepKey] !== 'draft' &&
+      verificationStatuses[stepKey] !== 'disabled'
   );
+  const hasActionableStep = verificationSteps.some((stepKey) =>
+    canOpenVerificationStep(stepKey, verificationStatuses, savedBusinessType)
+  );
+  const hasUnstartedStep = verificationSteps.some(
+    (stepKey) =>
+      verificationStatuses[stepKey] === null || verificationStatuses[stepKey] === 'disabled'
+  );
+  const hasPendingSubmission = verificationSteps.some(
+    (stepKey) => verificationStatuses[stepKey] === 'pending'
+  );
+  const blockingStatus =
+    verificationSteps
+      .map((stepKey) => verificationStatuses[stepKey])
+      .find((status) => isVerificationStepLocked(status)) ?? null;
 
   const handleContinue = () => {
     if (!draftBusinessType) {
@@ -186,7 +203,9 @@ export function AccountVerificationFlow({
           <div className='flex items-center gap-3 text-sm text-muted-foreground'>
             <Icons.info className='h-4 w-4' />
             <span>
-              {hasLockedBusinessTypeStep ? t('verification.businessTypeLocked') : statusLabel}
+              {hasLockedBusinessTypeStep
+                ? t('verification.businessTypeLocked', { businessType: statusLabel })
+                : statusLabel}
             </span>
           </div>
           {hasLockedBusinessTypeStep ? (
@@ -314,7 +333,7 @@ export function AccountVerificationFlow({
                   <div
                     className='flex size-10 shrink-0 items-center justify-center rounded-full p-[6px]'
                     style={{
-                      background: `conic-gradient(#16a34a ${progress}%, var(--border) ${progress}% 100%)`
+                      background: `conic-gradient(${isApplicationUnderReview ? '#d97706' : '#16a34a'} ${progress}%, var(--border) ${progress}% 100%)`
                     }}
                   >
                     <div className='flex size-full items-center justify-center rounded-full bg-card text-xs font-semibold'>
@@ -338,8 +357,19 @@ export function AccountVerificationFlow({
                     </p>
                   </div>
                 </div>
-                {isApplicationUnderReview ? (
+                {hasUnstartedStep ? (
+                  <ActionButton
+                    size='lg'
+                    tone='white'
+                    className='px-4'
+                    onClick={() => setIsWizardOpen(true)}
+                  >
+                    {t('verification.actions.continue')}
+                  </ActionButton>
+                ) : isApplicationUnderReview || (!hasActionableStep && hasPendingSubmission) ? (
                   <VerificationStatusBadge status='pending' reviewNote={null} />
+                ) : !hasActionableStep ? (
+                  <VerificationStatusBadge status={blockingStatus} reviewNote={null} />
                 ) : (
                   <ActionButton
                     size='lg'
@@ -360,21 +390,18 @@ export function AccountVerificationFlow({
             {verificationSteps.map((stepKey) => {
               const iconKey = verificationStepIcons[stepKey];
               const status = verificationStatuses[stepKey];
-              const productReady = isStepReady(verificationStatuses.productInformation);
-              const identityReady =
-                productReady && isStepReady(verificationStatuses.identityVerification);
-              const businessReady =
-                identityReady && isStepReady(verificationStatuses.businessVerification);
               const meetsPrerequisite =
                 stepKey === 'identityVerification'
-                  ? productReady
+                  ? canStartIdentityVerification(verificationStatuses.productInformation)
                   : stepKey === 'businessVerification'
-                    ? identityReady
+                    ? canStartBusinessVerification(verificationStatuses.identityVerification)
                     : stepKey === 'bankVerification'
                       ? savedBusinessType === 'registered-business'
-                        ? businessReady
-                        : identityReady
+                        ? canStartBankVerification(verificationStatuses.identityVerification) &&
+                          isVerificationStepReady(verificationStatuses.businessVerification)
+                        : canStartBankVerification(verificationStatuses.identityVerification)
                       : true;
+              const isStepVisuallyLocked = !isApplicationUnderReview && !meetsPrerequisite;
               const StepIcon = Icons[iconKey];
 
               return (
@@ -382,7 +409,7 @@ export function AccountVerificationFlow({
                   key={stepKey}
                   className={cn(
                     'flex min-h-24 flex-col gap-3 border-b py-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between',
-                    !meetsPrerequisite && 'opacity-40'
+                    isStepVisuallyLocked && 'opacity-40'
                   )}
                 >
                   <div className='flex items-start gap-3'>
@@ -402,9 +429,10 @@ export function AccountVerificationFlow({
                     </div>
                   </div>
 
-                  {!isApplicationUnderReview && meetsPrerequisite ? (
+                  {!isApplicationUnderReview ? (
                     <VerificationStatusBadge
                       status={status}
+                      locked={isStepVisuallyLocked}
                       reviewNote={initialReviewNotes[stepKey]}
                     />
                   ) : null}
@@ -466,18 +494,75 @@ export function AccountVerificationFlow({
 }
 
 function isStepReady(status: VerificationCaseStatus | null) {
-  return status === 'draft' || status === 'pending' || status === 'approved';
+  return isVerificationStepReady(status);
+}
+
+function canOpenVerificationStep(
+  step: VerificationStepKey,
+  statuses: Record<VerificationStepKey, VerificationCaseStatus | null>,
+  businessType: BusinessType | null
+) {
+  if (isVerificationStepLocked(statuses[step])) return false;
+  if (step === 'identityVerification' && isIdentityVerificationLocked(statuses[step])) {
+    return false;
+  }
+
+  switch (step) {
+    case 'productInformation':
+      return true;
+    case 'identityVerification':
+      return canStartIdentityVerification(statuses.productInformation);
+    case 'businessVerification':
+      return canStartBusinessVerification(statuses.identityVerification);
+    case 'bankVerification':
+      return businessType === 'registered-business'
+        ? canStartBankVerification(statuses.identityVerification) &&
+            isVerificationStepReady(statuses.businessVerification)
+        : canStartBankVerification(statuses.identityVerification);
+  }
 }
 
 function VerificationStatusBadge({
   status,
+  locked,
   reviewNote
 }: {
   status: VerificationCaseStatus | null;
+  locked?: boolean;
   reviewNote: string | null;
 }) {
-  const { t } = useI18n();
-  if (!status || status === 'draft' || status === 'disabled') return null;
+  const { t, locale } = useI18n();
+  const fallbackLabel = !status
+    ? locale === 'tr'
+      ? 'Başlamadı'
+      : 'Not started'
+    : status === 'draft'
+      ? locale === 'tr'
+        ? 'Hazır'
+        : 'Ready'
+      : status === 'disabled' || locked
+        ? locale === 'tr'
+          ? 'Kilitli'
+          : 'Locked'
+        : null;
+  if (fallbackLabel) {
+    const fallbackStyles =
+      status === 'draft'
+        ? 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'
+        : status === 'disabled' || locked
+          ? 'border-border bg-muted text-muted-foreground'
+          : 'border-border bg-muted/50 text-muted-foreground';
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
+          fallbackStyles
+        )}
+      >
+        {fallbackLabel}
+      </span>
+    );
+  }
   const styles =
     status === 'pending'
       ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100'

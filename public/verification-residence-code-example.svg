@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" role="img">
+  <defs><filter id="blurred"><feGaussianBlur stdDeviation="9" /></filter></defs>
+  <rect width="1000" height="680" fill="#fff" />
+  <g fill="#111" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="500" y="72" font-size="24" font-weight="700">T.C.</text>
+    <text x="500" y="104" font-size="26" font-weight="700">İÇİŞLERİ BAKANLIĞI</text>
+    <text x="500" y="136" font-size="22" font-weight="700">Nüfus ve Vatandaşlık İşleri Genel Müdürlüğü</text>
+    <text x="500" y="188" font-size="26" font-weight="700">YERLEŞİM YERİ VE DİĞER ADRES BELGESİ</text>
+  </g>
+  <g transform="translate(690 28)" fill="#111">
+    <path d="M0 0h3v70h-3zM7 0h2v70h-2zM13 0h5v70h-5zM22 0h2v70h-2zM29 0h4v70h-4zM38 0h2v70h-2zM44 0h6v70h-6zM55 0h2v70h-2zM61 0h4v70h-4zM70 0h2v70h-2zM77 0h6v70h-6zM88 0h3v70h-3zM96 0h2v70h-2zM103 0h5v70h-5zM112 0h2v70h-2zM118 0h4v70h-4zM127 0h2v70h-2zM134 0h6v70h-6zM145 0h2v70h-2zM151 0h4v70h-4zM160 0h2v70h-2zM167 0h6v70h-6zM178 0h3v70h-3zM186 0h2v70h-2zM193 0h5v70h-5zM202 0h2v70h-2zM208 0h4v70h-4zM217 0h2v70h-2zM224 0h6v70h-6zM235 0h2v70h-2zM241 0h4v70h-4zM250 0h2v70h-2zM257 0h6v70h-6zM268 0h3v70h-3zM276 0h2v70h-2zM283 0h5v70h-5zM292 0h2v70h-2zM298 0h4v70h-4zM307 0h2v70h-2zM314 0h6v70h-6zM325 0h2v70h-2zM331 0h4v70h-4zM340 0h2v70h-2zM347 0h6v70h-6z" />
+    <rect x="78" y="76" width="208" height="34" fill="#fff" stroke="#d41515" stroke-width="2" />
+    <text x="182" y="100" font-family="Arial, sans-serif" font-size="17" text-anchor="middle" fill="#111">NV02-U65M-3AFV-YZQV</text>
+  </g>
+  <path d="M850 160l-58-34m58 34l-12-53m12 53l-42-7" fill="none" stroke="#d41515" stroke-width="7" />
+  <g fill="none" stroke="#111" stroke-width="2"><rect x="92" y="236" width="816" height="300" /><path d="M92 278h816M92 350h816M92 412h816M92 474h816M210 350v186M342 350v186M468 350v186" /></g>
+  <g fill="#111" font-family="Arial, sans-serif" font-size="18" font-weight="700">
+    <text x="500" y="264" text-anchor="middle">KİMLİK BİLGİLERİ</text><text x="110" y="326">Kimlik No</text><text x="110" y="346">Adı</text><text x="110" y="366">Soyadı</text><text x="116" y="386">Adres Tipi</text><text x="236" y="386">Adres Türü</text><text x="370" y="386">Adres No</text><text x="650" y="386">Adres</text><text x="120" y="448" font-weight="400">Yerleşim Yeri</text><text x="236" y="448" font-weight="400">Yurtiçi</text><text x="120" y="510" font-weight="400">Diğer Adres</text><text x="236" y="510" font-weight="400">Yurtiçi</text>
+  </g>
+  <g filter="url(#blurred)" fill="#777"><rect x="210" y="300" width="150" height="68" /><rect x="342" y="420" width="100" height="42" /><rect x="468" y="420" width="390" height="42" /><rect x="342" y="482" width="100" height="42" /><rect x="468" y="482" width="390" height="42" /></g>
+</svg>

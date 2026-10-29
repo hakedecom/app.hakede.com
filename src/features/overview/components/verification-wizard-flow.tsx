@@ -8,17 +8,19 @@ import { ProductInformationDialog } from '@/features/overview/components/product
 import { IdentityVerificationDialog } from '@/features/overview/components/identity-verification-dialog';
 import { BankVerificationDialog } from '@/features/overview/components/bank-verification-dialog';
 import { BusinessVerificationDialog } from '@/features/overview/components/business-verification-dialog';
-import { type VerificationCaseStatus } from '@/features/verification/case-status';
+import {
+  canStartIdentityVerification,
+  isIdentityVerificationLocked,
+  isVerificationStepLocked,
+  isVerificationStepReady,
+  type VerificationCaseStatus
+} from '@/features/verification/case-status';
 import type { ProductInformationDraft } from '@/features/verification/product-information/schema';
 import type { BankVerificationDraft } from '@/features/verification/bank/schema';
-import {
-  VerificationWizardSidebar,
-  type VerificationWizardStep
-} from '@/features/verification/components/verification-wizard-sidebar';
+import type { VerificationWizardStep } from '@/features/verification/components/verification-wizard-sidebar';
 import { VerificationUnsavedChangesDialog } from '@/features/verification/components/verification-unsaved-changes-dialog';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
-import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -32,6 +34,7 @@ type Props = {
   initialBusinessVerification: {
     registeredName: string;
     registrationNumber: string;
+    registryNumber: string;
     taxRegistrationNumber: string;
     directors: {
       name: string;
@@ -93,7 +96,12 @@ export function VerificationWizardFlow({
     [businessType]
   );
   const [activeStep, setActiveStep] = useState<VerificationWizardStep>(
-    () => steps.find((step) => !isStepReady(statuses[step])) ?? steps[steps.length - 1]
+    () =>
+      [...steps]
+        .reverse()
+        .find((step) => !isStepReady(statuses[step]) && canEnterStep(step, statuses)) ??
+      [...steps].reverse().find((step) => canEnterStep(step, statuses)) ??
+      steps[steps.length - 1]
   );
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null);
@@ -102,19 +110,14 @@ export function VerificationWizardFlow({
     const activeIndex = steps.indexOf(activeStep);
     if (activeIndex <= 0) return;
 
-    if (activeStep === 'identityVerification' && isIdentityLocked(statuses.identityVerification)) {
-      const nextStep =
-        steps.slice(activeIndex + 1).find((step) => !isStepReady(statuses[step])) ??
-        steps[steps.length - 1];
-      if (nextStep !== activeStep) setActiveStep(nextStep);
+    if (!canEnterStep(activeStep, statuses)) {
+      const fallbackStep =
+        steps.find((step) => !isStepReady(statuses[step]) && canEnterStep(step, statuses)) ??
+        steps.find((step) => canEnterStep(step, statuses)) ??
+        steps[0];
+      if (fallbackStep !== activeStep) setActiveStep(fallbackStep);
       return;
     }
-
-    const firstIncompletePrerequisite = steps
-      .slice(0, activeIndex)
-      .find((step) => !isStepReady(statuses[step]));
-
-    if (firstIncompletePrerequisite) setActiveStep(firstIncompletePrerequisite);
   }, [activeStep, statuses, steps]);
 
   useEffect(() => {
@@ -186,12 +189,40 @@ export function VerificationWizardFlow({
   const goNext = (savedDraft?: ProductInformationDraft) => {
     if (savedDraft) setProductDraft(savedDraft);
     setHasUnsavedChanges(false);
-    setStatuses((current) => ({
-      ...current,
-      [activeStep]: activeStep === 'bankVerification' ? 'pending' : 'draft'
-    }));
-    const next = steps[activeIndex + 1];
-    if (next) setActiveStep(next);
+    const hasPendingLaterStep = steps
+      .slice(activeIndex + 1)
+      .some((step) => statuses[step] === 'pending');
+    const nextStatuses = {
+      ...statuses,
+      [activeStep]: activeStep === 'bankVerification' || hasPendingLaterStep ? 'pending' : 'draft'
+    } as typeof statuses;
+    setStatuses(nextStatuses);
+
+    const next = steps.slice(activeIndex + 1).find((step) => canEnterStep(step, nextStatuses));
+    if (next) {
+      setActiveStep(next);
+    } else {
+      onClose?.(nextStatuses);
+    }
+  };
+
+  const handleIdentitySubmitted = () => {
+    const hasPendingLaterStep = steps
+      .slice(activeIndex + 1)
+      .some((step) => statuses[step] === 'pending');
+    const nextStatuses = {
+      ...statuses,
+      identityVerification: hasPendingLaterStep ? 'pending' : 'draft'
+    } as typeof statuses;
+    setHasUnsavedChanges(false);
+    setStatuses(nextStatuses);
+
+    const next = steps.slice(activeIndex + 1).find((step) => canEnterStep(step, nextStatuses));
+    if (next) {
+      setActiveStep(next);
+    } else {
+      onClose?.(nextStatuses);
+    }
   };
 
   const requestNavigation = (action: () => void) => {
@@ -216,8 +247,12 @@ export function VerificationWizardFlow({
     .every((step) => statuses[step] === 'draft' || statuses[step] === 'approved');
   const handleWizardStepChange = (step: VerificationWizardStep) =>
     requestNavigation(() => {
-      if (step === 'identityVerification' && isIdentityLocked(statuses.identityVerification))
+      if (
+        step === 'identityVerification' &&
+        !canStartIdentityVerification(statuses.productInformation)
+      )
         return;
+      if (!canEnterStep(step, statuses)) return;
       setActiveStep(step);
     });
   const handleWizardClose = () => requestNavigation(() => onClose?.(statuses));
@@ -259,7 +294,7 @@ export function VerificationWizardFlow({
         wizardClosing={isClosing}
         caseStatus={statuses.identityVerification}
         reviewNote={initialReviewNotes.identityVerification}
-        onSubmitted={goNext}
+        onSubmitted={handleIdentitySubmitted}
       />
       {businessType === 'registered-business' ? (
         <BusinessVerificationDialog
@@ -291,10 +326,17 @@ export function VerificationWizardFlow({
         initialDraft={initialBankVerificationDraft}
         canSubmitForReview={canSubmitForReview}
         onSubmitted={() => {
+          const nextStatuses = { ...statuses } as typeof statuses;
+          for (const step of steps) {
+            if (nextStatuses[step] === 'draft') {
+              nextStatuses[step] = 'pending';
+            }
+          }
+          nextStatuses.bankVerification = 'pending';
           setHasUnsavedChanges(false);
-          setStatuses((current) => ({ ...current, bankVerification: 'pending' }));
+          setStatuses(nextStatuses);
           onApplicationSubmitted?.();
-          onClose?.();
+          onClose?.(nextStatuses);
         }}
       />
       <VerificationUnsavedChangesDialog
@@ -325,9 +367,37 @@ function hasProductDraftContent(draft: ProductInformationDraft | null) {
 }
 
 function isStepReady(status: VerificationCaseStatus | null) {
-  return status === 'draft' || status === 'pending' || status === 'approved';
+  return isVerificationStepReady(status);
 }
 
-function isIdentityLocked(status: VerificationCaseStatus | null) {
-  return status === 'draft' || status === 'pending' || status === 'approved';
+function canEnterStep(
+  step: VerificationWizardStep,
+  statuses: Partial<Record<VerificationWizardStep, VerificationCaseStatus | null>>
+) {
+  const status = statuses[step];
+  if (step === 'businessVerification' && (!status || status === 'disabled')) {
+    return true;
+  }
+
+  if (
+    step === 'identityVerification' &&
+    isIdentityVerificationLocked(statuses.identityVerification)
+  ) {
+    return false;
+  }
+  if (isVerificationStepLocked(statuses[step])) return false;
+
+  switch (step) {
+    case 'productInformation':
+      return true;
+    case 'identityVerification':
+      return canStartIdentityVerification(statuses.productInformation);
+    case 'businessVerification':
+      return isVerificationStepReady(statuses.identityVerification);
+    case 'bankVerification':
+      return (
+        isVerificationStepReady(statuses.identityVerification) &&
+        isVerificationStepReady(statuses.businessVerification)
+      );
+  }
 }

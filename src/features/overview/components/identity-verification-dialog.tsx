@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
+import Image from 'next/image';
 import { toast } from 'sonner';
 import {
   canSubmitVerification,
@@ -24,23 +25,24 @@ import {
   type VerificationWizardStep
 } from '@/features/verification/components/verification-wizard-sidebar';
 
-const MAX_RESIDENCE_DOCUMENT_BYTES = 10 * 1024 * 1024;
-
 type FormValues = {
   firstName: string;
   lastName: string;
   nationalId: string;
   birthDate: string;
+  residenceCode: string;
 };
 
-type FieldName = keyof FormValues | 'residenceDocument';
+type FieldName = keyof FormValues;
 
 const emptyValues: FormValues = {
   firstName: '',
   lastName: '',
   nationalId: '',
-  birthDate: ''
+  birthDate: '',
+  residenceCode: ''
 };
+
 const maskedIdentityValue = '********';
 
 export function IdentityVerificationDialog({
@@ -75,83 +77,18 @@ export function IdentityVerificationDialog({
   wizardClosing?: boolean;
   onSubmitted?: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [values, setValues] = useState<FormValues>(emptyValues);
-  const [document, setDocument] = useState<File | null>(null);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [isSubmitting, startSubmitting] = useTransition();
   const isReviewMode =
     caseStatus === 'pending' || caseStatus === 'approved' || caseStatus === 'rejected';
 
-  useEffect(() => {
-    if (!document) {
-      setPreviewUrl(null);
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(document);
-    setPreviewUrl(objectUrl);
-
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [document]);
-
   const updateValue = (field: keyof FormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-  };
-
-  const handleDocumentChange = async (file: File | null) => {
-    setDocument(null);
-    setErrors((current) => ({ ...current, residenceDocument: undefined }));
-
-    if (!file) return;
-
-    if (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf')) {
-      setErrors((current) => ({
-        ...current,
-        residenceDocument: t('verification.identityForm.validation.pdfOnly')
-      }));
-      return;
-    }
-
-    if (file.size > MAX_RESIDENCE_DOCUMENT_BYTES) {
-      setErrors((current) => ({
-        ...current,
-        residenceDocument: t('verification.identityForm.validation.fileTooLarge')
-      }));
-      return;
-    }
-
-    const header = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-    const isPdf =
-      header[0] === 0x25 &&
-      header[1] === 0x50 &&
-      header[2] === 0x44 &&
-      header[3] === 0x46 &&
-      header[4] === 0x2d;
-
-    if (!isPdf) {
-      setErrors((current) => ({
-        ...current,
-        residenceDocument: t('verification.identityForm.validation.pdfOnly')
-      }));
-      return;
-    }
-
-    setDocument(file);
-  };
-
-  const handlePreviewDocument = () => {
-    if (document) setIsPreviewOpen(true);
-  };
-
-  const handleRemoveDocument = () => {
-    setDocument(null);
-    setIsPreviewOpen(false);
-    setErrors((current) => ({ ...current, residenceDocument: undefined }));
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -161,11 +98,15 @@ export function IdentityVerificationDialog({
 
     if (!values.firstName.trim()) nextErrors.firstName = required;
     if (!values.lastName.trim()) nextErrors.lastName = required;
-    if (!isValidTurkishNationalId(values.nationalId))
+    if (!isValidTurkishNationalId(values.nationalId)) {
       nextErrors.nationalId = t('verification.identityForm.validation.nationalId');
-    if (!isAdultBirthDate(values.birthDate))
+    }
+    if (!isAdultBirthDate(values.birthDate)) {
       nextErrors.birthDate = t('verification.identityForm.validation.birthDate');
-    if (!document) nextErrors.residenceDocument = required;
+    }
+    if (!isValidResidenceCode(values.residenceCode)) {
+      nextErrors.residenceCode = t('verification.identityForm.validation.residenceCode');
+    }
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -176,7 +117,7 @@ export function IdentityVerificationDialog({
       formData.set('lastName', values.lastName.trim());
       formData.set('nationalId', values.nationalId);
       formData.set('birthDate', values.birthDate);
-      formData.set('document', document!);
+      formData.set('residenceCode', values.residenceCode);
 
       try {
         const response = await fetch('/api/verification/identity/draft', {
@@ -184,17 +125,11 @@ export function IdentityVerificationDialog({
           body: formData
         });
 
-        if (!response.ok) throw new Error('SUBMISSION_FAILED');
+        if (!response.ok) throw new Error('DRAFT_SAVE_FAILED');
 
         setOpen(false);
-        setDocument(null);
-        setIsPreviewOpen(false);
         onSubmitted?.();
-        toast.success(
-          locale === 'tr'
-            ? 'Kimlik doğrulama taslağı kaydedildi.'
-            : 'Identity verification draft saved.'
-        );
+        toast.success(t('verification.identityForm.toast.submitted'));
       } catch {
         toast.error(t('verification.identityForm.toast.failed'));
       }
@@ -212,7 +147,7 @@ export function IdentityVerificationDialog({
         setOpen(nextOpen);
       }}
     >
-      {!wizardMode && !isReviewMode && (
+      {!wizardMode && !isReviewMode ? (
         <Button
           type='button'
           variant='default'
@@ -222,10 +157,10 @@ export function IdentityVerificationDialog({
         >
           {t('verification.actions.submit')}
         </Button>
-      )}
+      ) : null}
       <DialogContent
         showCloseButton={false}
-        className={`!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''}`}
+        className={`!inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 transition-[filter] duration-200 sm:!max-w-none ${wizardMode ? 'lg:pl-80' : ''} ${wizardMode && !wizardClosing ? 'animate-verification-slide-up' : ''} ${wizardClosing ? 'animate-verification-slide-down' : ''} ${isGuideOpen ? 'blur-[6px]' : ''}`}
       >
         {wizardMode ? (
           <VerificationWizardSidebar
@@ -242,20 +177,15 @@ export function IdentityVerificationDialog({
             <Icons.chevronLeft />
             <span className='sr-only'>{t('verification.identityForm.actions.back')}</span>
           </DialogClose>
-          <div>
-            <DialogTitle className='text-base font-semibold'>
-              {t('verification.identityForm.title')}
-            </DialogTitle>
-            <DialogDescription className='sr-only'>
-              {t('verification.identityForm.description')}
-            </DialogDescription>
-          </div>
+          <DialogTitle className='text-base font-semibold'>
+            {t('verification.identityForm.title')}
+          </DialogTitle>
         </header>
 
         <form className='flex min-h-0 flex-1 flex-col' onSubmit={handleSubmit} noValidate>
           <fieldset
             disabled={isReviewMode}
-            className='min-h-0 flex-1 disabled:opacity-100 disabled:[&_button]:cursor-not-allowed disabled:[&_input]:cursor-not-allowed disabled:[&_label]:cursor-not-allowed disabled:[&_[role=button]]:cursor-not-allowed disabled:[&_[role=checkbox]]:cursor-not-allowed disabled:[&_[role=radio]]:cursor-not-allowed'
+            className='min-h-0 flex-1 disabled:opacity-100 disabled:[&_button]:cursor-not-allowed disabled:[&_input]:cursor-not-allowed'
           >
             <div className='min-h-0 h-full overflow-y-auto px-5 py-5 sm:px-8 sm:py-6'>
               <div className='mx-auto max-w-3xl space-y-6'>
@@ -317,73 +247,53 @@ export function IdentityVerificationDialog({
 
                   <div className='mt-7 border-t pt-6'>
                     <Field
-                      label={t('verification.identityForm.fields.residenceDocument')}
-                      error={errors.residenceDocument}
-                    >
-                      {document ? (
-                        <div className='flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center'>
-                          <Icons.fileTypePdf className='size-7 shrink-0 text-muted-foreground' />
-                          <span className='min-w-0 flex-1'>
-                            <span className='block truncate text-sm font-medium'>
-                              {document.name}
-                            </span>
-                            <span className='mt-1 block text-sm text-muted-foreground'>
-                              {t('verification.identityForm.upload.hint')}
-                            </span>
-                          </span>
-                          <div className='flex shrink-0 gap-2'>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              onClick={handlePreviewDocument}
+                      label={
+                        <span className='inline-flex items-center gap-1.5'>
+                          {t('verification.identityForm.fields.residenceCode')}
+                          <button
+                            type='button'
+                            className='inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                            aria-label={t('verification.identityForm.help.open')}
+                            onClick={() => setIsGuideOpen(true)}
+                          >
+                            <svg
+                              xmlns='http://www.w3.org/2000/svg'
+                              width='1em'
+                              height='1em'
+                              fill='currentColor'
+                              viewBox='0 0 256 256'
+                              className='size-4'
+                              aria-hidden='true'
                             >
-                              {t('verification.identityForm.actions.preview')}
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='ghost'
-                              size='sm'
-                              onClick={handleRemoveDocument}
-                            >
-                              {t('verification.identityForm.actions.remove')}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label
-                          htmlFor='identity-residence-document'
-                          className='flex cursor-pointer items-center gap-3 rounded-lg border border-dashed p-4 transition-colors hover:bg-muted/40 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50'
-                        >
-                          <Icons.fileTypePdf className='size-7 text-muted-foreground' />
-                          <span className='min-w-0 flex-1'>
-                            <span className='block text-sm font-medium'>
-                              {t('verification.identityForm.upload.chooseFile')}
-                            </span>
-                            <span className='mt-1 block text-sm text-muted-foreground'>
-                              {t('verification.identityForm.upload.hint')}
-                            </span>
-                          </span>
-                          <Input
-                            id='identity-residence-document'
-                            className='sr-only'
-                            type='file'
-                            accept='application/pdf,.pdf'
-                            onChange={(event) =>
-                              void handleDocumentChange(event.target.files?.[0] ?? null)
-                            }
-                          />
-                        </label>
-                      )}
-                      <div className='mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300'>
-                        <Icons.warning className='mt-0.5 size-4 shrink-0' />
-                        <span>
-                          {locale === 'tr'
-                            ? 'Belgenin, başvuru tarihinden en fazla 3 gün önce e-Devlet üzerinden alınmış olmasına dikkat edin.'
-                            : 'Make sure the document was issued through e-Devlet no more than 3 days before the application date.'}
+                              <path d='M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z' />
+                            </svg>
+                          </button>
                         </span>
-                      </div>
+                      }
+                      error={errors.residenceCode}
+                    >
+                      <Input
+                        value={isReviewMode ? maskedIdentityValue : values.residenceCode}
+                        autoComplete='off'
+                        maxLength={19}
+                        placeholder='XXXX-XXXX-XXXX-XXXX'
+                        aria-invalid={Boolean(errors.residenceCode)}
+                        onChange={(event) =>
+                          updateValue('residenceCode', formatResidenceCode(event.target.value))
+                        }
+                      />
                     </Field>
+                  </div>
+                </div>
+                <div className='flex items-start gap-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-3 text-sm text-sky-800 dark:text-sky-200'>
+                  <Icons.info className='mt-0.5 size-4 shrink-0' />
+                  <div className='space-y-1'>
+                    <p className='font-medium'>
+                      {t('verification.identityForm.privacyNotice.title')}
+                    </p>
+                    <p className='text-xs leading-5 text-sky-700 dark:text-sky-300'>
+                      {t('verification.identityForm.privacyNotice.description')}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -403,28 +313,133 @@ export function IdentityVerificationDialog({
           ) : null}
         </form>
       </DialogContent>
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+
+      <Dialog modal={false} open={isGuideOpen} onOpenChange={setIsGuideOpen}>
         <DialogContent
-          className='w-[min(96vw,76rem)] gap-0 overflow-hidden p-0 sm:max-w-none'
-          showCloseButton
+          overlayClassName='bg-black/55'
+          overlayStyle={{
+            backgroundColor: 'rgba(0, 0, 0, 0.64)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)'
+          }}
+          className='max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto p-3 sm:max-h-[min(92dvh,48rem)] sm:max-w-5xl sm:p-5'
         >
-          <div className='border-b px-5 py-4 pr-12'>
-            <DialogTitle>{t('verification.identityForm.preview.title')}</DialogTitle>
-            <DialogDescription className='mt-1'>{document?.name}</DialogDescription>
-          </div>
-          {previewUrl ? (
-            <div className='bg-muted/40 p-4 sm:p-6'>
-              <iframe
-                title={t('verification.identityForm.preview.title')}
-                src={previewUrl}
-                referrerPolicy='no-referrer'
-                className='h-[min(70vh,56rem)] w-full rounded-lg border bg-background shadow-sm'
-              />
+          <DialogTitle>{t('verification.identityForm.help.title')}</DialogTitle>
+          <DialogDescription>{t('verification.identityForm.help.description')}</DialogDescription>
+          <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,32rem)] lg:items-start'>
+            <div className='flex h-full min-h-full flex-col'>
+              <ol className='relative space-y-0 pl-1 text-sm leading-6 text-muted-foreground before:absolute before:top-7 before:bottom-7 before:left-[1.05rem] before:w-px before:bg-border'>
+                <li className='relative flex gap-4 py-4'>
+                  <span
+                    aria-hidden='true'
+                    className='z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary/35 bg-popover text-xs font-semibold text-primary'
+                  >
+                    1
+                  </span>
+                  <span className='pt-0.5'>
+                    {renderGovernmentStep(t('verification.identityForm.help.step1'))}
+                  </span>
+                </li>
+                <li className='relative flex gap-4 py-4'>
+                  <span
+                    aria-hidden='true'
+                    className='z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary/35 bg-popover text-xs font-semibold text-primary'
+                  >
+                    2
+                  </span>
+                  <span className='pt-0.5'>
+                    {renderResidenceServiceStep(t('verification.identityForm.help.step2'))}
+                  </span>
+                </li>
+                <li className='relative flex gap-4 py-4'>
+                  <span
+                    aria-hidden='true'
+                    className='z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary/35 bg-popover text-xs font-semibold text-primary'
+                  >
+                    3
+                  </span>
+                  <span className='pt-0.5'>{t('verification.identityForm.help.step3')}</span>
+                </li>
+                <li className='relative flex gap-4 py-4'>
+                  <span
+                    aria-hidden='true'
+                    className='z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary/35 bg-popover text-xs font-semibold text-primary'
+                  >
+                    4
+                  </span>
+                  <span className='pt-0.5'>{t('verification.identityForm.help.step4')}</span>
+                </li>
+              </ol>
+              <div className='mt-auto rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm leading-5 text-amber-700 dark:text-amber-300'>
+                {t('verification.identityForm.help.note')}
+              </div>
             </div>
-          ) : null}
+            <figure className='overflow-hidden rounded-2xl border border-border/70 bg-white p-2 shadow-[0_14px_36px_rgba(0,0,0,0.22)]'>
+              <Image
+                src='/verification-residence-code-example.png'
+                alt={t('verification.identityForm.help.imageAlt')}
+                width={1000}
+                height={680}
+                loading='lazy'
+                className='h-auto w-full rounded-xl object-contain'
+              />
+            </figure>
+          </div>
+          <div className='rounded-xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm leading-6 text-muted-foreground'>
+            <p>
+              <span className='mb-1 block font-medium text-foreground'>
+                {t('verification.identityForm.help.whyTitle')}
+              </span>
+              {t('verification.identityForm.help.whyDescription')}{' '}
+              {t('verification.identityForm.help.whyRequirement')}
+            </p>
+          </div>
         </DialogContent>
       </Dialog>
     </Dialog>
+  );
+}
+
+function renderGovernmentStep(text: string): ReactNode {
+  const [before, after] = text.split('turkiye.gov.tr');
+
+  if (after === undefined) return text;
+
+  return (
+    <>
+      {before}
+      <a
+        href='https://turkiye.gov.tr'
+        target='_blank'
+        rel='noopener noreferrer'
+        className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'
+      >
+        turkiye.gov.tr
+      </a>
+      {after}
+    </>
+  );
+}
+
+function renderResidenceServiceStep(text: string): ReactNode {
+  const serviceName = 'Yerleşim Yeri (İkametgâh) ve Diğer Adres Belgesi Sorgulama';
+  const [before, after] = text.split(serviceName);
+
+  if (after === undefined) return text;
+
+  return (
+    <>
+      {before}
+      <a
+        href='https://www.turkiye.gov.tr/nvi-yerlesim-yeri-ve-diger-adres-belgesi-sorgulama'
+        target='_blank'
+        rel='noopener noreferrer'
+        className='font-medium text-primary underline underline-offset-4 hover:text-primary/80'
+      >
+        {serviceName}
+      </a>
+      {after}
+    </>
   );
 }
 
@@ -433,9 +448,9 @@ function Field({
   error,
   children
 }: {
-  label: string;
+  label: ReactNode;
   error?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className='space-y-2'>
@@ -449,36 +464,34 @@ function Field({
   );
 }
 
-function isValidTurkishNationalId(value: string) {
-  if (!isValidTurkishNationalIdFormat(value)) return false;
+function formatResidenceCode(value: string) {
+  const normalized = value
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 16);
+  return normalized.match(/.{1,4}/g)?.join('-') ?? '';
+}
 
+function isValidResidenceCode(value: string) {
+  return /^[A-Z0-9]{4}(?:-[A-Z0-9]{4}){3}$/.test(value);
+}
+
+function isValidTurkishNationalId(value: string) {
+  if (!/^\d{11}$/.test(value) || value[0] === '0') return false;
   const digits = [...value].map(Number);
   const oddTotal = digits[0] + digits[2] + digits[4] + digits[6] + digits[8];
   const evenTotal = digits[1] + digits[3] + digits[5] + digits[7];
-  const tenthDigit = (oddTotal * 7 - evenTotal) % 10;
-  const eleventhDigit = digits.slice(0, 10).reduce((total, digit) => total + digit, 0) % 10;
-
-  return tenthDigit === digits[9] && eleventhDigit === digits[10];
-}
-
-function isValidTurkishNationalIdFormat(value: string) {
-  return /^\d{11}$/.test(value) && value[0] !== '0';
+  return (
+    (oddTotal * 7 - evenTotal) % 10 === digits[9] &&
+    digits.slice(0, 10).reduce((total, digit) => total + digit, 0) % 10 === digits[10]
+  );
 }
 
 function isAdultBirthDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-
   const birthDate = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) return false;
-
+  if (Number.isNaN(birthDate.getTime())) return false;
   const today = new Date();
-  const age =
-    today.getFullYear() -
-    birthDate.getFullYear() -
-    Number(
-      today.getMonth() < birthDate.getMonth() ||
-        (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())
-    );
-
-  return age >= 18;
+  const eighteenthBirthday = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+  return birthDate <= eighteenthBirthday;
 }

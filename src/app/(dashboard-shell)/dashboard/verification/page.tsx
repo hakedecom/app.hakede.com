@@ -117,6 +117,7 @@ type VerificationDetails = {
   businessVerification: {
     registeredName: string;
     registrationNumber: string;
+    registryNumber: string;
     taxCountryCode: string;
     taxRegistrationNumber: string;
     directors: Array<{

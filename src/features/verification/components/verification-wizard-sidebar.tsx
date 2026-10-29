@@ -3,6 +3,13 @@
 import { cn } from '@/lib/utils';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
+import {
+  canStartIdentityVerification,
+  isIdentityVerificationLocked,
+  isVerificationStepReady,
+  isVerificationStepLocked,
+  type VerificationCaseStatus
+} from '@/features/verification/case-status';
 
 export type VerificationWizardStep =
   | 'productInformation'
@@ -37,24 +44,27 @@ export function VerificationWizardSidebar({
       </div>
       <nav className='relative space-y-1'>
         <div className='pointer-events-none absolute bottom-7 left-[19px] top-7 w-px bg-border' />
-        {steps.map((step, index) => {
+        {steps.map((step) => {
           const status = statuses[step];
           const isCurrent = step === currentStep;
           const isApproved = status === 'approved';
           const isReady = status === 'draft';
-          const isSubmitted = status === 'pending' || status === 'approved';
+          const isUnstartedBusinessStep =
+            step === 'businessVerification' && (!status || status === 'disabled');
           const isLocked =
-            status === 'disabled' ||
-            (step === 'identityVerification' && (isReady || isSubmitted)) ||
-            !steps.slice(0, index).every((previousStep) => {
-              const previousStatus = statuses[previousStep];
-              return (
-                previousStatus === 'draft' ||
-                previousStatus === 'pending' ||
-                previousStatus === 'approved'
-              );
-            });
-          const Icon = isLocked ? Icons.lock : isApproved || isReady ? Icons.check : Icons.circle;
+            !isUnstartedBusinessStep &&
+            ((step === 'identityVerification'
+              ? isIdentityVerificationLocked(status as VerificationCaseStatus | null | undefined)
+              : isVerificationStepLocked(status as VerificationCaseStatus | null | undefined)) ||
+              !canEnterStep(step, statuses));
+          const readyIdentityIsLocked = step === 'identityVerification' && isReady && isLocked;
+          const Icon = readyIdentityIsLocked
+            ? Icons.lock
+            : isApproved || isReady
+              ? Icons.check
+              : isLocked
+                ? Icons.lock
+                : Icons.circle;
 
           return (
             <button
@@ -102,17 +112,25 @@ export function VerificationWizardSidebar({
                     isReady && 'text-blue-600 dark:text-blue-300'
                   )}
                 >
-                  {isLocked
-                    ? statusText.locked
-                    : isApproved
-                      ? t('verification.caseStatuses.approved')
-                      : isReady
-                        ? statusText.ready
-                        : isCurrent
-                          ? statusText.inProgress
-                          : isLocked
-                            ? statusText.locked
-                            : statusText.notStarted}
+                  {isApproved
+                    ? t('verification.caseStatuses.approved')
+                    : status === 'pending'
+                      ? t('verification.caseStatuses.pending')
+                      : status === 'changes_requested'
+                        ? t('verification.caseStatuses.changes_requested')
+                        : status === 'rejected'
+                          ? t('verification.caseStatuses.rejected')
+                          : status === 'withdrawn'
+                            ? t('verification.caseStatuses.withdrawn')
+                            : status === 'superseded'
+                              ? t('verification.caseStatuses.superseded')
+                              : isReady
+                                ? statusText.ready
+                                : isLocked
+                                  ? statusText.locked
+                                  : isCurrent
+                                    ? statusText.inProgress
+                                    : statusText.notStarted}
                 </span>
               </span>
             </button>
@@ -127,4 +145,42 @@ export function VerificationWizardSidebar({
       </div>
     </aside>
   );
+}
+
+function canEnterStep(
+  step: VerificationWizardStep,
+  statuses: Partial<Record<VerificationWizardStep, string | null>>
+) {
+  if (
+    step === 'identityVerification'
+      ? isIdentityVerificationLocked(statuses[step] as VerificationCaseStatus | null | undefined)
+      : isVerificationStepLocked(statuses[step] as VerificationCaseStatus | null | undefined)
+  ) {
+    return false;
+  }
+
+  if (step === 'identityVerification') {
+    return canStartIdentityVerification(
+      statuses.productInformation as VerificationCaseStatus | null | undefined
+    );
+  }
+
+  if (step === 'businessVerification') {
+    return isVerificationStepReady(
+      statuses.identityVerification as VerificationCaseStatus | null | undefined
+    );
+  }
+
+  if (step === 'bankVerification') {
+    return (
+      isVerificationStepReady(
+        statuses.identityVerification as VerificationCaseStatus | null | undefined
+      ) &&
+      isVerificationStepReady(
+        statuses.businessVerification as VerificationCaseStatus | null | undefined
+      )
+    );
+  }
+
+  return true;
 }

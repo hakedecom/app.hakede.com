@@ -2531,8 +2531,7 @@ export const en = {
   verification: {
     banner:
       'Complete verification to enable live payments and payouts. Most reviews are completed within 72 hours.',
-    businessTypeLocked:
-      'You are continuing your application as a registered business. Contact support if you would like to change this.',
+    businessTypeLocked: '{{businessType}} Contact support if you would like to change this.',
     status: {
       unverified: 'Your account is currently unverified.'
     },
@@ -2737,9 +2736,9 @@ export const en = {
       },
       policy: {
         prefix:
-          'I confirm that the information provided above accurately describes my product. I understand that if the product is later found to violate the',
+          'I confirm that the product information provided above is accurate, current, and complete. I will notify Hakede if it changes, and I accept that my product must comply with the',
         link: 'Acceptance Policy',
-        suffix: ', Hakede may suspend payments or terminate platform access.'
+        suffix: '.'
       },
       actions: {
         back: 'Go back',
@@ -2774,19 +2773,35 @@ export const en = {
       title: 'Identity verification',
       description:
         'Provide your legal identity details and a residence certificate so we can verify your account.',
+      privacyNotice: {
+        title: 'Why use the barcode code?',
+        description:
+          'To protect your security, we do not ask you to share the entire document. The barcode code is sufficient for us to complete the required address verification. This approach reduces the risk of storing personal document content and unnecessary data access in our systems.'
+      },
       fields: {
         firstName: 'First name',
         lastName: 'Last name',
         nationalId: 'Turkish national identity number',
         birthDate: 'Date of birth',
-        residenceDocument: 'e-Government residence certificate'
+        residenceCode: 'e-Government residence certificate barcode code'
       },
-      upload: {
-        chooseFile: 'Choose PDF document',
-        hint: 'PDF only, up to 10 MB. The document must be an e-Government residence certificate.'
-      },
-      preview: {
-        title: 'Document preview'
+      help: {
+        open: 'How do I find this code?',
+        inputHint: 'Enter the 16-character code in XXXX-XXXX-XXXX-XXXX format.',
+        title: 'How to find your residence certificate barcode code',
+        description: 'You can find this code on your e-Government residence certificate.',
+        step1: 'Sign in to turkiye.gov.tr.',
+        step2: 'Open the “Yerleşim Yeri (İkametgâh) ve Diğer Adres Belgesi Sorgulama” service.',
+        step3: 'Download or open the document you received from e-Government.',
+        step4:
+          'Enter the 16-character code shown below the barcode in the top-right area of the document.',
+        imageAlt: 'Example residence certificate showing where to find the barcode code.',
+        note: 'The code must contain letters or numbers in four groups of four characters, separated by hyphens.',
+        whyTitle: 'Why is this document required?',
+        whyDescription:
+          'To enable payouts, we need to verify your account and check the identity and address information provided in your application. This document helps us verify your registered residence address.',
+        whyRequirement:
+          'Address verification may be required as part of payment infrastructure security and compliance checks. We do not store the PDF file; we only use its verification code.'
       },
       actions: {
         back: 'Go back',
@@ -2799,12 +2814,11 @@ export const en = {
         required: 'This field is required.',
         nationalId: 'Enter a valid 11-digit Turkish national identity number.',
         birthDate: 'Enter a valid birth date. You must be at least 18 years old.',
-        pdfOnly: 'Upload a valid PDF document only.',
-        fileTooLarge: 'The PDF must be 10 MB or smaller.'
+        residenceCode: 'Enter the code in XXXX-XXXX-XXXX-XXXX format.'
       },
       toast: {
-        submitted: 'Your identity verification document was submitted for review.',
-        failed: 'The identity verification document could not be submitted. Please try again.'
+        submitted: 'Your identity verification details were saved as a draft.',
+        failed: 'Your identity verification details could not be saved. Please try again.'
       }
     },
     bankForm: {
@@ -2906,24 +2920,23 @@ export const en = {
       },
       fields: {
         registeredName: 'Company registered name *',
-        registrationNumber: 'Company registration number (CRN) *',
-        incorporationDocument: 'Company incorporation document *',
+        registrationNumber: 'Company MERSIS number *',
+        registryNumber: 'Company registry number *',
         taxCountry: 'Country of tax registration *',
         taxNumber: 'Tax registration number *',
-        taxDocument: 'Tax registration certificate *',
+        taxDocument: 'Tax registration letter *',
         fullName: 'Full name *',
         identityNumber: 'ID number *',
         identityDocument: 'ID document *'
       },
       hints: {
         registeredName:
-          'Enter the full registered name of your business as shown on its documents.',
-        registrationNumber:
-          'Enter the registration or incorporation number issued by the registration authority.',
-        incorporationDocument:
-          'Upload your incorporation certificate or an equivalent document issued by the registration authority.',
+          'Enter your business’s full registered name exactly as shown on its official documents, including every letter and character.',
+        registrationNumber: "Enter your company's MERSIS number. Example: 0123456789000005",
+        registryNumber: 'Enter your company registry number. Example: 012345-6',
         taxNumber: 'Enter the official business tax ID issued by the tax authority.',
-        taxDocument: 'Upload the official document that confirms your tax registration.',
+        taxDocument:
+          'Upload a current tax registration letter issued by the Turkish Revenue Administration or Digital Tax Office as a PDF.',
         identityNumber: 'Enter a valid government-issued ID number for each director or UBO.',
         identityDocument: 'Upload a valid government-issued identity document.'
       },
@@ -2953,6 +2966,10 @@ export const en = {
       },
       errors: {
         invalidFile: 'Documents must be PDF, JPG, PNG, DOC or DOCX files and no larger than 5 MB.',
+        mersis:
+          'Enter a valid 16-digit MERSİS number. Company numbers must start with 0 and match the tax ID.',
+        registryNumber: 'Enter a valid registry number. Example format: 012345-6',
+        taxNumber: 'Enter a valid 10-digit tax number. Example: 1234567890',
         incomplete: 'Complete all required fields and documents.',
         failed: 'The application could not be submitted. Please try again.'
       },

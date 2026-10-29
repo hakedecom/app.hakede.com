@@ -508,7 +508,7 @@ export function ProductInformationDialog({
                 </div>
               </div>
               <div
-                className='mx-auto mt-5 max-w-5xl rounded-xl border bg-muted/50 p-4 data-[invalid=true]:border-destructive data-[invalid=true]:bg-destructive/5'
+                className='mt-5 w-full rounded-xl border bg-muted/50 p-4 data-[invalid=true]:border-destructive data-[invalid=true]:bg-destructive/5'
                 data-invalid={Boolean(errors.policy)}
               >
                 <div className='flex items-start gap-3'>

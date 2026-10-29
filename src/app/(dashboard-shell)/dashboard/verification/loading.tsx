@@ -1,5 +1,4 @@
 import { Skeleton } from '@/components/ui/skeleton';
-import { LoadingBrandMark } from '@/components/ui/loading-brand-mark';
 
 function VerificationStepSkeleton() {
   return (
@@ -51,7 +50,6 @@ export default function Loading() {
           ))}
         </div>
       </div>
-      <LoadingBrandMark />
     </>
   );
 }

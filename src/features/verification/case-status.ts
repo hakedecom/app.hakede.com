@@ -11,6 +11,28 @@ export const verificationCaseStatuses = [
 
 export type VerificationCaseStatus = (typeof verificationCaseStatuses)[number];
 
+export function isVerificationStepReady(status: VerificationCaseStatus | null | undefined) {
+  return status === 'draft' || status === 'approved';
+}
+
+export function isVerificationStepLocked(status: VerificationCaseStatus | null | undefined) {
+  return (
+    status === 'disabled' ||
+    status === 'pending' ||
+    status === 'approved' ||
+    status === 'rejected' ||
+    status === 'superseded'
+  );
+}
+
+export function isIdentityVerificationLocked(status: VerificationCaseStatus | null | undefined) {
+  return status === 'draft' || isVerificationStepLocked(status);
+}
+
+export function isVerificationApproved(status: VerificationCaseStatus | null | undefined) {
+  return status === 'approved';
+}
+
 /**
  * A merchant can submit before review, after requested changes or withdrawal,
  * and after an administrator invalidates the previous submission.
@@ -28,17 +50,21 @@ export function canSubmitVerification(status: VerificationCaseStatus | null | un
 export function canStartIdentityVerification(
   productInformationStatus: VerificationCaseStatus | null | undefined
 ) {
-  return productInformationStatus === 'approved';
+  return isVerificationStepReady(productInformationStatus);
 }
 
 export function canStartBankVerification(
-  identityStatus: VerificationCaseStatus | null | undefined
+  identityStatus: VerificationCaseStatus | null | undefined,
+  businessStatus?: VerificationCaseStatus | null
 ) {
-  return identityStatus === 'approved';
+  return (
+    isVerificationStepReady(identityStatus) &&
+    (businessStatus === undefined || isVerificationStepReady(businessStatus))
+  );
 }
 
 export function canStartBusinessVerification(
   identityStatus: VerificationCaseStatus | null | undefined
 ) {
-  return identityStatus === 'approved';
+  return isVerificationStepReady(identityStatus);
 }

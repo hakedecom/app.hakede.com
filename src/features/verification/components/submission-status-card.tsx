@@ -11,7 +11,7 @@ export function SubmissionStatusCard({
   reviewNote?: string | null;
 }) {
   const { t } = useI18n();
-  if (!status || status === 'draft') return null;
+  if (!status || status === 'draft' || status === 'disabled') return null;
   const details =
     status === 'pending'
       ? {

@@ -2584,7 +2584,7 @@ export const tr = {
     banner:
       'Canlı ödemeleri ve ödemeleri etkinleştirmek için doğrulamayı tamamlayın. İncelemelerin çoğu 72 saat içinde sonuçlanır.',
     businessTypeLocked:
-      'Başvuruya kayıtlı bir işletme olarak devam ediyorsunuz. Değiştirmek isterseniz lütfen destek ile iletişime geçin.',
+      '{{businessType}} Değiştirmek isterseniz lütfen destek ile iletişime geçin.',
     status: {
       unverified: 'Hesabınız şu anda doğrulanmamış durumda.'
     },
@@ -2790,10 +2790,9 @@ export const tr = {
       },
       policy: {
         prefix:
-          'Yukarıda sağlanan bilgilerin ürünümü doğru şekilde tanımladığını onaylıyorum. Ürünün daha sonra',
+          'Yukarıda paylaştığım ürün bilgilerinin doğru, güncel ve eksiksiz olduğunu onaylıyorum. Bilgilerimde değişiklik olması halinde Hakede’yi bilgilendireceğimi ve ürünümün',
         link: 'Kabul Politikası',
-        suffix:
-          "'nı ihlal ettiği tespit edilirse Hakede'nin ödemeleri askıya alabileceğini veya platform erişimini sonlandırabileceğini anlıyorum."
+        suffix: ' ile uyumlu olması gerektiğini kabul ediyorum.'
       },
       actions: {
         back: 'Geri dön',
@@ -2828,19 +2827,37 @@ export const tr = {
       title: 'Kimlik Doğrulama',
       description:
         'Hesabınızı doğrulayabilmemiz için yasal kimlik bilgilerinizi ve ikametgâh belgenizi paylaşın.',
+      privacyNotice: {
+        title: 'Neden barkod kodu?',
+        description:
+          'Güvenliğiniz için belgenin tamamını paylaşmanızı istemiyoruz. Barkod kodu, gerekli adres doğrulamasını gerçekleştirmemiz için yeterlidir. Bu yaklaşım, kişisel belge içeriğinizin sistemlerimizde saklanmasını ve gereksiz veri erişimi riskini azaltır.'
+      },
       fields: {
         firstName: 'İsim',
         lastName: 'Soyisim',
         nationalId: 'T.C. Kimlik Numarası',
         birthDate: 'Doğum Tarihi',
-        residenceDocument: 'e-Devlet Yerleşim Yeri / İkametgâh Belgesi'
+        residenceCode: 'e-Devlet Yerleşim Yeri / İkametgâh Belgesi barkod kodu'
       },
-      upload: {
-        chooseFile: 'PDF belgesi seçin',
-        hint: 'Yalnızca PDF, en fazla 10 MB. Belge e-Devlet yerleşim yeri / ikametgâh belgesi olmalıdır.'
-      },
-      preview: {
-        title: 'Belge önizleme'
+      help: {
+        open: 'Bu kodu nasıl bulurum?',
+        inputHint: '16 karakterli kodu XXXX-XXXX-XXXX-XXXX formatında girin.',
+        title: 'Yerleşim Yeri Belgesi barkod kodu nasıl alınır?',
+        description:
+          'Bu kodu e-Devlet üzerinden aldığınız Yerleşim Yeri ve Diğer Adres Belgesi üzerinde bulabilirsiniz.',
+        step1: 'turkiye.gov.tr adresine girip e-Devlet hesabınıza giriş yapın.',
+        step2:
+          'Arama alanından “Yerleşim Yeri (İkametgâh) ve Diğer Adres Belgesi Sorgulama” hizmetini açın.',
+        step3: 'Belgeyi oluşturup indirin veya ekranda açın.',
+        step4:
+          'Belgenin sağ üst bölümünde, barkodun altında bulunan 16 karakterli kodu buraya girin.',
+        imageAlt: 'Barkod kodunun bulunduğu yeri gösteren örnek yerleşim yeri belgesi.',
+        note: 'Kod dört karakterden oluşan dört grup halinde ve aralarında tire olacak şekilde girilmelidir.',
+        whyTitle: 'Bu belge neden gerekli?',
+        whyDescription:
+          'Ödeme alabilmeniz için hesabınızı doğrularken kimlik ve adres bilgilerinizin kontrol edilmesi gerekir. Bu belge, başvurunuzdaki yerleşim adresini doğrulamamıza yardımcı olur.',
+        whyRequirement:
+          'Ödeme altyapısındaki güvenlik ve yasal uyum kontrolleri kapsamında adres doğrulaması istenebilir. Belgenin PDF dosyasını saklamıyoruz; yalnızca doğrulama kodunu kullanıyoruz.'
       },
       actions: {
         back: 'Geri dön',
@@ -2853,12 +2870,11 @@ export const tr = {
         required: 'Bu alan zorunludur.',
         nationalId: 'Geçerli 11 haneli bir T.C. Kimlik Numarası girin.',
         birthDate: 'Geçerli bir doğum tarihi girin. En az 18 yaşında olmalısınız.',
-        pdfOnly: 'Yalnızca geçerli bir PDF belgesi yükleyin.',
-        fileTooLarge: 'PDF dosyası en fazla 10 MB olabilir.'
+        residenceCode: 'Kodu XXXX-XXXX-XXXX-XXXX formatında girin.'
       },
       toast: {
-        submitted: 'Kimlik doğrulama belgeniz incelemeye gönderildi.',
-        failed: 'Kimlik doğrulama belgesi gönderilemedi. Lütfen tekrar deneyin.'
+        submitted: 'Kimlik doğrulama bilgileriniz taslak olarak kaydedildi.',
+        failed: 'Kimlik doğrulama bilgileriniz kaydedilemedi. Lütfen tekrar deneyin.'
       }
     },
     bankForm: {
@@ -2960,23 +2976,23 @@ export const tr = {
       },
       fields: {
         registeredName: 'Şirketin kayıtlı adı *',
-        registrationNumber: 'Şirket kayıt numarası (CRN) *',
-        incorporationDocument: 'Şirket kuruluş belgesi *',
+        registrationNumber: 'Şirket MERSİS Numarası *',
+        registryNumber: 'Şirket Sicil Numarası *',
         taxCountry: 'Vergi kaydı ülkesi *',
-        taxNumber: 'Vergi kayıt numarası *',
-        taxDocument: 'Vergi kayıt sertifikası *',
+        taxNumber: 'Vergi Numarası *',
+        taxDocument: 'Mükellefiyet yazısı *',
         fullName: 'Ad soyad *',
         identityNumber: 'Kimlik numarası *',
         identityDocument: 'Kimlik belgesi *'
       },
       hints: {
-        registeredName: 'İşletmenizin belgelerde yer alan tam kayıtlı adını girin.',
-        registrationNumber:
-          'Kayıt makamı tarafından verilen şirket kayıt/kuruluş numarasını girin.',
-        incorporationDocument:
-          'Kuruluş belgenizi veya kayıt makamınca verilen eşdeğer belgeyi yükleyin.',
+        registeredName:
+          'İşletmenizin resmi belgelerde yer alan tam kayıtlı adını, harf ve karakterler dahil 1:1 aynı olacak şekilde girin.',
+        registrationNumber: 'Şirketinizin MERSİS numarasını girin. Örnek: 0123456789000005',
+        registryNumber: 'Şirketinizin sicil numarasını girin. Örnek: 012345-6',
         taxNumber: 'Vergi makamınca verilen resmi işletme vergi kimliğini girin.',
-        taxDocument: 'Vergi kaydınızı doğrulayan resmi belgeyi yükleyin.',
+        taxDocument:
+          'GİB veya Dijital Vergi Dairesi üzerinden alınmış güncel mükellefiyet yazısını PDF olarak yükleyin.',
         identityNumber: 'Her yönetici veya UBO için geçerli resmi kimlik numarasını girin.',
         identityDocument: 'Geçerli resmi kimlik belgesini yükleyin.'
       },
@@ -3006,6 +3022,10 @@ export const tr = {
       },
       errors: {
         invalidFile: 'Belgeler PDF, JPG, PNG, DOC veya DOCX formatında ve en fazla 5 MB olabilir.',
+        mersis:
+          '16 haneli geçerli bir MERSİS numarası girin. Şirket numarası 0 ile başlamalı ve VKN ile uyumlu olmalıdır.',
+        registryNumber: 'Geçerli bir sicil numarası girin. Örnek format: 012345-6',
+        taxNumber: '10 haneli geçerli bir vergi numarası girin. Örnek: 1234567890',
         incomplete: 'Lütfen zorunlu alanları ve tüm belgeleri tamamlayın.',
         failed: 'Başvuru şu anda gönderilemedi. Lütfen tekrar deneyin.'
       },
