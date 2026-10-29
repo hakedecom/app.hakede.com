@@ -820,6 +820,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 }
 
+/* The brand mark keeps the loading state alive without competing with the page. */
 .animate-verification-slide-up {
   animation: verification-slide-up 240ms ease-out both;
 }
