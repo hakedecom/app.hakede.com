@@ -259,8 +259,12 @@ export async function createDeviceChallenge({
   });
   if (!response.ok) {
     logAuthDebug('device challenge rejected', { status: response.status });
+    return { ok: false as const, status: response.status };
   }
-  return response.ok ? ((await response.json()) as { challengeId: string; nonce: string }) : null;
+  return {
+    ok: true as const,
+    challenge: (await response.json()) as { challengeId: string; nonce: string }
+  };
 }
 
 export async function verifyDeviceChallenge({

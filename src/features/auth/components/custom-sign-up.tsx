@@ -69,6 +69,8 @@ export function CustomSignUp() {
   const isBusy = hasHydrated && fetchStatus === 'fetching';
   const identifier = normalizeEmail(email);
   const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
+  const returnToQuery =
+    returnTo === '/dashboard/overview' ? '' : `?returnTo=${encodeURIComponent(returnTo)}`;
   const disabledAfterHydration = (disabled: boolean) => (hasHydrated ? disabled : undefined);
 
   function showAuthError(message: string): void {
@@ -108,7 +110,8 @@ export function CustomSignUp() {
       if (createError || signUp.isTransferable) {
         if (hasClerkErrorCode(createError, 'form_identifier_exists') || signUp.isTransferable) {
           toast.error(t('auth.customSignUp.errors.accountExists'));
-          signUp.reset();
+          const { error: resetError } = await signUp.reset();
+          if (resetError) showAuthError(t('auth.customSignUp.errors.generic'));
           return;
         }
 
@@ -152,18 +155,29 @@ export function CustomSignUp() {
     if (!signUp) return;
 
     try {
-      await signUp.sso({
+      const { error: clerkError } = await signUp.sso({
         strategy: 'oauth_google',
         redirectUrl: returnTo,
         redirectCallbackUrl: `/auth/sso-callback/sign-up?returnTo=${encodeURIComponent(returnTo)}`
       });
+      if (clerkError) showAuthError(t('auth.customSignUp.errors.generic'));
     } catch {
       showAuthError(t('auth.customSignUp.errors.generic'));
     }
   }
 
-  function startOver(): void {
-    signUp?.reset();
+  async function startOver(): Promise<void> {
+    if (!signUp) return;
+    try {
+      const { error: clerkError } = await signUp.reset();
+      if (clerkError) {
+        showAuthError(t('auth.customSignUp.errors.generic'));
+        return;
+      }
+    } catch {
+      showAuthError(t('auth.customSignUp.errors.generic'));
+      return;
+    }
     setStep('email');
     setCode('');
     setError(null);
@@ -179,20 +193,20 @@ export function CustomSignUp() {
       <div className='flex w-full max-w-sm flex-col items-center gap-8'>
         <div className='h-7'>
           <Image
-            src='/brand/hakede-lockup-navy.svg'
+            src='/brand/favicon-mark-navy.svg'
             alt='Hakede'
-            width={141}
-            height={28}
+            width={128}
+            height={128}
             priority
-            className='h-7 w-auto dark:hidden'
+            className='h-13 w-auto dark:hidden'
           />
           <Image
-            src='/brand/hakede-lockup-white.svg'
+            src='/brand/favicon-mark-white.svg'
             alt='Hakede'
-            width={141}
-            height={28}
+            width={128}
+            height={128}
             priority
-            className='hidden h-7 w-auto dark:block'
+            className='hidden h-13 w-auto dark:block'
           />
         </div>
         {step === 'email-code' ? (
@@ -227,7 +241,7 @@ export function CustomSignUp() {
             >
               {t('auth.customSignUp.verifyAndSignUp')}
             </LoadingButton>
-            <Button type='button' variant='link' onClick={startOver}>
+            <Button type='button' variant='link' onClick={() => void startOver()} disabled={isBusy}>
               {t('auth.customSignUp.tryAnotherMethod')}
             </Button>
             {error ? (
@@ -242,7 +256,10 @@ export function CustomSignUp() {
               <h1 className='text-xl font-medium text-foreground'>{t('auth.signUpTitle')}</h1>
               <p className='text-muted-foreground text-sm'>
                 {t('auth.hasAccount')}{' '}
-                <Link href='/auth/sign-in' className='text-primary hover:underline'>
+                <Link
+                  href={`/auth/sign-in${returnToQuery}`}
+                  className='text-primary hover:underline'
+                >
                   {t('common.signIn')}
                 </Link>
               </p>

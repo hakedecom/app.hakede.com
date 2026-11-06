@@ -175,6 +175,7 @@ function BaseOnboardingGateContent({
   const clerk = useClerk();
   const { locale, t } = useI18n();
   const submissionRef = useRef(false);
+  const createdOrganizationIdRef = useRef<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState<OnboardingStep>('details');
   const [formValues, setFormValues] = useState<OnboardingFormValues>(() =>
@@ -232,6 +233,7 @@ function BaseOnboardingGateContent({
   useEffect(() => {
     if (!isOpen) {
       setStep('details');
+      createdOrganizationIdRef.current = null;
       setServerError('');
       setFieldErrors({});
     }
@@ -320,21 +322,27 @@ function BaseOnboardingGateContent({
     let isNavigating = false;
 
     try {
-      const response = await completeOnboarding(result.data);
+      let organizationId = createdOrganizationIdRef.current;
+      if (!organizationId) {
+        const response = await completeOnboarding(result.data);
 
-      if (response.error) {
-        setServerError(t('onboarding.validation.submitFailed'));
-        setFieldErrors(response.fieldErrors ?? {});
-        return;
-      }
+        if (response.error) {
+          setServerError(t('onboarding.validation.submitFailed'));
+          setFieldErrors(response.fieldErrors ?? {});
+          return;
+        }
 
-      if (!response.organizationId) {
-        setServerError(t('onboarding.validation.submitFailed'));
-        return;
+        if (!response.organizationId) {
+          setServerError(t('onboarding.validation.submitFailed'));
+          return;
+        }
+
+        organizationId = response.organizationId;
+        createdOrganizationIdRef.current = organizationId;
       }
 
       try {
-        await clerk.setActive({ organization: response.organizationId });
+        await clerk.setActive({ organization: organizationId });
       } catch {
         setServerError(t('onboarding.validation.submitFailed'));
         return;
@@ -364,18 +372,14 @@ function BaseOnboardingGateContent({
       >
         <div className='border-b border-border'>
           <div className='mx-auto flex w-full max-w-4xl items-center justify-between px-6 py-5 sm:px-10 lg:px-0'>
-            <div className='flex items-center gap-3'>
-              <div className='flex size-9 items-center justify-center overflow-hidden rounded-full'>
-                <Image
-                  src='/brand/favicon-mark1.png'
-                  alt='Hakede'
-                  width={36}
-                  height={36}
-                  className='size-full object-cover'
-                />
-              </div>
-              <span className='text-sm font-semibold'>{t('meta.appName')}</span>
-            </div>
+            <Image
+              src='/brand/hakede-lockup-navy.svg'
+              alt={t('meta.appName')}
+              width={151}
+              height={30}
+              className='h-7 w-auto'
+              priority
+            />
             <div className='flex items-center gap-4'>
               <LanguageSwitcher className='h-8 min-w-[116px] bg-muted/40 text-xs shadow-none' />
               <div className='bg-muted h-1.5 w-24 overflow-hidden rounded-full'>

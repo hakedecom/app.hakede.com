@@ -59,6 +59,8 @@ export function CustomSignIn() {
   const isBusy = hasHydrated && fetchStatus === 'fetching';
   const identifier = normalizeEmail(email);
   const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
+  const returnToQuery =
+    returnTo === '/dashboard/overview' ? '' : `?returnTo=${encodeURIComponent(returnTo)}`;
   const disabledAfterHydration = (disabled: boolean) => (hasHydrated ? disabled : undefined);
 
   function showAuthError(message: string): void {
@@ -190,18 +192,29 @@ export function CustomSignIn() {
     if (!signIn) return;
 
     try {
-      await signIn.sso({
+      const { error: clerkError } = await signIn.sso({
         strategy: 'oauth_google',
         redirectUrl: returnTo,
         redirectCallbackUrl: `/auth/sso-callback?returnTo=${encodeURIComponent(returnTo)}`
       });
+      if (clerkError) showAuthError(t('auth.customSignIn.errors.generic'));
     } catch {
       showAuthError(t('auth.customSignIn.errors.generic'));
     }
   }
 
-  function startOver(): void {
-    signIn?.reset();
+  async function startOver(): Promise<void> {
+    if (!signIn) return;
+    try {
+      const { error: clerkError } = await signIn.reset();
+      if (clerkError) {
+        showAuthError(t('auth.customSignIn.errors.generic'));
+        return;
+      }
+    } catch {
+      showAuthError(t('auth.customSignIn.errors.generic'));
+      return;
+    }
     setStep('identifier');
     setPassword('');
     setCode('');
@@ -216,22 +229,22 @@ export function CustomSignIn() {
         className='fixed bottom-4 left-4 z-50 min-w-[132px] bg-background/95 backdrop-blur'
       />
       <div className='flex w-full max-w-sm flex-col items-center gap-8'>
-        <div className='h-7'>
+        <div className='h-10'>
           <Image
-            src='/brand/hakede-lockup-navy.svg'
+            src='/brand/favicon-mark-navy.svg'
             alt='Hakede'
-            width={141}
-            height={28}
+            width={128}
+            height={128}
             priority
-            className='h-7 w-auto dark:hidden'
+            className='h-13 w-auto dark:hidden'
           />
           <Image
-            src='/brand/hakede-lockup-white.svg'
+            src='/brand/favicon-mark-white.svg'
             alt='Hakede'
-            width={141}
-            height={28}
+            width={128}
+            height={128}
             priority
-            className='hidden h-7 w-auto dark:block'
+            className='hidden h-13 w-auto dark:block'
           />
         </div>
         {step === 'email-code' || step === 'client-trust' ? (
@@ -274,7 +287,7 @@ export function CustomSignIn() {
             >
               {t('auth.customSignIn.verifyAndSignIn')}
             </LoadingButton>
-            <Button type='button' variant='link' onClick={startOver}>
+            <Button type='button' variant='link' onClick={() => void startOver()} disabled={isBusy}>
               {t('auth.customSignIn.tryAnotherMethod')}
             </Button>
             {error ? (
@@ -289,7 +302,10 @@ export function CustomSignIn() {
               <h1 className='text-xl font-medium text-foreground'>{t('auth.signInTitle')}</h1>
               <p className='text-muted-foreground text-sm'>
                 {t('auth.noAccount')}{' '}
-                <Link href='/auth/sign-up' className='text-primary hover:underline'>
+                <Link
+                  href={`/auth/sign-up${returnToQuery}`}
+                  className='text-primary hover:underline'
+                >
                   {t('auth.customSignIn.signUp')}
                 </Link>
               </p>
@@ -340,7 +356,10 @@ export function CustomSignIn() {
                   <label className='space-y-1.5 text-[13px] font-normal text-muted-foreground'>
                     <span className='flex items-center justify-between'>
                       {t('auth.customSignIn.passwordLabel')}
-                      <Link href='/forgot-password' className='text-primary hover:underline'>
+                      <Link
+                        href={`/forgot-password${returnToQuery}`}
+                        className='text-primary hover:underline'
+                      >
                         {t('auth.customSignIn.forgotPassword')}
                       </Link>
                     </span>

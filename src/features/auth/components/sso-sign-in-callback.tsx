@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useClerk, useSignIn } from '@clerk/nextjs';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { Spinner } from '@/components/ui/spinner';
 import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 
@@ -21,47 +20,60 @@ function getSignInUrl(returnTo: string, failed: boolean): string {
   return query ? `/auth/sign-in?${query}` : '/auth/sign-in';
 }
 
-export function SsoSignInCallback() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+export function SsoSignInCallback({ returnTo: rawReturnTo }: { returnTo?: string }) {
   const clerk = useClerk();
   const { signIn } = useSignIn();
   const handledRef = useRef(false);
-  const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
+  const returnTo = sanitizeDashboardReturnTo(rawReturnTo);
+
+  useEffect(() => {
+    const fallbackTimer = window.setTimeout(
+      () => window.location.replace(getSignInUrl(returnTo, true)),
+      15_000
+    );
+    return () => window.clearTimeout(fallbackTimer);
+  }, [returnTo]);
 
   useEffect(() => {
     if (!clerk.loaded || !signIn || handledRef.current) {
       return;
     }
 
-    handledRef.current = true;
+    const fallbackUrl = getSignInUrl(returnTo, true);
 
     void (async () => {
-      // An unassociated social account is transferable to sign-up. This app
-      // keeps sign-in and sign-up separate, so cancel the transfer instead.
-      if (signIn.isTransferable) {
-        await signIn.reset();
-        router.replace(getSignInUrl(returnTo, true));
-        return;
-      }
-
-      if (signIn.status === 'complete') {
-        const { error } = await signIn.finalize({
-          navigate: ({ decorateUrl }) => {
-            const destination = decorateUrl(returnTo);
-            window.location.replace(destination);
-          }
-        });
-
-        if (!error) {
+      try {
+        // An unassociated social account is transferable to sign-up. This app
+        // keeps sign-in and sign-up separate, so cancel the transfer instead.
+        if (signIn.isTransferable) {
+          handledRef.current = true;
+          await signIn.reset();
+          window.location.replace(fallbackUrl);
           return;
         }
-      }
 
-      await signIn.reset();
-      router.replace(getSignInUrl(returnTo, true));
+        if (signIn.status === 'complete') {
+          handledRef.current = true;
+          const { error } = await signIn.finalize({
+            navigate: ({ decorateUrl }) => {
+              const destination = decorateUrl(returnTo);
+              window.location.replace(destination);
+            }
+          });
+
+          if (!error) {
+            return;
+          }
+
+          await signIn.reset();
+          window.location.replace(fallbackUrl);
+        }
+      } catch {
+        handledRef.current = true;
+        window.location.replace(fallbackUrl);
+      }
     })();
-  }, [clerk.loaded, returnTo, router, signIn]);
+  }, [clerk.loaded, returnTo, signIn]);
 
   return (
     <main className='bg-background flex min-h-screen items-center justify-center' aria-busy='true'>

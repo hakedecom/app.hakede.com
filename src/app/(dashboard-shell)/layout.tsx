@@ -6,6 +6,7 @@ import { InfobarProvider } from '@/components/ui/infobar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { getServerI18n } from '@/i18n/server';
 import { DeviceGrantRefresher } from '@/features/security/components/device-grant-refresher';
+import { SilentDeviceGrantRecovery } from '@/features/security/components/silent-device-grant-recovery';
 import {
   ORIGINAL_PATH_HEADER,
   sanitizeDashboardReturnTo
@@ -14,10 +15,7 @@ import { getLocalTotpGateState } from '@/features/security/local-totp';
 import {
   getDeviceGrantCookieName,
   getSessionSecurityGate,
-  isDeviceGrantEnvelopeValid,
-  isSessionGuardEnabled,
-  parseDeviceGrant,
-  revokeCurrentSession
+  isSessionGuardEnabled
 } from '@/features/security/server';
 import { auth } from '@clerk/nextjs/server';
 import {
@@ -77,7 +75,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       error instanceof Error &&
       (error.message === 'SESSION_EXPIRED' || error.message === 'Unauthorized')
     ) {
-      redirect(`/auth/sign-in?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
+      redirect(`/auth/session-revoked?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
     }
     throw error;
   }
@@ -94,19 +92,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
       headers: requestHeaders
     });
   } catch (error) {
-    if (isInternalApiUnavailableError(error)) return <InternalApiOffline />;
+    if (
+      isInternalApiUnavailableError(error) ||
+      (error instanceof Error && error.message === 'SESSION_GATE_UNAVAILABLE')
+    ) {
+      return <InternalApiOffline />;
+    }
     throw error;
   }
 
   if (!gate.allowed && gate.reason === 'device') {
-    const grantMatchesSession = Boolean(
-      deviceGrant && parseDeviceGrant(deviceGrant, authObject.sessionId)
-    );
-    if (!deviceGrant || (!grantMatchesSession && isDeviceGrantEnvelopeValid(deviceGrant))) {
-      redirect(`/security/device-check?returnTo=${encodeURIComponent(requestedDashboardPath)}`);
-    }
-    await revokeCurrentSession(authObject.sessionId);
-    redirect('/auth/session-revoked');
+    return <SilentDeviceGrantRecovery returnTo={requestedDashboardPath} />;
   }
 
   if (!gate.allowed && gate.reason === 'totp') {

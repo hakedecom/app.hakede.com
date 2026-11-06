@@ -5,15 +5,19 @@ import { useClerk } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/i18n/provider';
+import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 
 /** Clears any stale Clerk client state before rendering the sign-in flow again. */
-export function SessionRevokedPage() {
+export function SessionRevokedPage({ returnTo: rawReturnTo }: { returnTo?: string }) {
   const clerk = useClerk();
   const { t } = useI18n();
   const hasStartedRef = useRef(false);
+  const returnTo = sanitizeDashboardReturnTo(rawReturnTo);
   const redirectToSignIn = useCallback(() => {
-    window.location.replace('/auth/sign-in');
-  }, []);
+    const query =
+      returnTo === '/dashboard/overview' ? '' : `?returnTo=${encodeURIComponent(returnTo)}`;
+    window.location.replace(`/auth/sign-in${query}`);
+  }, [returnTo]);
 
   useEffect(() => {
     if (hasStartedRef.current) {

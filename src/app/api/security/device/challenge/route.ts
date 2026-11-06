@@ -19,7 +19,15 @@ export async function POST(request: Request) {
     sessionId: authObject.sessionId,
     deviceId: parsed.data.deviceId
   });
-  if (!challenge) return new NextResponse(null, { status: 403 });
+  if (!challenge.ok) {
+    const status =
+      challenge.status === 401 || challenge.status === 404
+        ? challenge.status
+        : challenge.status >= 500
+          ? 502
+          : 403;
+    return new NextResponse(null, { status });
+  }
 
-  return NextResponse.json(challenge, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(challenge.challenge, { headers: { 'Cache-Control': 'no-store' } });
 }

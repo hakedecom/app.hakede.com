@@ -7,6 +7,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { LoadingButton } from '@/components/ui/loading-button';
 import { useI18n } from '@/i18n/provider';
 import { useSignIn } from '@clerk/nextjs';
+import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 import { IconArrowLeft, IconLock, IconMail, IconShieldCheck } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -17,7 +18,7 @@ function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export default function ForgotPasswordView() {
+export default function ForgotPasswordView({ returnTo: rawReturnTo }: { returnTo?: string }) {
   const { t } = useI18n();
   const { signIn, fetchStatus } = useSignIn();
   const [step, setStep] = useState<ResetStep>('email');
@@ -28,6 +29,11 @@ export default function ForgotPasswordView() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const returnTo = sanitizeDashboardReturnTo(rawReturnTo);
+  const signInHref =
+    returnTo === '/dashboard/overview'
+      ? '/auth/sign-in'
+      : `/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
 
   useEffect(() => {
     if (cooldown === 0) return;
@@ -85,10 +91,14 @@ export default function ForgotPasswordView() {
 
   async function verifyCode() {
     setError(null);
-    if (!signIn || !code.trim()) return;
+    const normalizedCode = code.trim();
+    if (!signIn || !/^\d{6}$/.test(normalizedCode)) {
+      setError(t('auth.forgotPassword.genericError'));
+      return;
+    }
 
     const { error: verifyError } = await signIn.resetPasswordEmailCode.verifyCode({
-      code: code.trim()
+      code: normalizedCode
     });
     if (verifyError) {
       setError(t('auth.forgotPassword.genericError'));
@@ -124,7 +134,7 @@ export default function ForgotPasswordView() {
 
     if (signIn.status === 'complete') {
       // Do not finalize: the reset flow must not establish a replacement session.
-      await signIn.reset();
+      await signIn.reset().catch(() => undefined);
       setPassword('');
       setConfirmPassword('');
       setStep('complete');
@@ -291,13 +301,13 @@ export default function ForgotPasswordView() {
           ) : null}
 
           {step === 'additional-verification' ? (
-            <Link href='/auth/sign-in' className='block'>
+            <Link href={signInHref} className='block'>
               <Button className='w-full'>{t('auth.forgotPassword.signIn')}</Button>
             </Link>
           ) : null}
 
           {step === 'complete' ? (
-            <Link href='/auth/sign-in' className='block'>
+            <Link href={signInHref} className='block'>
               <Button className='w-full'>{t('auth.forgotPassword.signIn')}</Button>
             </Link>
           ) : null}
@@ -310,7 +320,7 @@ export default function ForgotPasswordView() {
         </div>
 
         <Link
-          href='/auth/sign-in'
+          href={signInHref}
           className='inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-50'
         >
           <IconArrowLeft className='size-3.5' />

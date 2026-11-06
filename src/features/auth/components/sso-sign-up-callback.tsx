@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useClerk, useSignUp } from '@clerk/nextjs';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { Spinner } from '@/components/ui/spinner';
 import { sanitizeDashboardReturnTo } from '@/features/security/dashboard-return-to';
 
@@ -21,46 +20,60 @@ function getSignUpUrl(returnTo: string, accountExists: boolean): string {
   return query ? `/auth/sign-up?${query}` : '/auth/sign-up';
 }
 
-export function SsoSignUpCallback() {
+export function SsoSignUpCallback({ returnTo: rawReturnTo }: { returnTo?: string }) {
   const clerk = useClerk();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { signUp } = useSignUp();
   const handledRef = useRef(false);
-  const returnTo = sanitizeDashboardReturnTo(searchParams.get('returnTo'));
+  const returnTo = sanitizeDashboardReturnTo(rawReturnTo);
+
+  useEffect(() => {
+    const fallbackTimer = window.setTimeout(
+      () => window.location.replace(getSignUpUrl(returnTo, false)),
+      15_000
+    );
+    return () => window.clearTimeout(fallbackTimer);
+  }, [returnTo]);
 
   useEffect(() => {
     if (!clerk.loaded || !signUp || handledRef.current) {
       return;
     }
 
-    handledRef.current = true;
+    const fallbackUrl = getSignUpUrl(returnTo, false);
+    const accountExistsUrl = getSignUpUrl(returnTo, true);
 
     void (async () => {
-      // An existing social account is transferable to sign-in. Keep the flows separate.
-      if (signUp.isTransferable) {
-        await signUp.reset();
-        router.replace(getSignUpUrl(returnTo, true));
-        return;
-      }
-
-      if (signUp.status === 'complete') {
-        const { error } = await signUp.finalize({
-          navigate: ({ decorateUrl }) => {
-            const destination = decorateUrl(returnTo);
-            window.location.replace(destination);
-          }
-        });
-
-        if (!error) {
+      try {
+        // An existing social account is transferable to sign-in. Keep the flows separate.
+        if (signUp.isTransferable) {
+          handledRef.current = true;
+          await signUp.reset();
+          window.location.replace(accountExistsUrl);
           return;
         }
-      }
 
-      await signUp.reset();
-      router.replace(getSignUpUrl(returnTo, false));
+        if (signUp.status === 'complete') {
+          handledRef.current = true;
+          const { error } = await signUp.finalize({
+            navigate: ({ decorateUrl }) => {
+              const destination = decorateUrl(returnTo);
+              window.location.replace(destination);
+            }
+          });
+
+          if (!error) {
+            return;
+          }
+
+          await signUp.reset();
+          window.location.replace(fallbackUrl);
+        }
+      } catch {
+        handledRef.current = true;
+        window.location.replace(fallbackUrl);
+      }
     })();
-  }, [clerk.loaded, returnTo, router, signUp]);
+  }, [clerk.loaded, returnTo, signUp]);
 
   return (
     <main className='bg-background flex min-h-screen items-center justify-center' aria-busy='true'>

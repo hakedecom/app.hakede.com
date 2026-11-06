@@ -76,17 +76,41 @@ async function postJson<T>(path: string, body: unknown) {
   return { response, data };
 }
 
-function deviceRequestError(stage: 'REGISTER' | 'CHALLENGE' | 'VERIFY', status: number) {
-  return new Error(`DEVICE_${stage}_HTTP_${status}`);
+type DeviceRequestStage = 'REGISTER' | 'CHALLENGE' | 'VERIFY';
+
+export class DeviceGrantRequestError extends Error {
+  constructor(
+    readonly stage: DeviceRequestStage,
+    readonly status: number,
+    reason?: string
+  ) {
+    super(`DEVICE_${stage}_HTTP_${status}${reason ? `:${reason}` : ''}`);
+    this.name = 'DeviceGrantRequestError';
+  }
+}
+
+function deviceRequestError(stage: DeviceRequestStage, status: number, reason?: string) {
+  return new DeviceGrantRequestError(stage, status, reason);
+}
+
+export function deviceGrantFailureDisposition(error: unknown) {
+  if (error instanceof DeviceGrantRequestError) {
+    if (error.stage === 'CHALLENGE' && error.status === 404) return 'reenroll' as const;
+    if (error.status === 408 || error.status === 429 || error.status >= 500) {
+      return 'retry' as const;
+    }
+    return 'stop' as const;
+  }
+  return error instanceof TypeError ? ('retry' as const) : ('stop' as const);
 }
 
 export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollment: boolean }) {
-  const device = await getOrCreateDeviceKey();
+  let device = await getOrCreateDeviceKey();
   let registeredDeviceId = device.deviceId;
 
   if (allowEnrollment) {
     const publicKeyJwk = await crypto.subtle.exportKey('jwk', device.keyPair.publicKey);
-    const registration = await postJson<{ deviceId?: string; error?: string }>(
+    let registration = await postJson<{ deviceId?: string; error?: string }>(
       '/api/security/device/register',
       {
         deviceId: device.deviceId,
@@ -94,14 +118,33 @@ export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollmen
         label: 'Browser device'
       }
     );
+    // A browser profile can be reused by another account. Keep the key, but
+    // rotate only the opaque device identifier when the API proves it belongs
+    // to a different user, then retry the idempotent registration once.
+    if (registration.response.status === 409) {
+      device = { ...device, deviceId: crypto.randomUUID() };
+      await saveStoredDevice(device);
+      registration = await postJson<{ deviceId?: string; error?: string }>(
+        '/api/security/device/register',
+        {
+          deviceId: device.deviceId,
+          publicKeyJwk,
+          label: 'Browser device'
+        }
+      );
+    }
     if (!registration.response.ok) {
       const reason = registration.data?.error ?? 'UNKNOWN';
-      throw new Error(`DEVICE_REGISTER_HTTP_${registration.response.status}:${reason}`);
+      throw deviceRequestError('REGISTER', registration.response.status, reason);
     }
     if (!registration.data?.deviceId) {
       throw new Error('DEVICE_REGISTER_INVALID_RESPONSE');
     }
     registeredDeviceId = registration.data.deviceId;
+    if (registeredDeviceId !== device.deviceId) {
+      device = { ...device, deviceId: registeredDeviceId };
+      await saveStoredDevice(device);
+    }
   }
 
   const challenge = await postJson<{ challengeId: string; nonce: string }>(
@@ -126,5 +169,14 @@ export async function establishDeviceGrant({ allowEnrollment }: { allowEnrollmen
   });
   if (!verification.response.ok) {
     throw deviceRequestError('VERIFY', verification.response.status);
+  }
+}
+
+export async function renewDeviceGrant() {
+  try {
+    await establishDeviceGrant({ allowEnrollment: false });
+  } catch (error) {
+    if (deviceGrantFailureDisposition(error) !== 'reenroll') throw error;
+    await establishDeviceGrant({ allowEnrollment: true });
   }
 }
