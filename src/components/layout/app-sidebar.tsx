@@ -131,8 +131,8 @@ export default function AppSidebar({
         <OrgSwitcher memberships={organizationMemberships} currentOrgId={currentOrgId} />
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
-        {filteredGroups.map((group) => (
-          <SidebarGroup key={group.label || 'ungrouped'} className='py-0'>
+        {filteredGroups.map((group, groupIndex) => (
+          <SidebarGroup key={`${group.label || 'ungrouped'}-${groupIndex}`} className='py-0'>
             {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
             <SidebarMenu>
               {group.items.map((item) => {
