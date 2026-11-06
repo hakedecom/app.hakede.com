@@ -96,6 +96,19 @@ export function getNavGroups(
           ]
         },
         {
+          title: t('nav.items.transactions'),
+          url: '#',
+          icon: 'billing',
+          isActive: false,
+          items: [
+            {
+              title: t('nav.items.payments'),
+              url: '/dashboard/transactions/payments',
+              icon: 'billing'
+            }
+          ]
+        },
+        {
           title: t('nav.items.customers'),
           url: '/customers',
           icon: 'teams',

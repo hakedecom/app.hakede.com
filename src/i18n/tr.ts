@@ -401,6 +401,8 @@ export const tr = {
     },
     items: {
       sales: 'Satışlar',
+      transactions: 'İşlemler',
+      payments: 'Ödemeler',
       subscriptions: 'Abonelikler',
       licenseKeys: 'Lisans Anahtarları',
       discounts: 'İndirimler',
@@ -440,6 +442,8 @@ export const tr = {
   breadcrumbs: {
     dashboard: 'Ana Sayfa',
     sales: 'Satışlar',
+    transactions: 'İşlemler',
+    payments: 'Ödemeler',
     subscriptions: 'Abonelikler',
     licenseKeys: 'Lisans Anahtarları',
     discounts: 'İndirimler',
@@ -2257,6 +2261,33 @@ export const tr = {
       entitlements: 'Ürün Hakları',
       sentEmails: 'Gönderilen E-postalar',
       noData: 'Veri bulunamadı',
+      paymentsHistory: 'Ödeme Geçmişi',
+      noPayments: 'Bu müşteri ve aktif marka için ödeme bulunamadı.',
+      paymentsLoadError: 'Müşteri ödemeleri yüklenemedi. Lütfen tekrar deneyin.',
+      viewingPayments: 'Görüntüleniyor ({{from}} - {{to}})',
+      totalBalance: 'Toplam Bakiye',
+      currencies: 'Para Birimleri',
+      allCurrencies: 'Tüm para birimleri',
+      applyCreditDebit: 'Kredi/Borç Uygula',
+      date: 'Tarih',
+      entryId: 'Kayıt ID',
+      referenceId: 'Referans ID',
+      eventType: 'Olay Türü',
+      amount: 'Tutar',
+      beforeBalance: 'Önceki Bakiye',
+      afterBalance: 'Sonraki Bakiye',
+      reason: 'Neden',
+      noWalletEntries: 'Veri bulunamadı',
+      walletsLoadError: 'Cüzdan hareketleri yüklenemedi.',
+      walletAdjustmentDescription: 'Bu müşteri cüzdanına para ekleyin veya cüzdandan para düşün.',
+      adjustmentType: 'İşlem türü',
+      creditWallet: 'Kredi',
+      debitWallet: 'Borç',
+      applyAdjustment: 'İşlemi uygula',
+      applyingAdjustment: 'Uygulanıyor...',
+      walletInvalidAdjustment: 'Geçerli bir tutar ve üç harfli para birimi girin.',
+      walletAdjustmentApplied: 'Cüzdan işlemi uygulandı.',
+      walletAdjustmentFailed: 'Cüzdan işlemi uygulanamadı.',
       block: 'Bu müşteriyi engelle',
       unnamed: 'İsimsiz müşteri',
       tabs: 'Müşteri bölümleri',
@@ -2267,6 +2298,394 @@ export const tr = {
       inviteDescription: 'Müşteri portalı erişimini paylaşın.',
       save: 'Değişiklikleri kaydet',
       copy: 'Bağlantıyı kopyala'
+    },
+    payments: {
+      title: 'Ödemeler',
+      description: 'Etkin marka için işlenen ödemeler.',
+      buildReport: 'Rapor Oluştur',
+      editColumns: 'Sütunları Düzenle',
+      toggleColumns: 'Sütunları Göster/Gizle',
+      successful: 'Başarılı ödemeler',
+      paymentVolume: 'Ödeme hacmi',
+      failed: 'Başarısız ödemeler',
+      currentPage: 'Geçerli sayfa',
+      status: 'Durum',
+      statuses: {
+        succeeded: 'Başarılı',
+        failed: 'Başarısız',
+        cancelled: 'İptal edildi',
+        processing: 'İşleniyor',
+        requiresCustomerAction: 'Müşteri işlemi gerekiyor',
+        requiresMerchantAction: 'Satıcı işlemi gerekiyor',
+        requiresPaymentMethod: 'Ödeme yöntemi gerekiyor',
+        requiresConfirmation: 'Onay gerekiyor',
+        requiresCapture: 'Tahsilat gerekiyor',
+        partiallyCaptured: 'Kısmen tahsil edildi',
+        partiallyCapturedAndCapturable: 'Kısmen tahsil edildi, kalan tutar tahsil edilebilir'
+      },
+      statusDescriptions: {
+        succeeded: 'Ödeme başarıyla tamamlandı.',
+        failed: 'Ödeme denemesi reddedildi ve müşteriden tahsilat yapılmadı.',
+        cancelled: 'Ödeme tamamlanmadan iptal edildi.',
+        processing: 'Ödeme, ödeme sağlayıcısına gönderildi ve onay bekliyor.',
+        requiresCustomerAction: 'Müşterinin ek bir doğrulama adımını tamamlaması gerekiyor.',
+        requiresMerchantAction:
+          'Ödemenin devam edebilmesi için satıcının bir işlem yapması gerekiyor.',
+        requiresPaymentMethod:
+          'Ödeme oluşturuldu ancak tahsil edilmedi. Müşteri ödeme yöntemini eklememiş veya ödeme adımını tamamlamamış olabilir.',
+        requiresConfirmation: 'Ödemenin devam edebilmesi için onay bekleniyor.',
+        requiresCapture: 'Ödeme onaylandı ve tamamlanmadan önce tahsilat bekliyor.',
+        partiallyCaptured: 'Ödemenin yalnızca bir bölümü tahsil edildi.',
+        partiallyCapturedAndCapturable:
+          'Ödemenin bir bölümü tahsil edildi. Kalan tutar tahsil edilebilir.'
+      },
+      statusDescriptionFallback: 'Bu ödeme durumu için ayrıntılı açıklama bulunmuyor.',
+      paymentStatusDescription: '{{status}} durumu açıklaması',
+      openPaymentStatusDetails: '{{status}} durumundaki ödemenin ayrıntılarını aç',
+      viewTransactionDetails: 'Detayları görmek için tıklayın',
+      allStatuses: 'Tüm durumlar',
+      amount: 'Tutar',
+      paymentId: 'Ödeme kimliği',
+      method: 'Ödeme yöntemi',
+      pricingType: 'Fiyatlandırma Türü',
+      customerEmail: 'Müşteri e-postası',
+      date: 'Tarih',
+      currency: 'Para Birimi',
+      invoiceId: 'Fatura ID',
+      digitalProductsDelivered: 'Dijital Ürünler Teslim Edildi',
+      hasLicenseKey: 'Lisans Anahtarı Var',
+      paymentProvider: 'Ödeme Sağlayıcısı',
+      refundStatus: 'İade Durumu',
+      disputeStatus: 'İtiraz Durumu',
+      invoiceUrl: 'Fatura URL',
+      yes: 'Evet',
+      no: 'Hayır',
+      openInvoice: 'Faturayı aç',
+      reportEmpty: 'Rapor şu anda veri içermiyor.',
+      noColumnsVisible: 'Ödemeleri görüntülemek için en az bir sütun seçin.',
+      refund: 'İade',
+      actions: 'İşlemler',
+      initiateRefund: 'İade oluştur',
+      refundConfirmTitle: 'Tam iade oluşturulsun mu?',
+      refundConfirmDescription:
+        '{{amount}} tutarındaki ödeme için tam iade oluşturulacak. Bu işlem geri alınamaz.',
+      cancel: 'İptal',
+      confirmRefund: 'İade oluştur',
+      initiatingRefund: 'İade oluşturuluyor...',
+      refundInitiated: 'İade oluşturuldu.',
+      refundFailed: 'İade oluşturulamadı. Lütfen tekrar deneyin.',
+      refundUnavailable: 'Bu ödeme için iade oluşturulamaz.',
+      filters: 'Filtreler',
+      filterBy: 'Filtrele:',
+      searchCurrency: 'Para birimi ara',
+      selectDateRange: 'Tarih aralığı seç',
+      today: 'Bugün',
+      yesterday: 'Dün',
+      last7Days: 'Son 7 gün',
+      last30Days: 'Son 30 gün',
+      monthToDate: 'Bu ay',
+      lastMonth: 'Geçen ay',
+      yearToDate: 'Yıl başından itibaren',
+      lastYear: 'Geçen yıl',
+      clear: 'Temizle',
+      clearAll: 'Tümünü temizle',
+      apply: 'Uygula',
+      reset: 'Sıfırla',
+      sharePayment: 'Ödemeyi paylaş',
+      shareOnSocial: 'Sosyal medyada paylaş',
+      shareDescription: 'İndirip paylaşabileceğiniz bir ödeme duyurusu oluşturun.',
+      shareThemes: 'Duyuru temaları',
+      shareThemeOcean: 'Okyanus',
+      shareThemeCitrus: 'Narenciye',
+      paymentReceived: 'Ödeme alındı',
+      verified: 'Doğrulandı',
+      includeBusiness: 'Marka ve logoyu ekle',
+      download: 'İndir',
+      share: 'Paylaş',
+      shareMessage: '{{amount}} tutarında bir ödeme alındı.',
+      shareDownloaded: 'Ödeme kartı indirildi.',
+      shareCopied: 'Ödeme metni kopyalandı.',
+      shareFailed: 'Ödeme kartı paylaşılamadı.',
+      type: 'Tür',
+      oneTime: 'Tek seferlik',
+      subscription: 'Abonelik',
+      openPayment: '{{id}} ödemesini aç',
+      page: 'Sayfa {{page}}',
+      firstPage: 'İlk sayfaya git',
+      previousPage: 'Önceki sayfaya git',
+      nextPage: 'Sonraki sayfaya git',
+      previous: 'Önceki',
+      next: 'Sonraki',
+      rowsPerPage: 'Sayfa başına satır',
+      noPayments: 'Bu marka için ödeme bulunamadı.',
+      brandNotConnected: 'Ödemeleri görmek için bir ödeme markası bağlayın.',
+      loadError: 'Ödemeler yüklenemedi. Lütfen tekrar deneyin.',
+      retry: 'Tekrar dene',
+      backToPayments: 'Ödemeler',
+      transactionDetails: 'İşlem ayrıntıları',
+      chargedTo: 'Ödeyen',
+      invoice: 'Fatura',
+      paymentDetails: 'Ödeme ayrıntıları',
+      paymentDate: 'Ödeme tarihi',
+      paymentMethod: 'Ödeme Yöntemi',
+      paymentType: 'Ödeme türü',
+      settlementAmount: 'Hakediş tutarı',
+      settlementTax: 'Hakediş vergisi',
+      paymentMethodType: 'Ödeme Yöntemi Türü',
+      cardInformation: 'Kart bilgileri',
+      cardNetwork: 'Kart Ağı',
+      cardLastFour: 'Kart Son Dört Hanesi',
+      cardType: 'Kart türü',
+      cardIssuingCountry: 'Kartın verildiği ülke',
+      customerDetails: 'Müşteri ayrıntıları',
+      customerId: 'Müşteri ID',
+      customerName: 'Müşteri Adı',
+      productCart: 'Kalemler',
+      quantity: 'Adet',
+      tax: 'Vergi',
+      refundable: 'İade edilebilir',
+      transactionReferences: 'İşlem referansları',
+      businessId: 'Business ID',
+      brandId: 'Marka ID',
+      subscriptionId: 'Abonelik ID',
+      paymentBreakdown: 'Ödeme dökümü',
+      paymentBreakdownDescription:
+        'Ödeme sağlayıcısından gelen tahsilat, vergi ve hakediş rakamları.',
+      notAvailable: 'Mevcut değil',
+      errorCode: 'Hata kodu',
+      errorMessage: 'Hata mesajı',
+      activityLog: 'İşlem geçmişi',
+      activityLogDescription: 'Bu işlem için kaydedilen olayların geçmişi.',
+      waitingForAuthentication: 'Müşteri doğrulaması bekleniyor',
+      waitingForAuthenticationDescription:
+        'Müşterinin ek bir doğrulama adımını tamamlaması gerekiyor.',
+      paymentSucceeded: 'Ödeme başarılı',
+      paymentSucceededDescription: 'Ödeme sağlayıcısı tarafından onaylandı.',
+      paymentFailed: 'Ödeme başarısız',
+      paymentFailedDescription: 'Ödeme tamamlanamadı.',
+      failureReasons: {
+        AUTHENTICATION_FAILURE: {
+          description: 'Müşteri, bankasının 3DS doğrulamasını tamamlayamadı.',
+          recommendedAction:
+            'Müşteriden yeniden denemesini ve 3DS doğrulamasını tamamlamasını veya başka bir kart kullanmasını isteyin.'
+        },
+        AUTHENTICATION_REQUIRED: {
+          description: 'Banka, işlemin tamamlanması için ek 3DS doğrulaması istiyor.',
+          recommendedAction:
+            'Müşteriden 3DS doğrulamasını tamamlamasını isteyin. Yenileme ödemelerinde müşterinin geri dönüp doğrulama yapması gerekir.'
+        },
+        AUTHENTICATION_TIMEOUT: {
+          description: 'Müşteri tamamlayamadan doğrulama süresi doldu.',
+          recommendedAction:
+            'Müşteriden yeniden denemesini ve doğrulamayı bekletmeden tamamlamasını isteyin.'
+        },
+        CARD_DECLINED: {
+          description: 'Kartı veren banka belirli bir neden bildirmeden işlemi reddetti.',
+          recommendedAction:
+            'Müşteriden yeniden denemesini, bankasıyla iletişime geçmesini veya başka bir kart kullanmasını isteyin.'
+        },
+        CARD_NOT_ACTIVATED: {
+          description: 'Kart, kart sahibi tarafından henüz etkinleştirilmemiş.',
+          recommendedAction:
+            'Müşteriden kartını bankası aracılığıyla etkinleştirmesini ve ardından yeniden denemesini isteyin.'
+        },
+        CARD_VELOCITY_EXCEEDED: {
+          description: 'Kısa süre içinde çok fazla işlem denendi.',
+          recommendedAction:
+            'Müşteriden bir süre bekleyip yeniden denemesini veya limitleri için bankasıyla iletişime geçmesini isteyin.'
+        },
+        CUSTOMER_CANCELLED: {
+          description: 'Müşteri işlemi iptal etti.',
+          recommendedAction: 'Müşteri hazır olduğunda ödeme adımını yeniden başlatabilir.'
+        },
+        DO_NOT_HONOR: {
+          description: 'Kartı veren banka neden belirtmeden işlemi reddetti.',
+          recommendedAction:
+            'Bir süre sonra yeniden deneyin. Sorun sürerse müşteriden bankasıyla iletişime geçmesini veya başka bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        EXPIRED_CARD: {
+          description: 'Kartın son kullanma tarihi geçmiş.',
+          recommendedAction: 'Müşteriden son kullanma tarihi geçerli bir kart kullanmasını isteyin.'
+        },
+        FRAUDULENT: {
+          description: 'İşlem olası sahtecilik nedeniyle riskli bulunarak reddedildi.',
+          recommendedAction:
+            'Bu kartı yeniden denemeyin. Müşteriye genel bir ret mesajı gösterin ve başka bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        GENERIC_DECLINE: {
+          description: 'İşlem belirtilmeyen bir nedenle reddedildi.',
+          recommendedAction:
+            'Müşteriden bankasıyla iletişime geçmesini veya başka bir kart denemesini isteyin.'
+        },
+        INCORRECT_CVC: {
+          description: 'Girilen CVC kodu yanlış.',
+          recommendedAction: 'Müşteriden doğru CVC kodunu girmesini isteyin.'
+        },
+        INCORRECT_NUMBER: {
+          description: 'Kart numarası yanlış girildi.',
+          recommendedAction: 'Müşteriden kart numarasını yeniden girmesini isteyin.'
+        },
+        INSUFFICIENT_FUNDS: {
+          description: 'Hesapta işlemi tamamlamak için yeterli bakiye yok.',
+          recommendedAction:
+            'Müşteriden başka bir ödeme yöntemi kullanmasını veya yeterli bakiye olduğunda yeniden denemesini isteyin.'
+        },
+        INVALID_ACCOUNT: {
+          description: 'Girilen hesap bilgileri geçersiz.',
+          recommendedAction:
+            'Müşteriden bankasıyla iletişime geçmesini veya başka bir kart kullanmasını isteyin.'
+        },
+        INVALID_AMOUNT: {
+          description: 'Banka işlem tutarını reddetti.',
+          recommendedAction: 'Tutarı ve satın alma limitlerini müşteriyle birlikte kontrol edin.'
+        },
+        INVALID_CARD_NUMBER: {
+          description: 'Kart numarasının biçimi geçersiz.',
+          recommendedAction: 'Müşteriden geçerli bir kart numarası girmesini isteyin.'
+        },
+        INVALID_CARD_OWNER: {
+          description: 'Kart sahibinin adı geçersiz.',
+          recommendedAction: 'Müşteriden kart sahibi adını düzeltmesini isteyin.'
+        },
+        INVALID_CVC: {
+          description: 'CVC kodunun biçimi geçersiz.',
+          recommendedAction: 'Müşteriden geçerli bir CVC kodu girmesini isteyin.'
+        },
+        INVALID_EXPIRY_YEAR: {
+          description: 'Kartın son kullanma yılı geçersiz.',
+          recommendedAction: 'Müşteriden geçerli bir son kullanma tarihi girmesini isteyin.'
+        },
+        INVALID_PIN: {
+          description: 'Girilen PIN yanlış.',
+          recommendedAction: 'Müşteriden doğru PIN bilgisini girmesini isteyin.'
+        },
+        INVALID_REQUEST: {
+          description: 'İşlem isteğinde geçersiz veriler var.',
+          recommendedAction:
+            'Ödeme isteği alanlarını kontrol edip geçerli verilerle yeniden gönderin.'
+        },
+        INVALID_UPI_ID: {
+          description: 'Girilen UPI kimliği geçersiz.',
+          recommendedAction: 'Müşteriden geçerli bir UPI kimliği girmesini isteyin.'
+        },
+        LIMIT_EXCEEDED: {
+          description: 'İşlem kart veya hesap limitini aşıyor.',
+          recommendedAction:
+            'Müşteriden limitler için bankasıyla iletişime geçmesini veya başka bir yöntem kullanmasını isteyin.'
+        },
+        LIVE_MODE_TEST_CARD: {
+          description: 'Canlı modda test kartı kullanıldı.',
+          recommendedAction:
+            'Gerçek bir kart kullanın. Test kartları canlı modda her zaman başarısız olur.'
+        },
+        LOST_CARD: {
+          description: 'Kart kayıp olarak bildirilmiş.',
+          recommendedAction:
+            'Yeniden denemeyin. Müşteriye genel bir ret mesajı gösterin ve başka bir kart kullanmasını isteyin.'
+        },
+        MANDATE_INVALID: {
+          description: 'Ödeme talimatı geçersiz.',
+          recommendedAction: 'Müşteriden ödeme talimatını yeniden oluşturmasını isteyin.'
+        },
+        MANDATE_REQUIRED: {
+          description: 'Bu işlem için ödeme talimatı gerekiyor.',
+          recommendedAction:
+            'Tahsilattan önce bir ödeme talimatı oluşturun ve müşteriden onaylamasını isteyin.'
+        },
+        MANDATE_REQUIRED_SYSTEM: {
+          description: 'Bu işlem türü için gerekli ödeme talimatı oluşturulmamış.',
+          recommendedAction: 'Tahsilattan önce ödeme talimatı kurulumunu tamamlayın.'
+        },
+        NETWORK_ERROR: {
+          description: 'İşlem sırasında bir ağ hatası oluştu.',
+          recommendedAction: 'Kısa bir süre bekledikten sonra ödemeyi yeniden deneyin.'
+        },
+        NETWORK_TIMEOUT: {
+          description: 'Ağ isteği zaman aşımına uğradı.',
+          recommendedAction: 'Kısa bir süre bekledikten sonra ödemeyi yeniden deneyin.'
+        },
+        ORDER_ALREADY_EXISTS: {
+          description: 'Bu işlem için daha önce bir sipariş oluşturulmuş.',
+          recommendedAction:
+            'Yeniden denemeden önce mevcut siparişin durumunu kontrol edin. Sorun sürerse destek ekibiyle iletişime geçin.'
+        },
+        ORDER_CREATION_FAILED: {
+          description: 'İşleme ait sipariş oluşturulamadı.',
+          recommendedAction:
+            'Ödemeyi yeniden deneyin. Sorun sürerse destek ekibiyle iletişime geçin.'
+        },
+        PAYMENT_METHOD_PROVIDER_DECLINED: {
+          description: 'Ödeme yöntemi sağlayıcısı işlemi reddetti.',
+          recommendedAction:
+            'Müşteriden sağlayıcısıyla iletişime geçmesini veya başka bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        PAYMENT_METHOD_UNSUPPORTED: {
+          description: 'Seçilen ödeme yöntemi bu işlemde desteklenmiyor.',
+          recommendedAction: 'Müşteriden desteklenen bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        PICKUP_CARD: {
+          description:
+            'Kart, kayıp veya çalıntı bildirimi nedeniyle el konulacak olarak işaretlenmiş.',
+          recommendedAction:
+            'Yeniden denemeyin. Müşteriye genel bir ret mesajı gösterin ve başka bir kart kullanmasını isteyin.'
+        },
+        PROCESSING_ERROR: {
+          description: 'İşlem gerçekleştirilirken bir hata oluştu.',
+          recommendedAction:
+            'Ödemeyi yeniden deneyin. Sorun sürerse müşteriden bankasıyla iletişime geçmesini isteyin.'
+        },
+        PROVIDER_UNSUPPORTED: {
+          description: 'Ödeme sağlayıcısı bu işlem türünü desteklemiyor.',
+          recommendedAction: 'Müşteriden başka bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        REENTER_TRANSACTION: {
+          description: 'İşlemin yeniden girilmesi gerekiyor.',
+          recommendedAction: 'Müşteriden ödemeyi yeniden denemesini isteyin.'
+        },
+        REVOCATION_OF_AUTHORIZATION: {
+          description: 'Kart sahibi bu ödeme için verdiği yetkiyi iptal etti.',
+          recommendedAction: 'Müşteriden başka bir ödeme yöntemi kullanmasını isteyin.'
+        },
+        STOLEN_CARD: {
+          description:
+            'Kart çalıntı olarak bildirilmiş veya kayıp ya da çalıntı şüphesiyle kısıtlanmış.',
+          recommendedAction:
+            'Yeniden denemeyin. Müşteriye genel bir ret mesajı gösterin ve başka bir kart kullanmasını isteyin.'
+        },
+        SUBSCRIPTION_NOT_ACTIVE: {
+          description: 'Abonelik aktif olmadığı için yinelenen tahsilat gerçekleştirilemedi.',
+          recommendedAction:
+            'Yeniden tahsilat yapmadan önce ödeme yöntemini güncellemek gibi bir işlemle aboneliği yeniden etkinleştirin.'
+        },
+        TRANSACTION_NOT_ALLOWED: {
+          description: 'Banka bu kartta ilgili işlem türüne izin vermiyor.',
+          recommendedAction:
+            'Bir süre sonra yeniden deneyin. Sorun sürerse müşteriden bankasıyla iletişime geçmesini veya başka bir kart kullanmasını isteyin.'
+        },
+        TRANSACTION_NOT_APPROVED: {
+          description:
+            'Kart sahibi, Hindistan ödeme talimatı kurallarına tabi yinelenen ödemeyi onaylamadı.',
+          recommendedAction:
+            'Yeniden denemeyin. Müşteriden ödemeyi bankası aracılığıyla onaylamasını veya başka bir kart kullanmasını isteyin.'
+        },
+        TRY_AGAIN_LATER: {
+          description: 'Banka işlemin daha sonra yeniden denenmesini istedi.',
+          recommendedAction: 'Ödemeyi daha sonra yeniden deneyin.'
+        },
+        UNKNOWN_ERROR: {
+          description: 'Bilinmeyen bir hata oluştu.',
+          recommendedAction:
+            'Ödemeyi yeniden deneyin. Sorun sürerse destek ekibiyle iletişime geçin.'
+        }
+      },
+      lifecycle: 'Ödeme yaşam döngüsü',
+      lifecycleDescription: 'Ödeme kaydından türetilen olaylar.',
+      initiated: 'Ödeme başlatıldı',
+      initiatedDescription: 'Ödeme oluşturuldu ve henüz tahsil edilmedi.',
+      statusUpdated: 'Durum güncellendi',
+      paymentError: 'Ödeme hatası',
+      copied: 'Panoya kopyalandı',
+      copyFailed: 'ID kopyalanamadı'
     },
     workspaces: {
       title: 'Çalışma Alanları',

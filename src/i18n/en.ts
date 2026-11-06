@@ -400,6 +400,8 @@ export const en = {
     },
     items: {
       sales: 'Sales',
+      transactions: 'Transactions',
+      payments: 'Payments',
       subscriptions: 'Subscriptions',
       licenseKeys: 'License Keys',
       discounts: 'Discounts',
@@ -439,6 +441,8 @@ export const en = {
   breadcrumbs: {
     dashboard: 'Dashboard',
     sales: 'Sales',
+    transactions: 'Transactions',
+    payments: 'Payments',
     subscriptions: 'Subscriptions',
     licenseKeys: 'License Keys',
     discounts: 'Discounts',
@@ -2199,6 +2203,33 @@ export const en = {
       entitlements: 'Entitlements',
       sentEmails: 'Sent Emails',
       noData: 'No data available',
+      paymentsHistory: 'Payments History',
+      noPayments: 'No payments found for this customer and active brand.',
+      paymentsLoadError: 'Customer payments could not be loaded. Please try again.',
+      viewingPayments: 'Viewing ({{from}} - {{to}})',
+      totalBalance: 'Total Balance',
+      currencies: 'Currencies',
+      allCurrencies: 'All currencies',
+      applyCreditDebit: 'Apply Credit/Debit',
+      date: 'Date',
+      entryId: 'Entry ID',
+      referenceId: 'Reference ID',
+      eventType: 'Event Type',
+      amount: 'Amount',
+      beforeBalance: 'Before Balance',
+      afterBalance: 'After Balance',
+      reason: 'Reason',
+      noWalletEntries: 'No data available',
+      walletsLoadError: 'Wallet activity could not be loaded.',
+      walletAdjustmentDescription: 'Add funds to or deduct funds from this customer wallet.',
+      adjustmentType: 'Adjustment type',
+      creditWallet: 'Credit',
+      debitWallet: 'Debit',
+      applyAdjustment: 'Apply adjustment',
+      applyingAdjustment: 'Applying...',
+      walletInvalidAdjustment: 'Enter a valid amount and three-letter currency.',
+      walletAdjustmentApplied: 'Wallet adjustment applied.',
+      walletAdjustmentFailed: 'Wallet adjustment could not be applied.',
       cancel: 'Cancel',
       block: 'Block this customer',
       unnamed: 'Unnamed customer',
@@ -2215,6 +2246,382 @@ export const en = {
       relative: 'Relative',
       timestamp: 'Timestamp',
       aboutHourAgo: 'about 1 hour ago'
+    },
+    payments: {
+      title: 'Payments',
+      description: 'Payments processed for the active brand.',
+      buildReport: 'Build Report',
+      editColumns: 'Edit Columns',
+      toggleColumns: 'Toggle Columns',
+      successful: 'Successful payments',
+      paymentVolume: 'Payment volume',
+      failed: 'Failed payments',
+      currentPage: 'Current page',
+      status: 'Status',
+      statuses: {
+        succeeded: 'Succeeded',
+        failed: 'Failed',
+        cancelled: 'Cancelled',
+        processing: 'Processing',
+        requiresCustomerAction: 'Requires customer action',
+        requiresMerchantAction: 'Requires merchant action',
+        requiresPaymentMethod: 'Requires payment method',
+        requiresConfirmation: 'Requires confirmation',
+        requiresCapture: 'Requires capture',
+        partiallyCaptured: 'Partially captured',
+        partiallyCapturedAndCapturable: 'Partially captured, remaining amount can be captured'
+      },
+      statusDescriptions: {
+        succeeded: 'The payment was completed successfully.',
+        failed: 'The payment attempt was declined and the customer was not charged.',
+        cancelled: 'The payment was cancelled before it completed.',
+        processing: 'The payment was sent to the payment processor and is awaiting confirmation.',
+        requiresCustomerAction: 'The customer needs to complete an additional verification step.',
+        requiresMerchantAction: 'The merchant needs to take action before the payment can proceed.',
+        requiresPaymentMethod:
+          'The payment was created but not charged. The customer may not have added a payment method or completed checkout.',
+        requiresConfirmation: 'The payment is awaiting confirmation before it can proceed.',
+        requiresCapture: 'The payment was authorized and is awaiting capture before completion.',
+        partiallyCaptured: 'Only part of the payment amount was captured.',
+        partiallyCapturedAndCapturable:
+          'Part of the payment amount was captured. The remaining amount can still be captured.'
+      },
+      statusDescriptionFallback: 'No detailed explanation is available for this payment status.',
+      paymentStatusDescription: '{{status}} status explanation',
+      openPaymentStatusDetails: 'Open details for the payment with status {{status}}',
+      viewTransactionDetails: 'Click to view transaction details',
+      allStatuses: 'All statuses',
+      amount: 'Amount',
+      paymentId: 'Payment ID',
+      method: 'Payment method',
+      pricingType: 'Pricing Type',
+      customerEmail: 'Customer email',
+      date: 'Date',
+      currency: 'Currency',
+      invoiceId: 'Invoice ID',
+      digitalProductsDelivered: 'Digital Products Delivered',
+      hasLicenseKey: 'Has License Key',
+      paymentProvider: 'Payment Provider',
+      refundStatus: 'Refund Status',
+      disputeStatus: 'Dispute Status',
+      invoiceUrl: 'Invoice URL',
+      yes: 'Yes',
+      no: 'No',
+      openInvoice: 'Open invoice',
+      reportEmpty: 'The report currently contains no data.',
+      noColumnsVisible: 'Select at least one column to view payments.',
+      refund: 'Refund',
+      actions: 'Actions',
+      initiateRefund: 'Initiate refund',
+      refundConfirmTitle: 'Create full refund?',
+      refundConfirmDescription:
+        'This will create a full refund for {{amount}}. This action cannot be undone.',
+      cancel: 'Cancel',
+      confirmRefund: 'Create refund',
+      initiatingRefund: 'Creating refund...',
+      refundInitiated: 'Refund has been initiated.',
+      refundFailed: 'Refund could not be initiated. Please try again.',
+      refundUnavailable: 'Refund is unavailable for this payment.',
+      filters: 'Filters',
+      filterBy: 'Filter by:',
+      searchCurrency: 'Search currency',
+      selectDateRange: 'Select date range',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      last7Days: 'Last 7 days',
+      last30Days: 'Last 30 days',
+      monthToDate: 'Month to date',
+      lastMonth: 'Last month',
+      yearToDate: 'Year to date',
+      lastYear: 'Last year',
+      clear: 'Clear',
+      clearAll: 'Clear all',
+      apply: 'Apply',
+      reset: 'Reset',
+      sharePayment: 'Share payment',
+      shareOnSocial: 'Share on social media',
+      shareDescription: 'Create a payment announcement to download or share.',
+      shareThemes: 'Announcement themes',
+      shareThemeOcean: 'Ocean',
+      shareThemeCitrus: 'Citrus',
+      paymentReceived: 'Payment received',
+      verified: 'Verified',
+      includeBusiness: 'Include business and logo',
+      download: 'Download',
+      share: 'Share',
+      shareMessage: 'A payment of {{amount}} was received.',
+      shareDownloaded: 'Payment card downloaded.',
+      shareCopied: 'Payment message copied.',
+      shareFailed: 'Payment card could not be shared.',
+      type: 'Type',
+      oneTime: 'One time',
+      subscription: 'Subscription',
+      openPayment: 'Open payment {{id}}',
+      page: 'Page {{page}}',
+      firstPage: 'Go to first page',
+      previousPage: 'Go to previous page',
+      nextPage: 'Go to next page',
+      previous: 'Previous',
+      next: 'Next',
+      rowsPerPage: 'Rows per page',
+      noPayments: 'No payments found for this brand.',
+      brandNotConnected: 'Connect a payment brand to view payments.',
+      loadError: 'Payments could not be loaded. Please try again.',
+      retry: 'Try again',
+      backToPayments: 'Payments',
+      transactionDetails: 'Transaction details',
+      chargedTo: 'Charged to',
+      invoice: 'Invoice',
+      paymentDetails: 'Payment details',
+      paymentDate: 'Payment date',
+      paymentMethod: 'Payment Method',
+      paymentType: 'Payment type',
+      settlementAmount: 'Settlement amount',
+      settlementTax: 'Settlement tax',
+      paymentMethodType: 'Payment Method Type',
+      cardInformation: 'Card information',
+      cardNetwork: 'Card Network',
+      cardLastFour: 'Card Last Four',
+      cardType: 'Card type',
+      cardIssuingCountry: 'Card issuing country',
+      customerDetails: 'Customer details',
+      customerId: 'Customer ID',
+      customerName: 'Customer Name',
+      productCart: 'Items',
+      quantity: 'Quantity',
+      tax: 'Tax',
+      refundable: 'Refundable',
+      transactionReferences: 'Transaction references',
+      businessId: 'Business ID',
+      brandId: 'Brand ID',
+      subscriptionId: 'Subscription ID',
+      paymentBreakdown: 'Payment breakdown',
+      paymentBreakdownDescription:
+        'Charged, tax, and settlement figures from the payment processor.',
+      notAvailable: 'Not available',
+      errorCode: 'Error code',
+      errorMessage: 'Error message',
+      activityLog: 'Activity log',
+      activityLogDescription: 'A history of recorded events for this transaction.',
+      waitingForAuthentication: 'Waiting for the customer to authenticate',
+      waitingForAuthenticationDescription:
+        'The customer needs to complete an additional verification step.',
+      paymentSucceeded: 'Payment succeeded',
+      paymentSucceededDescription: 'Confirmed by the payment processor.',
+      paymentFailed: 'Payment failed',
+      paymentFailedDescription: 'The payment could not be completed.',
+      failureReasons: {
+        AUTHENTICATION_FAILURE: {
+          description: 'The customer could not complete 3DS authentication with their bank.',
+          recommendedAction:
+            'Ask the customer to retry and complete 3DS authentication, or use another card.'
+        },
+        AUTHENTICATION_REQUIRED: {
+          description: 'The bank requires an additional 3DS authentication step.',
+          recommendedAction:
+            'Ask the customer to complete 3DS authentication. For a renewal, have them return and authenticate.'
+        },
+        AUTHENTICATION_TIMEOUT: {
+          description: 'Authentication expired before the customer completed it.',
+          recommendedAction: 'Ask the customer to retry and complete verification promptly.'
+        },
+        CARD_DECLINED: {
+          description: 'The issuing bank declined the card without providing a specific reason.',
+          recommendedAction: 'Ask the customer to retry, contact their bank, or use another card.'
+        },
+        CARD_NOT_ACTIVATED: {
+          description: 'The card has not been activated by its holder.',
+          recommendedAction: 'Ask the customer to activate the card with their bank, then retry.'
+        },
+        CARD_VELOCITY_EXCEEDED: {
+          description: 'Too many transactions were attempted in a short period.',
+          recommendedAction:
+            'Ask the customer to wait before retrying or contact their bank about limits.'
+        },
+        CUSTOMER_CANCELLED: {
+          description: 'The customer cancelled the transaction.',
+          recommendedAction: 'Let the customer restart checkout when they are ready.'
+        },
+        DO_NOT_HONOR: {
+          description: 'The issuing bank refused the transaction without giving a reason.',
+          recommendedAction:
+            'Retry after a delay. If it still fails, ask the customer to contact their bank or use another payment method.'
+        },
+        EXPIRED_CARD: {
+          description: 'The card has expired.',
+          recommendedAction: 'Ask the customer to use a card with a valid expiry date.'
+        },
+        FRAUDULENT: {
+          description: 'The transaction was flagged as potentially fraudulent and declined.',
+          recommendedAction:
+            'Do not retry this card. Use a generic decline message and ask the customer to use another payment method.'
+        },
+        GENERIC_DECLINE: {
+          description: 'The transaction was declined for an unspecified reason.',
+          recommendedAction: 'Ask the customer to contact their bank or try another card.'
+        },
+        INCORRECT_CVC: {
+          description: 'The entered CVC is incorrect.',
+          recommendedAction: 'Ask the customer to enter the correct CVC.'
+        },
+        INCORRECT_NUMBER: {
+          description: 'The card number was entered incorrectly.',
+          recommendedAction: 'Ask the customer to enter the card number again.'
+        },
+        INSUFFICIENT_FUNDS: {
+          description: 'The account does not have enough funds for this transaction.',
+          recommendedAction:
+            'Ask the customer to use another payment method or retry when funds are available.'
+        },
+        INVALID_ACCOUNT: {
+          description: 'The supplied account details are invalid.',
+          recommendedAction: 'Ask the customer to contact their bank or use another card.'
+        },
+        INVALID_AMOUNT: {
+          description: 'The bank rejected the transaction amount.',
+          recommendedAction: 'Confirm the amount and any purchase limits with the customer.'
+        },
+        INVALID_CARD_NUMBER: {
+          description: 'The card number format is invalid.',
+          recommendedAction: 'Ask the customer to enter a valid card number.'
+        },
+        INVALID_CARD_OWNER: {
+          description: 'The cardholder name is invalid.',
+          recommendedAction: 'Ask the customer to correct the cardholder name.'
+        },
+        INVALID_CVC: {
+          description: 'The CVC format is invalid.',
+          recommendedAction: 'Ask the customer to enter a valid CVC.'
+        },
+        INVALID_EXPIRY_YEAR: {
+          description: 'The card expiry year is invalid.',
+          recommendedAction: 'Ask the customer to enter a valid expiry date.'
+        },
+        INVALID_PIN: {
+          description: 'The entered PIN is incorrect.',
+          recommendedAction: 'Ask the customer to enter the correct PIN.'
+        },
+        INVALID_REQUEST: {
+          description: 'The transaction request contains invalid data.',
+          recommendedAction: 'Check the payment request fields and submit valid data.'
+        },
+        INVALID_UPI_ID: {
+          description: 'The supplied UPI ID is invalid.',
+          recommendedAction: 'Ask the customer to enter a valid UPI ID.'
+        },
+        LIMIT_EXCEEDED: {
+          description: 'The transaction exceeds the card or account limit.',
+          recommendedAction:
+            'Ask the customer to contact their bank about limits or use another method.'
+        },
+        LIVE_MODE_TEST_CARD: {
+          description: 'A test card was used in live mode.',
+          recommendedAction: 'Use a real card. Test cards always fail in live mode.'
+        },
+        LOST_CARD: {
+          description: 'The card has been reported as lost.',
+          recommendedAction:
+            'Do not retry. Use a generic decline message and ask the customer to use another card.'
+        },
+        MANDATE_INVALID: {
+          description: 'The payment mandate is invalid.',
+          recommendedAction: 'Ask the customer to set up the payment mandate again.'
+        },
+        MANDATE_REQUIRED: {
+          description: 'This transaction requires a payment mandate.',
+          recommendedAction:
+            'Set up a mandate and ask the customer to authorize it before charging.'
+        },
+        MANDATE_REQUIRED_SYSTEM: {
+          description: 'This transaction type requires a mandate that has not been set up.',
+          recommendedAction: 'Complete the mandate setup flow before charging.'
+        },
+        NETWORK_ERROR: {
+          description: 'A network error occurred during the transaction.',
+          recommendedAction: 'Retry the payment after a short delay.'
+        },
+        NETWORK_TIMEOUT: {
+          description: 'The network request timed out.',
+          recommendedAction: 'Retry the payment after a short delay.'
+        },
+        ORDER_ALREADY_EXISTS: {
+          description: 'An order already exists for this transaction.',
+          recommendedAction:
+            'Check the existing order before retrying. Contact support if it continues.'
+        },
+        ORDER_CREATION_FAILED: {
+          description: 'The order for this transaction could not be created.',
+          recommendedAction: 'Retry the payment. Contact support if the problem continues.'
+        },
+        PAYMENT_METHOD_PROVIDER_DECLINED: {
+          description: 'The payment method provider declined the transaction.',
+          recommendedAction:
+            'Ask the customer to contact their provider or use another payment method.'
+        },
+        PAYMENT_METHOD_UNSUPPORTED: {
+          description: 'This transaction does not support the selected payment method.',
+          recommendedAction: 'Ask the customer to use a supported payment method.'
+        },
+        PICKUP_CARD: {
+          description: 'The card was flagged for pickup after being reported lost or stolen.',
+          recommendedAction:
+            'Do not retry. Use a generic decline message and ask the customer to use another card.'
+        },
+        PROCESSING_ERROR: {
+          description: 'An error occurred while processing the transaction.',
+          recommendedAction:
+            'Retry the payment. If it continues to fail, ask the customer to contact their bank.'
+        },
+        PROVIDER_UNSUPPORTED: {
+          description: 'The payment provider does not support this transaction type.',
+          recommendedAction: 'Ask the customer to use another payment method.'
+        },
+        REENTER_TRANSACTION: {
+          description: 'The transaction must be entered again.',
+          recommendedAction: 'Ask the customer to retry the payment.'
+        },
+        REVOCATION_OF_AUTHORIZATION: {
+          description: 'The cardholder revoked authorization for this payment.',
+          recommendedAction: 'Ask the customer to use another payment method.'
+        },
+        STOLEN_CARD: {
+          description: 'The card was reported stolen or restricted as possibly lost or stolen.',
+          recommendedAction:
+            'Do not retry. Use a generic decline message and ask the customer to use another card.'
+        },
+        SUBSCRIPTION_NOT_ACTIVE: {
+          description: 'The recurring charge failed because the subscription is not active.',
+          recommendedAction:
+            'Reactivate the subscription, such as by updating its payment method, before charging again.'
+        },
+        TRANSACTION_NOT_ALLOWED: {
+          description: 'The bank does not permit this transaction type on the card.',
+          recommendedAction:
+            'Retry after a delay. If it still fails, ask the customer to contact their bank or use another card.'
+        },
+        TRANSACTION_NOT_APPROVED: {
+          description:
+            'The cardholder did not approve a recurring payment covered by Indian mandate rules.',
+          recommendedAction:
+            'Do not retry. Ask the customer to approve it with their bank or use another card.'
+        },
+        TRY_AGAIN_LATER: {
+          description: 'The bank requested that the transaction be retried later.',
+          recommendedAction: 'Retry the payment later.'
+        },
+        UNKNOWN_ERROR: {
+          description: 'An unknown error occurred.',
+          recommendedAction: 'Retry the payment. Contact support if the problem continues.'
+        }
+      },
+      lifecycle: 'Payment lifecycle',
+      lifecycleDescription: 'Events derived from the payment record.',
+      initiated: 'Payment initiated',
+      initiatedDescription: 'The payment was created and has not been charged yet.',
+      statusUpdated: 'Status updated',
+      paymentError: 'Payment error',
+      copied: 'Copied to clipboard',
+      copyFailed: 'Could not copy ID'
     },
     workspaces: {
       title: 'Workspaces',

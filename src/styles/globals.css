@@ -14,6 +14,51 @@
 
 @import './theme.css';
 
+@font-face {
+  font-family: 'Wise Sans';
+  src: url('/fonts/wise-sans-heavy.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00A0, U+00A2-00A9, U+00AC-00AE, U+00B0-00B7, U+00B9-00BA, U+00BC-00BE, U+00D7, U+00F7,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21BB, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+00A1-00FF, U+0131, U+0152-0153, U+02B0-02FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-rest.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-017F;
+}
+
+.payment-share-card {
+  font-family: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+}
+
+.payment-share-card__amount {
+  font-family: 'Wise Sans', 'Arial Black', sans-serif;
+}
+
 :root {
   --table-row-hover-background: color-mix(in oklab, var(--muted) 50%, transparent);
   --otp-wave-duration: 1.15s;

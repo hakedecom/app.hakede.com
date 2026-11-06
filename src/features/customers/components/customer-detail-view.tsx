@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Customer } from '../api/types';
 import { CustomerPhoneInput } from './customer-phone-input';
+import { CustomerPaymentsHistory } from './customer-payments-history';
+import { CustomerWallets } from './customer-wallets';
 
 export function CustomerDetailView({
   customer: initialCustomer,
@@ -272,9 +274,15 @@ export function CustomerDetailView({
           </button>
         ))}
       </nav>
-      <div className='rounded-xl border p-12 text-center text-sm text-muted-foreground'>
-        {labels.noData}
-      </div>
+      {activeTab === 'transactions' ? (
+        <CustomerPaymentsHistory customerId={customer.id} />
+      ) : activeTab === 'wallets' ? (
+        <CustomerWallets customerId={customer.id} />
+      ) : (
+        <div className='rounded-xl border p-12 text-center text-sm text-muted-foreground'>
+          {labels.noData}
+        </div>
+      )}
       {panel && (
         <div
           className='fixed inset-0 z-50 flex justify-end bg-black/40'
