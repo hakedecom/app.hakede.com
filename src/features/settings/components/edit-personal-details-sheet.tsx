@@ -197,7 +197,10 @@ export function EditPersonalDetailsSheet({
           <path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z' />
         </svg>
       </Button>
-      <SheetContent side='right' className='w-full gap-0 p-0 sm:!max-w-xl'>
+      <SheetContent
+        side='right'
+        className='w-full gap-0 bg-background/85 p-0 backdrop-blur-xl sm:!max-w-xl'
+      >
         <SheetHeader className='gap-1.5 border-b px-8 py-7'>
           <SheetTitle>{t('settings.personal.editTitle')}</SheetTitle>
           <SheetDescription>{t('settings.personal.description')}</SheetDescription>
@@ -234,10 +237,11 @@ export function EditPersonalDetailsSheet({
                 }}
               />
               <Input
+                name='profile-contact-number'
                 value={localPhoneNumber}
                 inputMode='tel'
-                autoComplete='tel-national'
-                placeholder='545 780 12 18'
+                autoComplete='off'
+                placeholder='545 544 44 55'
                 className='rounded-l-none focus-visible:ring-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[-1px]'
                 aria-invalid={
                   phone.phoneE164.length > selectedPhoneCountry.callingCode.length + 1 &&
