@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
@@ -11,12 +10,67 @@ import { DataTableColumnHeader } from '@/components/ui/table/data-table-column-h
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icons } from '@/components/icons';
 import { useI18n } from '@/i18n/provider';
 import { normalizePageSize } from '@/lib/pagination';
 import { useDataTable } from '@/hooks/use-data-table';
+import { toast } from 'sonner';
 import { customersQueryOptions } from '../api/queries';
 import type { Customer } from '../api/types';
+
+function CopyCustomerIdCell({ id }: { id: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+    } catch {
+      toast.error(t('common.copyFailed'));
+    }
+  }
+
+  return (
+    <TooltipProvider delay={0}>
+      <Tooltip open={copied}>
+        <TooltipTrigger
+          render={
+            <div className='group flex min-w-0 items-center gap-2'>
+              <span className='truncate font-mono text-xs'>{id}</span>
+              <button
+                type='button'
+                aria-label={
+                  copied
+                    ? t('common.copied')
+                    : t('common.copyValue', { label: t('pages.customers.customerId') })
+                }
+                className={`shrink-0 rounded p-0.5 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring ${copied ? 'text-emerald-500 opacity-100' : 'text-foreground opacity-0 group-hover:opacity-100'}`}
+                onClick={() => void copyId()}
+              >
+                {copied ? (
+                  <Icons.check className='size-3.5' />
+                ) : (
+                  <Icons.copy className='size-3.5' />
+                )}
+              </button>
+            </div>
+          }
+        />
+        <TooltipContent side='top' sideOffset={6}>
+          {t('common.copied')}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 function getColumns(t: (key: string) => string, locale: string): ColumnDef<Customer>[] {
   return [
@@ -25,25 +79,14 @@ function getColumns(t: (key: string) => string, locale: string): ColumnDef<Custo
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={t('pages.customers.customerName')} />
       ),
-      cell: ({ row }) => (
-        <Link className='font-medium hover:underline' href={`/sales/customers/${row.original.id}`}>
-          {row.original.name ?? '—'}
-        </Link>
-      )
+      cell: ({ row }) => <span className='font-medium'>{row.original.name ?? '—'}</span>
     },
     {
       accessorKey: 'id',
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={t('pages.customers.customerId')} />
       ),
-      cell: ({ row }) => (
-        <Link
-          className='font-mono text-xs hover:underline'
-          href={`/sales/customers/${row.original.id}`}
-        >
-          {row.original.id}
-        </Link>
-      )
+      cell: ({ row }) => <CopyCustomerIdCell id={row.original.id} />
     },
     {
       accessorKey: 'email',
@@ -266,6 +309,8 @@ export function CustomersTable() {
     <DataTable
       table={table}
       fitContent
+      getRowHref={(row) => `/customers/${row.original.id}`}
+      getRowAriaLabel={(row) => row.original.name ?? row.original.id}
       emptyMessage={t('pages.customers.noResults')}
       paginationLabels={{
         rowsPerPage: t('pages.customers.rowsPerPage'),

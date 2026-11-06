@@ -1,4 +1,7 @@
-import { type Table as TanstackTable, flexRender } from '@tanstack/react-table';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { type Row, type Table as TanstackTable, flexRender } from '@tanstack/react-table';
 import type * as React from 'react';
 
 import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
@@ -22,12 +25,24 @@ interface DataTableProps<TData> extends React.ComponentProps<'div'> {
   tableClassName?: string;
   pageSizeOptions?: number[];
   rowsPerPagePosition?: 'left' | 'right';
+  getRowHref?: (row: Row<TData>) => string;
+  getRowAriaLabel?: (row: Row<TData>) => string;
   paginationLabels?: {
     rowsPerPage: string;
     page: string;
     total: (count: number) => string;
     selected: (count: number) => string;
   };
+}
+
+function isInteractiveTarget(target: EventTarget | null, row: HTMLElement) {
+  if (!(target instanceof Element)) return false;
+
+  const interactiveElement = target.closest(
+    'a, button, input, select, textarea, [role="button"], [role="link"], [data-row-click-ignore]'
+  );
+
+  return interactiveElement !== null && interactiveElement !== row;
 }
 
 export function DataTable<TData>({
@@ -38,9 +53,18 @@ export function DataTable<TData>({
   tableClassName,
   pageSizeOptions,
   rowsPerPagePosition,
+  getRowHref,
+  getRowAriaLabel,
   paginationLabels,
   children
 }: DataTableProps<TData>) {
+  const router = useRouter();
+
+  const openRow = (row: Row<TData>) => {
+    const href = getRowHref?.(row);
+    if (href) router.push(href);
+  };
+
   return (
     <div className={cn('flex flex-col space-y-4', !fitContent && 'flex-1')}>
       {children}
@@ -82,7 +106,26 @@ export function DataTable<TData>({
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && 'selected'}
-                      className='data-table-row'
+                      role={getRowHref ? 'link' : undefined}
+                      tabIndex={getRowHref ? 0 : undefined}
+                      aria-label={getRowAriaLabel?.(row)}
+                      className={cn(
+                        'data-table-row',
+                        getRowHref &&
+                          'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+                      )}
+                      onClick={(event) => {
+                        if (!getRowHref || isInteractiveTarget(event.target, event.currentTarget)) {
+                          return;
+                        }
+                        openRow(row);
+                      }}
+                      onKeyDown={(event) => {
+                        if (!getRowHref || event.target !== event.currentTarget) return;
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        openRow(row);
+                      }}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
