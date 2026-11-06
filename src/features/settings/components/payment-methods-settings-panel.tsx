@@ -28,7 +28,7 @@ import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 const METHOD_TYPES: PaymentMethodType[] = [
@@ -55,7 +55,7 @@ export function PaymentMethodsSettingsPanel({
   const [query, setQuery] = useState('');
   const [statuses, setStatuses] = useState<PaymentMethodStatus[]>([]);
   const [types, setTypes] = useState<PaymentMethodType[]>([]);
-  const [isPending, startTransition] = useTransition();
+  const [pendingMethods, setPendingMethods] = useState<Set<PaymentMethodId>>(() => new Set());
 
   useEffect(() => setMethods(initialMethods), [initialMethods]);
 
@@ -89,8 +89,9 @@ export function PaymentMethodsSettingsPanel({
     );
   }
 
-  function updateMethod(methodId: PaymentMethodId, enabled: boolean) {
-    startTransition(async () => {
+  async function updateMethod(methodId: PaymentMethodId, enabled: boolean) {
+    setPendingMethods((current) => new Set(current).add(methodId));
+    try {
       const result = await updateBusinessPaymentMethod({ methodId, enabled });
       if (!result.ok) {
         toast.error(
@@ -102,7 +103,15 @@ export function PaymentMethodsSettingsPanel({
       setMethods((current) => ({ ...current, [methodId]: enabled }));
       toast.success(t('settings.business.saved'));
       router.refresh();
-    });
+    } catch {
+      toast.error(t('settings.business.saveFailed'));
+    } finally {
+      setPendingMethods((current) => {
+        const next = new Set(current);
+        next.delete(methodId);
+        return next;
+      });
+    }
   }
 
   return (
@@ -200,14 +209,20 @@ export function PaymentMethodsSettingsPanel({
                             !canActivate && 'opacity-35 grayscale'
                           )}
                         >
-                          <Image
-                            src={logo}
-                            alt=''
-                            width={31}
-                            height={21}
-                            loading='lazy'
-                            className='size-5 object-contain'
-                          />
+                          {logo ? (
+                            <Image
+                              src={logo}
+                              alt=''
+                              width={31}
+                              height={21}
+                              loading='lazy'
+                              className='size-5 object-contain'
+                            />
+                          ) : (
+                            <span aria-hidden='true' className='text-[10px] font-semibold'>
+                              {method.name.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
                         </span>
                         <span className={cn(!canActivate && 'text-foreground/35 font-normal')}>
                           {method.name}
@@ -245,7 +260,7 @@ export function PaymentMethodsSettingsPanel({
                     <TableCell>
                       <Switch
                         checked={enabled}
-                        disabled={!canManage || isPending || !canActivate}
+                        disabled={!canManage || pendingMethods.has(method.id) || !canActivate}
                         onCheckedChange={(value) => updateMethod(method.id, value)}
                         aria-label={t('settings.paymentMethods.toggle', { method: method.name })}
                       />
